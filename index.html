@@ -37,8 +37,8 @@
           <span class="dot-emerald"></span>
           Los Angeles · Online
         </span>
-        <a href="dashboard.html" class="ui-button ui-button-secondary ui-button-sm">Panel preview</a>
-        <button type="button" class="ui-button ui-button-accent ui-button-sm" data-open-discord="">Get started</button>
+        <a href="login.html" class="ui-button ui-button-secondary ui-button-sm">Log in</a>
+        <a href="signup.html" class="ui-button ui-button-accent ui-button-sm">Get started</a>
       </div>
     </div>
   </header>
@@ -76,10 +76,10 @@
           </p>
 
           <div class="hero-actions" id="waitlist">
-            <button type="button" class="ui-button ui-button-accent ui-button-lg" data-open-discord="">
+            <a href="signup.html" class="ui-button ui-button-accent ui-button-lg">
               Get started &mdash; from $2.50/mo
-            </button>
-            <a href="dashboard.html" class="ui-button ui-button-secondary ui-button-lg">Open panel preview</a>
+            </a>
+            <a href="login.html" class="ui-button ui-button-secondary ui-button-lg">Log in to dashboard</a>
           </div>
           <p class="waitlist-feedback" id="waitlistFeedback">
             Monthly billing, cancel anytime. No hidden setup or bandwidth fees.
@@ -550,8 +550,8 @@
             </ul>
 
             <div class="dark-actions">
-              <button type="button" class="ui-button ui-button-accent ui-button-md" data-open-discord="">Get started</button>
-              <a href="dashboard.html" class="ui-button ui-button-dark ui-button-md">Preview the Lance Panel</a>
+              <a href="signup.html" class="ui-button ui-button-accent ui-button-md">Get started</a>
+              <a href="dashboard.html" class="ui-button ui-button-dark ui-button-md">Open dashboard</a>
             </div>
           </div>
 
@@ -623,7 +623,7 @@ app.get('/api/health', (req, res) =&gt; {
                 <span class="price-per">/ month</span>
               </div>
             </div>
-            <button type="button" class="ui-button ui-button-accent ui-button-md btn-full" data-open-discord="Spark">Select Spark ($2.50/mo)</button>
+            <a href="signup.html?plan=Spark" class="ui-button ui-button-accent ui-button-md btn-full">Select Spark ($2.50/mo)</a>
             <ul class="price-list">
               <li>256 MB RAM</li>
               <li>2 GB SSD</li>
@@ -646,7 +646,7 @@ app.get('/api/health', (req, res) =&gt; {
                 <span class="price-per">/ month</span>
               </div>
             </div>
-            <button type="button" class="ui-button ui-button-accent ui-button-md btn-full" data-open-discord="Lodge">Select Lodge ($3.50/mo)</button>
+            <a href="signup.html?plan=Lodge" class="ui-button ui-button-accent ui-button-md btn-full">Select Lodge ($3.50/mo)</a>
             <ul class="price-list">
               <li>512 MB RAM</li>
               <li>5 GB SSD</li>
@@ -742,7 +742,7 @@ app.get('/api/health', (req, res) =&gt; {
           </div>
         </div>
         <div class="cta-actions">
-          <button type="button" class="ui-button ui-button-accent ui-button-lg" data-open-discord="">Get started</button>
+          <a href="signup.html" class="ui-button ui-button-accent ui-button-lg">Get started</a>
           <a href="#pricing" class="ui-button ui-button-secondary ui-button-lg">Compare plans</a>
         </div>
       </div>

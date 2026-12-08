@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in — lance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      background-color: #0a100e;
+      background-image:
+        linear-gradient(180deg, rgba(10, 16, 14, 0.72) 0%, rgba(10, 16, 14, 0.92) 100%),
+        url('hero-bg.jpg');
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      color: #ecf6f3;
+    }
+
+    .auth-shell { width: 100%; max-width: 420px; }
+
+    .auth-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .auth-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: #f0f9ff;
+      font-weight: 600;
+      font-size: 17px;
+      letter-spacing: -0.03em;
+    }
+
+    .auth-back { font-size: 13px; color: #9cb5ae; text-decoration: none; }
+    .auth-back:hover { color: #f0f9ff; }
+
+    .auth-card {
+      background: #0e1613;
+      border: 1px solid #1e302a;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .auth-card h1 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: #f0f9ff;
+      margin-bottom: 6px;
+    }
+
+    .auth-sub { font-size: 13.5px; color: #849e96; margin-bottom: 22px; }
+
+    .oauth-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+
+    .oauth-btn {
+      width: 100%;
+      height: 40px;
+      border-radius: 7px;
+      border: 1px solid #243832;
+      background: #14211d;
+      color: #f0f9ff;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .oauth-btn:hover { background: #1a2c27; border-color: #324f46; }
+    .oauth-btn.discord { background: #192238; border-color: #2b3a61; }
+    .oauth-btn.discord:hover { background: #202c48; border-color: #3d5285; }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      font-size: 12px;
+      color: #647d75;
+    }
+
+    .auth-divider::before, .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #1c2c27;
+    }
+
+    .auth-form { display: flex; flex-direction: column; gap: 14px; }
+
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #a8bfb8;
+    }
+
+    .auth-field input {
+      height: 39px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid #22352f;
+      background: #0a100e;
+      color: #f0f9ff;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .auth-field input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .auth-error {
+      display: none;
+      font-size: 12.5px;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 6px;
+      padding: 9px 11px;
+    }
+
+    .auth-error.show { display: block; }
+
+    .auth-switch {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #1c2c27;
+      text-align: center;
+      font-size: 13px;
+      color: #849e96;
+    }
+
+    .auth-switch a { color: #7dd3fc; text-decoration: none; font-weight: 500; }
+    .auth-switch a:hover { text-decoration: underline; }
+
+    .mode-note {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #6b847c;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-top">
+      <a href="index.html" class="auth-brand">
+        <span class="lp-logo-box" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+            <path d="M5.5 14.5L14.5 5.5M14.5 5.5H8M14.5 5.5V12" stroke="#f0f9ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        lance
+      </a>
+      <a href="index.html" class="auth-back">&larr; Back to lancehost.space</a>
+    </div>
+
+    <div class="auth-card">
+      <h1>Welcome back</h1>
+      <p class="auth-sub">Log in to manage your provisioned nodes and reservations.</p>
+
+      <div class="oauth-stack">
+        <button type="button" class="oauth-btn" id="googleBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.5 3.6-5.5 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.8H12z"/>
+          </svg>
+          Sign in with Google
+        </button>
+      </div>
+
+      <div class="auth-divider">or log in with email</div>
+
+      <form class="auth-form" id="loginForm">
+        <div class="auth-error" id="authError"></div>
+
+        <label class="auth-field">
+          <span>Email</span>
+          <input type="email" id="emailInput" placeholder="you@domain.com" autocomplete="email" required />
+        </label>
+
+        <label class="auth-field">
+          <span>Password</span>
+          <input type="password" id="passwordInput" placeholder="Your password" autocomplete="current-password" required />
+        </label>
+
+        <button type="submit" class="ui-button ui-button-accent ui-button-lg btn-full" id="submitBtn">
+          Log in
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        Don't have an account? <a href="signup.html" id="signupLink">Create one</a>
+      </p>
+    </div>
+
+    <p class="mode-note" id="modeNote"></p>
+  </div>
+
+  <script src="config.js"></script>
+  <script type="module">
+    import { isFirebaseLive, onAuthChange, signInEmail, signInGoogle } from './lance-backend.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const planParam = params.get('plan');
+    const nextUrl = planParam ? `dashboard.html?plan=${encodeURIComponent(planParam)}` : 'dashboard.html';
+    if (planParam) {
+      document.getElementById('signupLink').href = `signup.html?plan=${encodeURIComponent(planParam)}`;
+    }
+
+    const modeNote = document.getElementById('modeNote');
+    modeNote.textContent = isFirebaseLive
+      ? 'Secured by Firebase Authentication'
+      : 'Local test mode active — add your Firebase config in config.js to connect live auth';
+
+    const errorEl = document.getElementById('authError');
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.classList.add('show');
+    }
+
+    onAuthChange((user) => {
+      if (user) window.location.href = nextUrl;
+    });
+
+    document.getElementById('googleBtn').addEventListener('click', async () => {
+      try {
+        await signInGoogle();
+        window.location.href = nextUrl;
+      } catch (err) {
+        showError(err.message || 'Google sign-in failed.');
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        await signInEmail(
+          document.getElementById('emailInput').value,
+          document.getElementById('passwordInput').value
+        );
+        window.location.href = nextUrl;
+      } catch (err) {
+        showError(err.message || 'Could not log in.');
+        btn.disabled = false;
+        btn.textContent = 'Log in';
+      }
+    });
+  </script>
+</body>
+</html>
