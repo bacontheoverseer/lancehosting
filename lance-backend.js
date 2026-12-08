@@ -10,6 +10,8 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   GoogleAuthProvider,
+  GithubAuthProvider,
+  linkWithPopup,
   signInWithPopup,
   signOut
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
@@ -159,11 +161,61 @@ export async function signInGoogle() {
 }
 
 export async function signOutUser() {
+  sessionStorage.removeItem('lance_gh_token');
   if (isFirebaseLive) {
     await signOut(auth);
     return;
   }
   localStorage.removeItem(LOCAL_SESSION_KEY);
+}
+
+// --- GitHub OAuth Repo Picker Connection ---
+const GH_TOKEN_KEY = 'lance_gh_token';
+
+export function getStoredGitHubToken() {
+  return sessionStorage.getItem(GH_TOKEN_KEY) || '';
+}
+
+export function clearStoredGitHubToken() {
+  sessionStorage.removeItem(GH_TOKEN_KEY);
+}
+
+export async function connectGitHubAccount() {
+  if (!isFirebaseLive || !auth) {
+    throw new Error('Firebase Auth is required to connect GitHub.');
+  }
+
+  const provider = new GithubAuthProvider();
+  provider.addScope('repo');
+
+  let result;
+  if (auth.currentUser) {
+    try {
+      result = await linkWithPopup(auth.currentUser, provider);
+    } catch (err) {
+      // If GitHub is already linked or exists on an account, fall back to signInWithPopup to obtain a fresh OAuth token
+      if (
+        err?.code === 'auth/provider-already-linked' ||
+        err?.code === 'auth/credential-already-in-use' ||
+        err?.code === 'auth/email-already-in-use'
+      ) {
+        result = await signInWithPopup(auth, provider);
+      } else {
+        throw err;
+      }
+    }
+  } else {
+    result = await signInWithPopup(auth, provider);
+  }
+
+  const credential = GithubAuthProvider.credentialFromResult(result);
+  const accessToken = credential?.accessToken || '';
+  if (!accessToken) {
+    throw new Error('GitHub connected, but no OAuth access token was returned. Please try again.');
+  }
+
+  sessionStorage.setItem(GH_TOKEN_KEY, accessToken);
+  return accessToken;
 }
 
 // --- Reservations API ---
@@ -371,7 +423,20 @@ export function clearRecentDeploy(uid, subdomain) {
   localStorage.setItem(RECENT_DEPLOYS_PREFIX + uid, JSON.stringify(list));
 }
 
-export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, plan, envVars, accessPassword }) {
+export async function deployNode({
+  sourceType = 'github',
+  name,
+  subdomain,
+  repoUrl = '',
+  branch = 'main',
+  mainFile = 'index.js',
+  plan = 'spark',
+  envVars = {},
+  githubToken = '',
+  zipFile = null,
+  accessPassword,
+  onProgress
+}) {
   if (!isFirebaseLive || !auth?.currentUser) {
     throw new Error('You must be signed in to deploy a node.');
   }
@@ -385,6 +450,31 @@ export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, p
   const cleanPlan = (plan || 'spark').toLowerCase();
   const token = await auth.currentUser.getIdToken();
 
+  const bodyPayload = sourceType === 'upload'
+    ? {
+        sourceType: 'upload',
+        name: cleanName,
+        subdomain: cleanSubdomain,
+        mainFile: cleanMain,
+        plan: cleanPlan,
+        envVars: envVars || {},
+        accessPassword
+      }
+    : {
+        sourceType: 'github',
+        name: cleanName,
+        subdomain: cleanSubdomain,
+        repoUrl: cleanRepo,
+        branch: cleanBranch,
+        mainFile: cleanMain,
+        plan: cleanPlan,
+        envVars: envVars || {},
+        ...(githubToken ? { githubToken } : {}),
+        accessPassword
+      };
+
+  onProgress?.('Provisioning container...');
+
   let res;
   try {
     res = await fetch(DEPLOY_API_URL, {
@@ -393,22 +483,12 @@ export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, p
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({
-        name: cleanName,
-        subdomain: cleanSubdomain,
-        repoUrl: cleanRepo,
-        branch: cleanBranch,
-        mainFile: cleanMain,
-        plan: cleanPlan,
-        envVars: envVars || {},
-        accessPassword
-      })
+      body: JSON.stringify(bodyPayload)
     });
   } catch {
     throw new Error('Could not reach api.lancehost.space. Check your connection or try again in a moment.');
   }
 
-  // Safely parse JSON (avoids crashing on Nginx/Cloudflare HTML 502/504 pages)
   const rawText = await res.text();
   let data = null;
   try {
@@ -419,15 +499,13 @@ export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, p
 
   if (!res.ok) {
     if (res.status === 502 || res.status === 504) {
-      // Backend proxy timed out or restarted while building; save a local tracking entry
-      // so the node doesn't vanish if provisioning is still completing in the background.
       saveRecentDeploy(uid, {
         id: 'pending_' + cleanSubdomain,
         userId: uid,
         name: cleanName,
         subdomain: cleanSubdomain,
         url: `https://${cleanSubdomain}.lancehost.space`,
-        repoUrl: cleanRepo,
+        repoUrl: sourceType === 'upload' ? (zipFile?.name || 'Uploaded .zip') : cleanRepo,
         branch: cleanBranch,
         mainFile: cleanMain,
         plan: cleanPlan,
@@ -443,15 +521,54 @@ export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, p
     throw new Error(data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`);
   }
 
+  const serverId = data?.id || data?.serverId;
   const deployedUrl = data?.url || `https://${cleanSubdomain}.lancehost.space`;
+
+  // Step 2 for Upload mode: upload the .zip bundle to /api/servers/:id/upload
+  if (sourceType === 'upload' && zipFile) {
+    if (!serverId) {
+      throw new Error('Container provisioned, but backend did not return a server ID for file upload.');
+    }
+    onProgress?.('Uploading & extracting files...');
+    const fd = new FormData();
+    fd.append('file', zipFile);
+
+    let upRes;
+    try {
+      upRes = await fetch(`${API_BASE_URL}/api/servers/${encodeURIComponent(serverId)}/upload`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: fd
+      });
+    } catch {
+      throw new Error('Container was created, but uploading the .zip file failed due to a network error.');
+    }
+
+    const upText = await upRes.text();
+    let upData = null;
+    try {
+      upData = upText ? JSON.parse(upText) : null;
+    } catch {
+      upData = null;
+    }
+
+    if (!upRes.ok) {
+      throw new Error(upData?.error || upData?.message || `File upload failed (HTTP ${upRes.status}).`);
+    }
+  }
+
+  onProgress?.('Live!');
+
   saveRecentDeploy(uid, {
-    id: data?.id || 'recent_' + cleanSubdomain,
+    id: serverId || 'recent_' + cleanSubdomain,
     userId: uid,
     name: cleanName,
     subdomain: cleanSubdomain,
     url: deployedUrl,
-    repoUrl: cleanRepo,
-    branch: cleanBranch,
+    repoUrl: sourceType === 'upload' ? (zipFile?.name || 'Uploaded .zip') : cleanRepo,
+    branch: sourceType === 'upload' ? 'zip-upload' : cleanBranch,
     mainFile: cleanMain,
     plan: cleanPlan,
     status: data?.status || 'provisioning',
@@ -461,6 +578,7 @@ export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, p
 
   return {
     ...(data || {}),
+    id: serverId,
     subdomain: cleanSubdomain,
     url: deployedUrl
   };

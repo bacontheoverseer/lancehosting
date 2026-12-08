@@ -650,6 +650,226 @@
       display: flex;
     }
 
+    /* Step 1: Source Mode Tabs + GitHub OAuth Repo Picker + Zip Dropzone */
+    .source-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+    }
+
+    .source-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-600);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .source-tab.active {
+      background: var(--white);
+      color: var(--gray-950);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .source-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .source-pane.active {
+      display: flex;
+    }
+
+    .gh-connect-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      background: var(--gray-50);
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gh-connect-card p {
+      font-size: 13px;
+      color: var(--gray-600);
+      max-width: 400px;
+    }
+
+    .gh-picker-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gh-picker-wrap.active {
+      display: flex;
+    }
+
+    .gh-search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .gh-search-row input {
+      flex: 1;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      font-size: 13px;
+      color: var(--gray-950);
+      outline: none;
+    }
+
+    .gh-search-row input:focus {
+      border-color: var(--accent-to);
+    }
+
+    .gh-repo-list {
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--white);
+    }
+
+    .gh-repo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .gh-repo-row:last-child {
+      border-bottom: none;
+    }
+
+    .gh-repo-row.selected {
+      background: #f0f9ff;
+    }
+
+    .gh-repo-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .gh-repo-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-950);
+    }
+
+    .gh-repo-sub {
+      font-size: 11.5px;
+      color: var(--gray-500);
+    }
+
+    .vis-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-600);
+      background: var(--gray-50);
+    }
+
+    .vis-pill.priv {
+      border-color: #fde68a;
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    .fallback-link-btn {
+      align-self: flex-start;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      color: var(--gray-500);
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .fallback-link-btn:hover {
+      color: var(--gray-950);
+    }
+
+    .public-url-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .public-url-box.open {
+      display: flex;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--gray-300);
+      border-radius: 10px;
+      background: var(--gray-50);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent-to);
+      background: #f0f9ff;
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-950);
+      margin-bottom: 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 12.5px;
+      color: var(--gray-500);
+    }
+
+    .zip-selected-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #bae6fd;
+      background: #f0f9ff;
+      font-size: 13px;
+    }
+
+    .zip-selected-card.show {
+      display: flex;
+    }
+
     /* Step 1: Repo Scan Bar */
     .repo-scan-row {
       display: flex;
@@ -1373,34 +1593,89 @@
 
       <div class="deploy-error" id="deployError" style="margin-bottom: 14px;"></div>
 
-      <!-- STEP 1: Connect & Auto-Scan GitHub Repository -->
+      <!-- STEP 1: Connect GitHub Repo OR Upload .zip -->
       <div class="wizard-pane active" id="step1Pane">
-        <label class="form-field">
-          <span>Public GitHub Repository URL</span>
-          <div class="repo-scan-row">
-            <input type="url" id="repoUrlInput" placeholder="https://github.com/owner/repo" autocomplete="off" />
-            <button type="button" class="ui-button ui-button-secondary ui-button-md" id="scanRepoBtn" style="height: 40px;">
-              Scan Repository
+        <!-- Source Mode 2-Tab Switcher -->
+        <div class="source-tabs" role="tablist" aria-label="Deployment source">
+          <button type="button" class="source-tab active" data-source-tab="github" role="tab" aria-selected="true">
+            GitHub Repository
+          </button>
+          <button type="button" class="source-tab" data-source-tab="upload" role="tab" aria-selected="false">
+            Upload Files (.zip)
+          </button>
+        </div>
+
+        <!-- TAB 1: GitHub Repository -->
+        <div class="source-pane active" id="sourceGithubPane">
+          <div class="gh-connect-card" id="ghConnectCard">
+            <p>Connect your GitHub account to pick from your public and private repositories.</p>
+            <button type="button" class="ui-button ui-button-secondary ui-button-md" id="connectGhBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+              </svg>
+              Connect GitHub Account
             </button>
           </div>
-        </label>
-        <p class="scan-notice" id="scanNotice">Paste any public GitHub repository URL to auto-detect branch, framework, and entry file.</p>
 
-        <div class="detected-card" id="detectedCard">
-          <div class="detected-top">
-            <span class="detected-title">Auto-Detected Settings</span>
-            <span class="runtime-badge" id="runtimeBadge">Node.js</span>
+          <div class="gh-picker-wrap" id="ghPickerWrap">
+            <div class="gh-search-row">
+              <input type="text" id="ghSearchInput" placeholder="Search your repositories..." autocomplete="off" />
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshGhReposBtn">Refresh</button>
+            </div>
+            <div class="gh-repo-list" id="ghRepoList"></div>
           </div>
-          <div class="form-row-2">
-            <label class="form-field">
-              <span>Branch</span>
-              <input type="text" id="branchInput" value="main" placeholder="main" />
-            </label>
-            <label class="form-field">
-              <span>Main File</span>
-              <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
-            </label>
+
+          <button type="button" class="fallback-link-btn" id="togglePublicUrlBtn">Or paste a public repo URL</button>
+
+          <div class="public-url-box" id="publicUrlBox">
+            <div class="repo-scan-row">
+              <input type="url" id="repoUrlInput" placeholder="https://github.com/owner/repo" autocomplete="off" />
+              <button type="button" class="ui-button ui-button-secondary ui-button-md" id="scanRepoBtn" style="height: 40px;">
+                Scan Repository
+              </button>
+            </div>
           </div>
+
+          <p class="scan-notice" id="scanNotice">Connect GitHub or paste a public URL to auto-detect branch, framework, and entry file.</p>
+
+          <div class="detected-card" id="detectedCard">
+            <div class="detected-top">
+              <span class="detected-title">Auto-Detected Settings</span>
+              <span class="runtime-badge" id="runtimeBadge">Node.js</span>
+            </div>
+            <div class="form-row-2">
+              <label class="form-field">
+                <span>Branch</span>
+                <input type="text" id="branchInput" value="main" placeholder="main" />
+              </label>
+              <label class="form-field">
+                <span>Main File</span>
+                <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Upload Files (.zip) -->
+        <div class="source-pane" id="sourceUploadPane">
+          <input type="file" id="zipFileInput" accept=".zip,application/zip" hidden />
+          <div class="dropzone" id="zipDropzone" role="button" tabindex="0" aria-label="Upload project .zip file">
+            <div class="dropzone-title">Drop your project .zip here, or click to browse</div>
+            <div class="dropzone-sub">Accepts .zip archives up to 50 MB (HTML5 games, Node.js apps, or Discord bots)</div>
+          </div>
+
+          <div class="zip-selected-card" id="zipSelectedCard">
+            <div>
+              <strong class="mono" id="zipFileName">project.zip</strong>
+              <span style="color: var(--gray-500); margin-left: 8px;" id="zipFileSize">0 MB</span>
+            </div>
+            <button type="button" class="node-dismiss" id="clearZipBtn">Remove</button>
+          </div>
+
+          <label class="form-field">
+            <span>Main File (entry point after unzipping)</span>
+            <input type="text" id="uploadMainFileInput" value="index.js" placeholder="index.js" />
+          </label>
         </div>
 
         <div class="wizard-footer">
@@ -1542,6 +1817,8 @@
     import {
       onAuthChange,
       signOutUser,
+      connectGitHubAccount,
+      getStoredGitHubToken,
       deployNode,
       subscribeServers,
       clearRecentDeploy,
@@ -1562,6 +1839,11 @@
 
     let currentUser = null;
     let currentStep = 1;
+    let sourceMode = 'github'; // 'github' | 'upload'
+    let githubToken = getStoredGitHubToken();
+    let ghRepos = [];
+    let selectedGhRepoFull = '';
+    let selectedZipFile = null;
     let selectedPlan = 'spark';
     let detectedRuntime = 'Node.js';
     let unsubscribeServers = null;
@@ -1622,7 +1904,169 @@
       if (step === 3) populateSummary();
     }
 
+    function setSourceMode(mode) {
+      clearError();
+      sourceMode = mode;
+      document.querySelectorAll('[data-source-tab]').forEach((tab) => {
+        const isActive = tab.dataset.sourceTab === mode;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', String(isActive));
+      });
+      document.getElementById('sourceGithubPane').classList.toggle('active', mode === 'github');
+      document.getElementById('sourceUploadPane').classList.toggle('active', mode === 'upload');
+    }
+
+    document.querySelectorAll('[data-source-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => setSourceMode(tab.dataset.sourceTab));
+    });
+
+    function formatRelativeTime(iso) {
+      if (!iso) return '';
+      const diffMs = Date.now() - Date.parse(iso);
+      const mins = Math.floor(diffMs / 60000);
+      if (mins < 60) return `${Math.max(1, mins)}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      return `${days}d ago`;
+    }
+
+    function renderGhRepoList(filter = '') {
+      const listEl = document.getElementById('ghRepoList');
+      const q = filter.trim().toLowerCase();
+      const filtered = ghRepos.filter((r) =>
+        !q || r.full_name.toLowerCase().includes(q) || (r.language || '').toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12.5px; color: var(--gray-500);">No matching repositories found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((r) => `
+        <div class="gh-repo-row ${selectedGhRepoFull === r.full_name ? 'selected' : ''}">
+          <div class="gh-repo-meta">
+            <div class="gh-repo-name">
+              <span class="mono">${escapeHtml(r.name)}</span>
+              <span class="vis-pill ${r.private ? 'priv' : ''}">${r.private ? 'Private' : 'Public'}</span>
+            </div>
+            <div class="gh-repo-sub">${escapeHtml(r.language || 'Code')} · Updated ${escapeHtml(formatRelativeTime(r.updated_at))}</div>
+          </div>
+          <button type="button" class="ui-button ${selectedGhRepoFull === r.full_name ? 'ui-button-accent' : 'ui-button-secondary'} ui-button-sm" data-pick-repo="${escapeHtml(r.full_name)}">
+            ${selectedGhRepoFull === r.full_name ? 'Selected' : 'Select'}
+          </button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-pick-repo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const repo = ghRepos.find((r) => r.full_name === btn.dataset.pickRepo);
+          if (!repo) return;
+          selectedGhRepoFull = repo.full_name;
+          repoUrlInput.value = repo.html_url;
+          branchInput.value = repo.default_branch || 'main';
+          appNameInput.value = repo.name;
+          subdomainInput.value = sanitizeSubdomain(repo.name);
+          renderGhRepoList(document.getElementById('ghSearchInput').value);
+          scanRepository(repo.owner.login, repo.name, repo.default_branch || 'main');
+        });
+      });
+    }
+
+    async function loadGitHubRepos() {
+      if (!githubToken) return;
+      document.getElementById('ghConnectCard').style.display = 'none';
+      document.getElementById('ghPickerWrap').classList.add('active');
+      document.getElementById('ghRepoList').innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12.5px; color: var(--gray-500);">Loading your repositories...</div>`;
+
+      try {
+        const res = await fetch('https://api.github.com/user/repos?sort=updated&per_page=100', {
+          headers: { 'Authorization': `Bearer ${githubToken}` }
+        });
+        if (!res.ok) throw new Error(`GitHub returned HTTP ${res.status}`);
+        ghRepos = await res.json();
+        renderGhRepoList(document.getElementById('ghSearchInput').value);
+      } catch (err) {
+        scanNotice.textContent = `Could not load GitHub repos (${err.message}). Try reconnecting or paste a public URL below.`;
+        scanNotice.className = 'scan-notice warn';
+        document.getElementById('ghConnectCard').style.display = 'flex';
+        document.getElementById('ghPickerWrap').classList.remove('active');
+      }
+    }
+
+    document.getElementById('connectGhBtn').addEventListener('click', async () => {
+      clearError();
+      const btn = document.getElementById('connectGhBtn');
+      btn.disabled = true;
+      btn.textContent = 'Connecting GitHub...';
+      try {
+        githubToken = await connectGitHubAccount();
+        await loadGitHubRepos();
+      } catch (err) {
+        showError(err.message || 'Could not connect GitHub account.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg> Connect GitHub Account`;
+      }
+    });
+
+    document.getElementById('ghSearchInput').addEventListener('input', (e) => renderGhRepoList(e.target.value));
+    document.getElementById('refreshGhReposBtn').addEventListener('click', loadGitHubRepos);
+    document.getElementById('togglePublicUrlBtn').addEventListener('click', () => {
+      document.getElementById('publicUrlBox').classList.toggle('open');
+    });
+
+    // --- Tab 2: .zip Drag-and-Drop ---
+    const zipInput = document.getElementById('zipFileInput');
+    const zipDropzone = document.getElementById('zipDropzone');
+    const zipSelectedCard = document.getElementById('zipSelectedCard');
+
+    function handleZipSelect(file) {
+      clearError();
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.zip')) {
+        showError('Please select a .zip archive.');
+        return;
+      }
+      if (file.size > 50 * 1024 * 1024) {
+        showError('File is larger than the 50 MB upload limit.');
+        return;
+      }
+      selectedZipFile = file;
+      document.getElementById('zipFileName').textContent = file.name;
+      document.getElementById('zipFileSize').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+      zipSelectedCard.classList.add('show');
+
+      const baseName = file.name.replace(/\.zip$/i, '');
+      if (!appNameInput.value.trim()) appNameInput.value = baseName;
+      if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(baseName);
+    }
+
+    zipDropzone.addEventListener('click', () => zipInput.click());
+    zipDropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zipInput.click(); }
+    });
+    zipInput.addEventListener('change', () => handleZipSelect(zipInput.files[0]));
+    zipDropzone.addEventListener('dragover', (e) => { e.preventDefault(); zipDropzone.classList.add('dragover'); });
+    zipDropzone.addEventListener('dragleave', () => zipDropzone.classList.remove('dragover'));
+    zipDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zipDropzone.classList.remove('dragover');
+      handleZipSelect(e.dataTransfer.files[0]);
+    });
+    document.getElementById('clearZipBtn').addEventListener('click', () => {
+      selectedZipFile = null;
+      zipInput.value = '';
+      zipSelectedCard.classList.remove('show');
+    });
+
     function resetWizard() {
+      setSourceMode('github');
+      selectedGhRepoFull = '';
+      selectedZipFile = null;
+      zipInput.value = '';
+      zipSelectedCard.classList.remove('show');
+      document.getElementById('uploadMainFileInput').value = 'index.js';
       repoUrlInput.value = '';
       branchInput.value = 'main';
       mainFileInput.value = 'index.js';
@@ -1631,11 +2075,12 @@
       accessPasswordInput.value = '';
       detectedRuntime = 'Node.js';
       runtimeBadge.textContent = 'Node.js';
-      scanNotice.textContent = 'Paste any public GitHub repository URL to auto-detect branch, framework, and entry file.';
+      scanNotice.textContent = 'Connect GitHub or paste a public URL to auto-detect branch, framework, and entry file.';
       scanNotice.className = 'scan-notice';
       document.getElementById('envRows').innerHTML = '';
       document.getElementById('envPasteBox').classList.remove('open');
       addEnvRow();
+      if (githubToken) loadGitHubRepos();
       goToStep(1);
     }
 
@@ -1677,15 +2122,19 @@
       return new TextDecoder().decode(bytes);
     }
 
-    async function scanRepository() {
+    async function scanRepository(optOwner, optRepo, optBranch) {
       clearError();
-      const parsed = parseGitHubUrl(repoUrlInput.value);
+      const parsed = (optOwner && optRepo)
+        ? { owner: optOwner, repo: optRepo }
+        : parseGitHubUrl(repoUrlInput.value);
+
       if (!parsed) {
-        scanNotice.textContent = 'Enter a valid public GitHub URL (e.g. https://github.com/owner/repo).';
+        scanNotice.textContent = 'Enter a valid GitHub URL (e.g. https://github.com/owner/repo).';
         scanNotice.className = 'scan-notice warn';
         return;
       }
 
+      const headers = githubToken ? { 'Authorization': `Bearer ${githubToken}` } : {};
       const scanBtn = document.getElementById('scanRepoBtn');
       scanBtn.disabled = true;
       scanBtn.textContent = 'Scanning...';
@@ -1693,26 +2142,28 @@
       scanNotice.className = 'scan-notice';
 
       try {
-        const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`);
-        if (!repoRes.ok) {
-          throw new Error(
-            repoRes.status === 404
-              ? 'Repository not found or private. You can still configure branch and main file manually below.'
-              : `GitHub API returned HTTP ${repoRes.status}. You can still enter settings manually.`
-          );
+        let defBranch = optBranch || '';
+        if (!defBranch) {
+          const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
+          if (!repoRes.ok) {
+            throw new Error(
+              repoRes.status === 404
+                ? 'Repository not found or private. Connect GitHub above or configure settings manually below.'
+                : `GitHub API returned HTTP ${repoRes.status}. You can still enter settings manually.`
+            );
+          }
+          const repoData = await repoRes.json();
+          defBranch = repoData.default_branch || 'main';
+          if (!appNameInput.value.trim()) appNameInput.value = repoData.name || parsed.repo;
+          if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(repoData.name || parsed.repo);
         }
-        const repoData = await repoRes.json();
-        const defBranch = repoData.default_branch || 'main';
         branchInput.value = defBranch;
 
-        if (!appNameInput.value.trim()) appNameInput.value = repoData.name || parsed.repo;
-        if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(repoData.name || parsed.repo);
-
-        // Fetch package.json to detect main file & framework
+        // Fetch package.json (using GitHub token when connected so private repos work too)
         let mainFile = 'index.js';
         let runtime = 'Node.js';
 
-        const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`);
+        const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`, { headers });
         if (pkgRes.ok) {
           const pkgFile = await pkgRes.json();
           if (pkgFile.content) {
@@ -1752,7 +2203,7 @@
       }
     }
 
-    document.getElementById('scanRepoBtn').addEventListener('click', scanRepository);
+    document.getElementById('scanRepoBtn').addEventListener('click', () => scanRepository());
     repoUrlInput.addEventListener('paste', () => {
       setTimeout(() => {
         if (parseGitHubUrl(repoUrlInput.value)) scanRepository();
@@ -1846,10 +2297,18 @@
 
     // Step 1 -> Step 2
     document.getElementById('toStep2Btn').addEventListener('click', () => {
+      if (sourceMode === 'upload') {
+        if (!selectedZipFile) {
+          showError('Please upload a .zip project archive to continue.');
+          return;
+        }
+        goToStep(2);
+        return;
+      }
+
       const repoUrl = repoUrlInput.value.trim();
       if (!repoUrl) {
-        showError('Please enter a GitHub repository URL.');
-        repoUrlInput.focus();
+        showError('Please select a GitHub repository or paste a public repo URL.');
         return;
       }
       const parsed = parseGitHubUrl(repoUrl);
@@ -1880,22 +2339,30 @@
     document.getElementById('backToStep2Btn').addEventListener('click', () => goToStep(2));
 
     function populateSummary() {
-      const repo = repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '');
-      const branch = branchInput.value.trim() || 'main';
-      const mainFile = mainFileInput.value.trim() || 'index.js';
       const sub = subdomainInput.value.trim().toLowerCase();
       const envCount = Object.keys(collectEnvVars()).length;
       const planText = selectedPlan === 'lodge' ? 'Lodge ($3.50/mo) · Los Angeles' : 'Spark ($2.50/mo) · Los Angeles';
 
-      document.getElementById('sumRepo').textContent = `${repo} (${branch})`;
-      document.getElementById('sumMain').textContent = `${mainFile} · ${detectedRuntime}`;
+      if (sourceMode === 'upload') {
+        const upMain = document.getElementById('uploadMainFileInput').value.trim() || 'index.js';
+        const mb = selectedZipFile ? `${(selectedZipFile.size / (1024 * 1024)).toFixed(2)} MB` : '';
+        document.getElementById('sumRepo').textContent = `Upload: ${selectedZipFile?.name || 'archive.zip'} (${mb})`;
+        document.getElementById('sumMain').textContent = `${upMain} · Zip Bundle`;
+      } else {
+        const repo = repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '');
+        const branch = branchInput.value.trim() || 'main';
+        const mainFile = mainFileInput.value.trim() || 'index.js';
+        document.getElementById('sumRepo').textContent = `${repo} (${branch})`;
+        document.getElementById('sumMain').textContent = `${mainFile} · ${detectedRuntime}`;
+      }
+
       document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
       document.getElementById('sumPlan').textContent = planText;
       document.getElementById('sumEnv').textContent =
         envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
     }
 
-    // Step 3: Deploy Submit
+    // Step 3: Deploy Submit (GitHub or Upload .zip)
     document.getElementById('submitDeployBtn').addEventListener('click', async () => {
       clearError();
       const accessPassword = accessPasswordInput.value;
@@ -1907,18 +2374,29 @@
 
       const btn = document.getElementById('submitDeployBtn');
       btn.disabled = true;
-      btn.textContent = 'Provisioning node...';
+      btn.textContent = 'Provisioning container...';
 
       try {
+        const isUpload = sourceMode === 'upload';
+        const chosenMainFile = isUpload
+          ? (document.getElementById('uploadMainFileInput').value.trim() || 'index.js')
+          : (mainFileInput.value.trim() || 'index.js');
+
         const result = await deployNode({
+          sourceType: sourceMode,
           name: appNameInput.value.trim(),
           subdomain: subdomainInput.value.trim().toLowerCase(),
-          repoUrl: repoUrlInput.value.trim(),
+          repoUrl: isUpload ? '' : repoUrlInput.value.trim(),
           branch: branchInput.value.trim() || 'main',
-          mainFile: mainFileInput.value.trim() || 'index.js',
+          mainFile: chosenMainFile,
           plan: selectedPlan,
           envVars: collectEnvVars(),
-          accessPassword
+          githubToken: isUpload ? '' : githubToken,
+          zipFile: isUpload ? selectedZipFile : null,
+          accessPassword,
+          onProgress: (label) => {
+            btn.textContent = label;
+          }
         });
 
         const liveUrl = result.url || `https://${subdomainInput.value.trim().toLowerCase()}.lancehost.space`;
