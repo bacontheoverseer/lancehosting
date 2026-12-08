@@ -113,7 +113,7 @@
       margin-top: 4px;
     }
 
-    /* Clean Architectural Splash Card (Light Graph-Paper + Misty Pine Accent) */
+    /* Clean Architectural Splash Card */
     .splash-card {
       position: relative;
       overflow: hidden;
@@ -158,7 +158,7 @@
       margin-bottom: 14px;
     }
 
-    /* Provisioned Nodes Section */
+    /* Live Nodes Section */
     .nodes-head {
       display: flex;
       align-items: center;
@@ -195,42 +195,94 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
     }
 
-    .node-title {
+    .node-title-group {
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+    }
+
+    .node-title {
       font-size: 15.5px;
       font-weight: 500;
       color: var(--gray-950);
     }
 
-    .node-desc {
-      font-size: 13.5px;
-      color: var(--gray-600);
-      line-height: 1.55;
+    .plan-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--orange-700);
+      background: #e0f2fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: capitalize;
     }
 
-    .node-meta {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px 14px;
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      color: var(--gray-700);
+      text-transform: capitalize;
+    }
+
+    .status-badge.online {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .status-badge.provisioning {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .node-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       padding-top: 12px;
       border-top: 1px solid var(--gray-200);
+      font-size: 12.5px;
     }
 
-    .node-meta span {
-      display: block;
-      font-size: 11.5px;
+    .node-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .node-link-row span {
       color: var(--gray-500);
+      font-size: 12px;
+      flex-shrink: 0;
     }
 
-    .node-meta strong {
+    .node-link-row a {
       font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 500;
-      color: var(--gray-950);
+      color: var(--orange-700);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .node-link-row a:hover {
+      text-decoration: underline;
     }
 
     .node-card-foot {
@@ -242,27 +294,6 @@
       border-top: 1px solid var(--gray-100);
       font-size: 12px;
       color: var(--gray-500);
-    }
-
-    .status-reserved {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--orange-700);
-      background: #e0f2fe;
-      padding: 2px 9px;
-      border-radius: 999px;
-    }
-
-    .node-cancel {
-      border: none;
-      background: transparent;
-      color: var(--gray-500);
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-
-    .node-cancel:hover {
-      color: #dc2626;
     }
 
     .empty-state {
@@ -294,7 +325,14 @@
       display: flex;
     }
 
-    /* Light Architectural Reservation Modal */
+    .res-toast a.toast-url {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: #15803d;
+      text-decoration: underline;
+    }
+
+    /* Light Architectural Deploy Modal */
     .res-dialog {
       width: 100%;
       max-width: 600px;
@@ -307,7 +345,7 @@
 
     .plan-picker {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
 
@@ -315,14 +353,14 @@
       border: 1px solid var(--gray-200);
       background: var(--white);
       border-radius: 8px;
-      padding: 12px;
+      padding: 12px 14px;
       text-align: left;
       cursor: pointer;
       color: var(--gray-950);
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .plan-opt:hover:not(:disabled) {
+    .plan-opt:hover {
       border-color: var(--gray-300);
       background: var(--gray-50);
     }
@@ -333,17 +371,11 @@
       background: #f0f9ff;
     }
 
-    .plan-opt:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      background: var(--gray-50);
-    }
-
     .plan-opt-name {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
       margin-bottom: 2px;
     }
@@ -356,13 +388,54 @@
     }
 
     .plan-opt-spec {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--gray-500);
     }
 
-    .form-field textarea {
-      width: 100%;
-      padding: 9px 11px;
+    .subdomain-wrap {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--gray-200);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--white);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .subdomain-wrap:focus-within {
+      border-color: var(--accent-to);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .subdomain-wrap input {
+      border: none !important;
+      box-shadow: none !important;
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--gray-950);
+      outline: none;
+    }
+
+    .subdomain-suffix {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 10px;
+      background: var(--gray-50);
+      border-left: 1px solid var(--gray-200);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gray-500);
+      white-space: nowrap;
+    }
+
+    .form-field input[type="password"],
+    .form-field input[type="url"] {
+      height: 38px;
+      padding: 0 11px;
       border-radius: 6px;
       border: 1px solid var(--gray-200);
       background: var(--white);
@@ -370,26 +443,42 @@
       font-size: 13.5px;
       color: var(--gray-950);
       outline: none;
-      resize: vertical;
-      min-height: 72px;
     }
 
-    .form-field textarea:focus {
+    .form-field input[type="password"]:focus,
+    .form-field input[type="url"]:focus {
       border-color: var(--accent-to);
       box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
     }
 
-    .light-check {
-      display: inline-flex;
-      align-items: center;
+    .beta-gate-box {
+      padding: 14px;
+      border-radius: 8px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      display: flex;
+      flex-direction: column;
       gap: 8px;
-      font-size: 13px;
-      color: var(--gray-600);
-      cursor: pointer;
     }
 
-    .light-check input {
-      accent-color: var(--accent-to);
+    .beta-gate-hint {
+      font-size: 12px;
+      color: var(--gray-500);
+      font-weight: 400;
+    }
+
+    .deploy-error {
+      display: none;
+      font-size: 13px;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .deploy-error.show {
+      display: block;
     }
 
     .dash-footer {
@@ -428,7 +517,7 @@
 </head>
 <body>
   <div class="dash-shell" id="dashRoot" style="opacity: 0; transition: opacity 0.15s ease;">
-    <!-- Top Navbar (Exact Match to index.html) -->
+    <!-- Top Navbar -->
     <header class="navbar">
       <div class="container nav-inner">
         <div class="nav-left">
@@ -472,17 +561,17 @@
           </div>
           <span class="status-pill">
             <span class="dot-emerald"></span>
-            <span id="backendModePill">Los Angeles · Online</span>
+            <span>Los Angeles · Online</span>
           </span>
         </div>
 
-        <!-- Confirmation Banner -->
-        <div class="res-toast" id="resToast">
-          <span id="resToastText">Node reservation saved. Join our Discord to finalize setup.</span>
-          <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-sm">Open Discord &#8599;</a>
+        <!-- Deployment Success Toast -->
+        <div class="res-toast" id="deployToast">
+          <span id="deployToastText">Node deployed!</span>
+          <a href="#" id="deployToastLink" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-sm">Open site &#8599;</a>
         </div>
 
-        <!-- Splash Screen: Provisioned Server Count + Centered Deploy Button -->
+        <!-- Splash Screen: Live Server Count + Centered Deploy Button -->
         <section class="ui-sheet splash-card" aria-label="Provisioned servers overview">
           <p class="eyebrow" style="margin-bottom: 0;">Los Angeles · US West Coast</p>
           <div class="splash-count" id="serverCount">0</div>
@@ -493,13 +582,15 @@
           <img src="mascot-lodge.png" alt="" class="splash-mascot" aria-hidden="true" />
         </section>
 
-        <!-- Provisioned Nodes List -->
+        <!-- Live Firestore Servers List -->
         <section>
           <div class="nodes-head">
             <h2>Your nodes &amp; reservations</h2>
             <span id="nodesMeta">0 total</span>
           </div>
-          <div id="nodesContainer"></div>
+          <div id="nodesContainer">
+            <div class="empty-state">Loading your servers...</div>
+          </div>
         </section>
       </div>
     </main>
@@ -516,86 +607,90 @@
     </footer>
   </div>
 
-  <!-- In-Site Node Reservation Form Modal (Matching Site Light Theme) -->
-  <div class="modal-backdrop" id="reserveModal" aria-hidden="true">
-    <div class="ui-sheet res-dialog" role="dialog" aria-modal="true" aria-labelledby="resModalTitle">
+  <!-- Password-Gated Deploy a Node Modal -->
+  <div class="modal-backdrop" id="deployModal" aria-hidden="true">
+    <div class="ui-sheet res-dialog" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
       <div class="modal-head">
         <div>
-          <p class="eyebrow" style="margin-bottom: 4px;">Node reservation</p>
-          <h3 id="resModalTitle">Deploy a new node</h3>
+          <p class="eyebrow" style="margin-bottom: 4px;">Beta deployment</p>
+          <h3 id="deployModalTitle">Deploy a node</h3>
         </div>
-        <button type="button" class="modal-close" id="closeResModal" aria-label="Close">&times;</button>
+        <button type="button" class="modal-close" id="closeDeployModal" aria-label="Close">&times;</button>
       </div>
 
-      <form id="reserveForm" class="modal-form">
+      <form id="deployForm" class="modal-form">
+        <div class="deploy-error" id="deployError"></div>
+
+        <!-- Plan Selector -->
         <div class="form-field">
-          <span>Select a plan</span>
+          <span>Plan</span>
           <div class="plan-picker" id="planPicker">
-            <button type="button" class="plan-opt" data-plan="Spark" data-price="$2.50">
+            <button type="button" class="plan-opt selected" data-plan="spark">
               <div class="plan-opt-name"><span>Spark</span></div>
               <div class="plan-opt-price">$2.50 / mo</div>
-              <div class="plan-opt-spec">256 MB RAM · 2 GB SSD</div>
+              <div class="plan-opt-spec">256MB RAM · 2GB Disk</div>
             </button>
 
-            <button type="button" class="plan-opt selected" data-plan="Lodge" data-price="$3.50">
+            <button type="button" class="plan-opt" data-plan="lodge">
               <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
               <div class="plan-opt-price">$3.50 / mo</div>
-              <div class="plan-opt-spec">512 MB RAM · 5 GB SSD</div>
-            </button>
-
-            <button type="button" class="plan-opt" id="peakPlanOpt" data-plan="Peak" data-price="$6.00">
-              <div class="plan-opt-name"><span>Peak</span><span id="peakOptTag" style="font-size: 11px; color: var(--gray-400);">Soon</span></div>
-              <div class="plan-opt-price">$6.00 / mo</div>
-              <div class="plan-opt-spec">1 GB RAM · 10 GB SSD</div>
+              <div class="plan-opt-spec">512MB RAM · 5GB Disk</div>
             </button>
           </div>
         </div>
 
         <div class="form-row-2">
           <label class="form-field">
-            <span>Project name</span>
-            <input type="text" id="resProjectName" placeholder="e.g. math-notes-hq" required />
+            <span>App Name</span>
+            <input type="text" id="appNameInput" placeholder="My App" required />
           </label>
+
           <label class="form-field">
-            <span>Workload type</span>
-            <select id="resWorkload">
-              <option value="Static HTML5 / WebGL Portal">Static HTML5 / WebGL Portal</option>
-              <option value="Node.js Backend + Portal">Node.js Backend + Portal</option>
-              <option value="Discord Bot">Discord Bot</option>
-            </select>
+            <span>Subdomain</span>
+            <div class="subdomain-wrap">
+              <input
+                type="text"
+                id="subdomainInput"
+                placeholder="my-app"
+                pattern="[a-z0-9-]+"
+                title="Lowercase letters, numbers, and hyphens only"
+                autocomplete="off"
+                required
+              />
+              <span class="subdomain-suffix">.lancehost.space</span>
+            </div>
           </label>
         </div>
 
         <label class="form-field">
-          <span>Project description</span>
-          <textarea id="resDescription" placeholder="Briefly describe your site or bot..." required></textarea>
+          <span>GitHub Repository URL</span>
+          <input type="url" id="repoUrlInput" placeholder="https://github.com/user/repo" required />
         </label>
 
         <div class="form-row-2">
           <label class="form-field">
-            <span>Custom domain (optional)</span>
-            <input type="text" id="resDomain" placeholder="e.g. math-notes-hq.org" />
+            <span>Branch</span>
+            <input type="text" id="branchInput" value="main" placeholder="main" required />
           </label>
           <label class="form-field">
-            <span>Discord username (for setup)</span>
-            <input type="text" id="resDiscord" placeholder="e.g. @username" required />
+            <span>Main File</span>
+            <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" required />
           </label>
         </div>
 
-        <label class="light-check">
-          <input type="checkbox" id="resCloudflare" checked />
-          <span>I plan to proxy this domain through Cloudflare for global caching</span>
-        </label>
-
-        <label class="form-field">
-          <span>Additional notes (optional)</span>
-          <input type="text" id="resNotes" placeholder="e.g. Moving from Vercel, need SFTP access" />
-        </label>
+        <!-- Beta Access Password Gate -->
+        <div class="beta-gate-box">
+          <label class="form-field">
+            <span>Beta Access Password</span>
+            <input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" required />
+          </label>
+          <span class="beta-gate-hint">Deployments are password-gated during beta. Ask in Discord if you need an access password.</span>
+        </div>
 
         <div class="discord-popup-actions" style="margin-top: 6px;">
-          <button type="button" class="ui-button ui-button-secondary ui-button-lg" id="cancelResModal">Cancel</button>
-          <button type="submit" class="ui-button ui-button-accent ui-button-lg" id="submitResBtn">
-            Reserve node (<span id="resSubmitPrice">$3.50/mo</span>)
+          <button type="button" class="ui-button ui-button-secondary ui-button-lg" id="cancelDeployModal">Cancel</button>
+          <button type="submit" class="ui-button ui-button-accent ui-button-lg" id="submitDeployBtn">
+            Deploy node
           </button>
         </div>
       </form>
@@ -607,63 +702,78 @@
     import {
       onAuthChange,
       signOutUser,
-      listReservations,
-      createReservation,
-      cancelReservation
+      deployNode,
+      subscribeServers
     } from './lance-backend.js';
 
-    const cfg = window.LANCE_CONFIG || { peakComingSoon: true, links: {} };
+    const cfg = window.LANCE_CONFIG || { links: {} };
     document.querySelectorAll('[data-link]').forEach((el) => {
       const url = cfg.links?.[el.dataset.link];
       if (url) el.setAttribute('href', url);
     });
 
-    const peakOpt = document.getElementById('peakPlanOpt');
-    const peakOptTag = document.getElementById('peakOptTag');
-    if (cfg.peakComingSoon) {
-      peakOpt.disabled = true;
-      peakOptTag.textContent = 'Coming Soon';
-    } else {
-      peakOpt.disabled = false;
-      peakOptTag.textContent = '';
-    }
-
     let currentUser = null;
-    let selectedPlan = 'Lodge';
-    let selectedPrice = '$3.50';
+    let selectedPlan = 'spark';
+    let unsubscribeServers = null;
 
-    function selectPlan(planName) {
-      if (planName === 'Peak' && cfg.peakComingSoon) planName = 'Lodge';
-      const btn = document.querySelector(`.plan-opt[data-plan="${planName}"]`);
-      if (!btn || btn.disabled) return;
-      document.querySelectorAll('.plan-opt').forEach((b) => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selectedPlan = btn.dataset.plan;
-      selectedPrice = btn.dataset.price;
-      document.getElementById('resSubmitPrice').textContent = `${selectedPrice}/mo`;
+    function selectPlan(planKey) {
+      const normalized = String(planKey || '').toLowerCase();
+      if (normalized !== 'spark' && normalized !== 'lodge') return;
+      selectedPlan = normalized;
+      document.querySelectorAll('.plan-opt').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.plan === selectedPlan);
+      });
     }
 
     document.querySelectorAll('.plan-opt').forEach((btn) => {
       btn.addEventListener('click', () => selectPlan(btn.dataset.plan));
     });
 
-    const reserveModal = document.getElementById('reserveModal');
-    function openReserveModal(planOverride) {
-      if (planOverride) selectPlan(planOverride);
-      reserveModal.classList.add('open');
-      reserveModal.setAttribute('aria-hidden', 'false');
-    }
-    function closeReserveModal() {
-      reserveModal.classList.remove('open');
-      reserveModal.setAttribute('aria-hidden', 'true');
+    // Auto-sanitize subdomain to lowercase letters/numbers/hyphens
+    const subdomainInput = document.getElementById('subdomainInput');
+    subdomainInput.addEventListener('input', () => {
+      const cleaned = subdomainInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (subdomainInput.value !== cleaned) {
+        subdomainInput.value = cleaned;
+      }
+    });
+
+    const deployModal = document.getElementById('deployModal');
+    const deployError = document.getElementById('deployError');
+
+    function showDeployError(msg) {
+      deployError.textContent = msg;
+      deployError.classList.add('show');
     }
 
-    document.getElementById('openDeployBtn').addEventListener('click', () => openReserveModal());
-    document.getElementById('navDeployBtn').addEventListener('click', () => openReserveModal());
-    document.getElementById('closeResModal').addEventListener('click', closeReserveModal);
-    document.getElementById('cancelResModal').addEventListener('click', closeReserveModal);
-    reserveModal.addEventListener('click', (e) => {
-      if (e.target === reserveModal) closeReserveModal();
+    function clearDeployError() {
+      deployError.textContent = '';
+      deployError.classList.remove('show');
+    }
+
+    function openDeployModal(planOverride) {
+      clearDeployError();
+      if (planOverride) selectPlan(planOverride);
+      deployModal.classList.add('open');
+      deployModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeDeployModal() {
+      deployModal.classList.remove('open');
+      deployModal.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('openDeployBtn').addEventListener('click', () => openDeployModal());
+    document.getElementById('navDeployBtn').addEventListener('click', () => openDeployModal());
+    document.getElementById('closeDeployModal').addEventListener('click', closeDeployModal);
+    document.getElementById('cancelDeployModal').addEventListener('click', closeDeployModal);
+    deployModal.addEventListener('click', (e) => {
+      if (e.target === deployModal) closeDeployModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && deployModal.classList.contains('open')) {
+        closeDeployModal();
+      }
     });
 
     function escapeHtml(str) {
@@ -672,11 +782,8 @@
       }[m]));
     }
 
-    async function refreshReservations() {
-      if (!currentUser) return;
-      const items = await listReservations(currentUser.uid);
-      const count = items.length;
-
+    function renderServers(servers) {
+      const count = servers.length;
       document.getElementById('serverCount').textContent = String(count);
       document.getElementById('serverCountLabel').textContent =
         count === 1 ? 'server provisioned' : 'servers provisioned';
@@ -686,100 +793,150 @@
       if (count === 0) {
         container.innerHTML = `
           <div class="empty-state">
-            No nodes provisioned yet. Click <strong>+ Deploy a node</strong> above to reserve your first Los Angeles container.
+            No servers provisioned yet. Click <strong>+ Deploy a node</strong> above to launch your first container in Los Angeles.
           </div>
         `;
         return;
       }
 
-      container.innerHTML = `<div class="nodes-grid">${items.map((item) => `
-        <article class="ui-sheet node-card">
-          <div class="node-card-top">
-            <div class="node-title">
-              <span class="dot-emerald"></span>
-              ${escapeHtml(item.projectName)}
-            </div>
-            <span class="status-reserved">Reserved</span>
-          </div>
-          <p class="node-desc">${escapeHtml(item.description)}</p>
-          <div class="node-meta">
-            <div><span>Plan</span><strong>${escapeHtml(item.plan)} · ${escapeHtml(item.price)}/mo</strong></div>
-            <div><span>Workload</span><strong>${escapeHtml(item.workload)}</strong></div>
-            <div><span>Domain</span><strong>${escapeHtml(item.domain || 'Pending DNS')}</strong></div>
-            <div><span>Discord</span><strong>${escapeHtml(item.discordHandle)}</strong></div>
-          </div>
-          <div class="node-card-foot">
-            <span>Los Angeles (10 Gbps) · ${item.useCloudflare ? 'Cloudflare ready' : 'Direct DNS'}</span>
-            <button type="button" class="node-cancel" data-cancel-id="${escapeHtml(item.id)}">Remove</button>
-          </div>
-        </article>
-      `).join('')}</div>`;
+      container.innerHTML = `<div class="nodes-grid">${servers.map((server) => {
+        const statusRaw = String(server.status || 'provisioning').toLowerCase();
+        const isOnline = statusRaw === 'online' || statusRaw === 'running' || statusRaw === 'active';
+        const statusClass = isOnline ? 'online' : 'provisioning';
+        const dotClass = isOnline ? 'dot-emerald' : 'dot-amber';
+        const displayName = server.name || server.subdomain || 'Unnamed Server';
+        const planLabel = server.plan || 'spark';
+        const liveUrl = server.url || (server.subdomain ? `https://${server.subdomain}.lancehost.space` : '');
+        const repoUrl = server.repoUrl || '';
+        const branch = server.branch || 'main';
+        const mainFile = server.mainFile || 'index.js';
 
-      container.querySelectorAll('[data-cancel-id]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          await cancelReservation(btn.dataset.cancelId);
-          await refreshReservations();
-        });
-      });
+        return `
+          <article class="ui-sheet node-card">
+            <div class="node-card-top">
+              <div class="node-title-group">
+                <span class="node-title">${escapeHtml(displayName)}</span>
+                <span class="plan-pill">${escapeHtml(planLabel)}</span>
+              </div>
+              <span class="status-badge ${statusClass}">
+                <span class="${dotClass}"></span>
+                ${escapeHtml(statusRaw)}
+              </span>
+            </div>
+
+            <div class="node-links">
+              <div class="node-link-row">
+                <span>Live URL</span>
+                ${liveUrl
+                  ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${escapeHtml(liveUrl)} &#8599;</a>`
+                  : `<span class="mono">Pending</span>`}
+              </div>
+              <div class="node-link-row">
+                <span>GitHub Repo</span>
+                ${repoUrl
+                  ? `<a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener">${escapeHtml(repoUrl.replace(/^https?:\/\//, ''))} &#8599;</a>`
+                  : `<span class="mono">—</span>`}
+              </div>
+            </div>
+
+            <div class="node-card-foot">
+              <span class="mono">${escapeHtml(branch)} · ${escapeHtml(mainFile)}</span>
+              <span>Los Angeles · 10 Gbps</span>
+            </div>
+          </article>
+        `;
+      }).join('')}</div>`;
     }
 
-    document.getElementById('reserveForm').addEventListener('submit', async (e) => {
+    document.getElementById('deployForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      clearDeployError();
 
-      const submitBtn = document.getElementById('submitResBtn');
+      const name = document.getElementById('appNameInput').value.trim();
+      const subdomain = subdomainInput.value.trim().toLowerCase();
+      const repoUrl = document.getElementById('repoUrlInput').value.trim();
+      const branch = document.getElementById('branchInput').value.trim() || 'main';
+      const mainFile = document.getElementById('mainFileInput').value.trim() || 'index.js';
+      const accessPassword = document.getElementById('accessPasswordInput').value;
+
+      if (!/^[a-z0-9-]+$/.test(subdomain)) {
+        showDeployError('Subdomain can only contain lowercase letters, numbers, and hyphens.');
+        subdomainInput.focus();
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitDeployBtn');
       submitBtn.disabled = true;
+      submitBtn.textContent = 'Provisioning node...';
+
       try {
-        const created = await createReservation(currentUser, {
-          projectName: document.getElementById('resProjectName').value,
-          description: document.getElementById('resDescription').value,
+        const result = await deployNode({
+          name,
+          subdomain,
+          repoUrl,
+          branch,
+          mainFile,
           plan: selectedPlan,
-          price: selectedPrice,
-          workload: document.getElementById('resWorkload').value,
-          domain: document.getElementById('resDomain').value,
-          useCloudflare: document.getElementById('resCloudflare').checked,
-          discordHandle: document.getElementById('resDiscord').value,
-          notes: document.getElementById('resNotes').value
+          accessPassword
         });
 
+        const liveUrl = result?.url || `https://${subdomain}.lancehost.space`;
         e.target.reset();
-        closeReserveModal();
-        await refreshReservations();
+        document.getElementById('branchInput').value = 'main';
+        document.getElementById('mainFileInput').value = 'index.js';
+        closeDeployModal();
 
-        const toast = document.getElementById('resToast');
-        document.getElementById('resToastText').textContent =
-          `Reserved "${created.projectName}" on ${created.plan} (${created.price}/mo). Join Discord to finalize setup.`;
+        const toast = document.getElementById('deployToast');
+        const toastText = document.getElementById('deployToastText');
+        const toastLink = document.getElementById('deployToastLink');
+        toastText.innerHTML = `Node provisioning started for <strong>${escapeHtml(name)}</strong> — <a class="toast-url" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${escapeHtml(liveUrl)}</a>`;
+        toastLink.href = liveUrl;
         toast.classList.add('show');
+      } catch (err) {
+        showDeployError(err.message || 'Deployment failed. Please check your details and try again.');
       } finally {
         submitBtn.disabled = false;
+        submitBtn.textContent = 'Deploy node';
       }
     });
 
     document.getElementById('signOutBtn').addEventListener('click', async () => {
+      if (unsubscribeServers) unsubscribeServers();
       await signOutUser();
       window.location.href = 'login.html';
     });
 
-    onAuthChange(async (user) => {
+    onAuthChange((user) => {
       if (!user) {
+        if (unsubscribeServers) unsubscribeServers();
         const q = window.location.search || '';
         window.location.href = `login.html${q}`;
         return;
       }
+
       currentUser = user;
       document.getElementById('topWorkspace').textContent = `${user.displayName}'s workspace`;
       document.getElementById('userNameChip').textContent = user.displayName;
       document.getElementById('userAvatar').textContent = (user.displayName || 'L')[0].toUpperCase();
       document.getElementById('dashGreeting').textContent = `Hello again, ${user.displayName}`;
       document.getElementById('dashEmailSub').textContent = `${user.email || 'Signed in'} · Los Angeles, CA · 10 Gbps Uplink`;
-
       document.getElementById('dashRoot').style.opacity = '1';
-      await refreshReservations();
+
+      if (unsubscribeServers) unsubscribeServers();
+      unsubscribeServers = subscribeServers(
+        user.uid,
+        (servers) => renderServers(servers),
+        (err) => {
+          document.getElementById('nodesContainer').innerHTML = `
+            <div class="empty-state">Could not load servers: ${escapeHtml(err.message)}</div>
+          `;
+        }
+      );
 
       const params = new URLSearchParams(window.location.search);
       const planParam = params.get('plan');
-      if (planParam && ['Spark', 'Lodge', 'Peak'].includes(planParam)) {
-        openReserveModal(planParam);
+      if (planParam && ['spark', 'lodge'].includes(planParam.toLowerCase())) {
+        openDeployModal(planParam.toLowerCase());
       }
     });
   </script>

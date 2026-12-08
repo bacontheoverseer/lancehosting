@@ -22,6 +22,7 @@ import {
   doc,
   query,
   where,
+  onSnapshot,
   serverTimestamp,
   setDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
@@ -256,4 +257,75 @@ export async function cancelReservation(id) {
   }
   const all = readJson(LOCAL_RES_KEY, []).filter((r) => r.id !== id);
   writeJson(LOCAL_RES_KEY, all);
+}
+
+// --- Live Deploy API & Real-Time Servers Subscription ---
+export const DEPLOY_API_URL = 'https://api.lancehost.space/api/deploy';
+
+export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, plan, accessPassword }) {
+  if (!isFirebaseLive || !auth?.currentUser) {
+    throw new Error('You must be signed in with Firebase Auth to deploy a node.');
+  }
+
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(DEPLOY_API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      name: name.trim(),
+      subdomain: subdomain.trim().toLowerCase(),
+      repoUrl: repoUrl.trim(),
+      branch: (branch || 'main').trim(),
+      mainFile: (mainFile || 'index.js').trim(),
+      plan: plan.toLowerCase(),
+      accessPassword
+    })
+  });
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`);
+  }
+
+  return data || { subdomain: subdomain.trim().toLowerCase() };
+}
+
+export function subscribeServers(uid, onUpdate, onError) {
+  if (!uid || !isFirebaseLive || !db) {
+    onUpdate([]);
+    return () => {};
+  }
+
+  const q = query(collection(db, 'servers'), where('userId', '==', uid));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => {
+        const raw = d.data();
+        const createdAtMs =
+          raw.createdAt?.toMillis?.() ||
+          (typeof raw.createdAt === 'number' ? raw.createdAt : 0) ||
+          (typeof raw.createdAt === 'string' ? Date.parse(raw.createdAt) || 0 : 0);
+        return {
+          id: d.id,
+          ...raw,
+          createdAtMs
+        };
+      });
+      items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      onUpdate(items);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
 }
