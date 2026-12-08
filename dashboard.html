@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard — the Lance Panel</title>
+  <title>Dashboard — lance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     body {
-      background: #0a100e;
-      color: #ecf6f3;
+      background: var(--gray-50);
+      color: var(--gray-950);
       min-height: 100vh;
     }
 
@@ -21,61 +21,76 @@
       flex-direction: column;
     }
 
-    .fp-top {
-      height: 54px;
-      padding: 0 24px;
-      background: #0d1513;
-      border-bottom: 1px solid #182622;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+    .dash-subbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
     }
 
-    .fp-tabs {
-      padding: 8px 24px;
-      background: #0d1513;
-      border-bottom: 1px solid #1c2c27;
+    .dash-subbar-inner {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+      padding: 8px 24px;
+      max-width: 76rem;
+      margin: 0 auto;
       overflow-x: auto;
+    }
+
+    .dash-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--gray-600);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 6px;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dash-tab:hover {
+      color: var(--gray-950);
+      background: var(--gray-100);
+    }
+
+    .dash-tab.active {
+      background: var(--gray-100);
+      color: var(--gray-950);
     }
 
     .user-chip {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 4px 10px 4px 5px;
+      padding: 3px 10px 3px 4px;
       border-radius: 999px;
-      background: #13201c;
-      border: 1px solid #223731;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
       font-size: 12.5px;
-      color: #ecf6f3;
+      font-weight: 500;
+      color: var(--gray-700);
     }
 
     .user-avatar {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #38bdf8, #0284c7);
-      color: #061014;
+      background: var(--pine-950);
+      color: #ffffff;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 11.5px;
       display: grid;
       place-items: center;
     }
 
-    .dash-container {
+    .dash-main {
       flex: 1;
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 36px 24px 72px;
+      padding: 40px 0 80px;
     }
 
-    .dash-greeting-row {
+    .dash-header {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
@@ -84,66 +99,66 @@
       margin-bottom: 28px;
     }
 
-    .dash-greeting-row h1 {
-      font-size: clamp(24px, 3vw, 32px);
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      color: #f0f9ff;
+    .dash-header h1 {
+      font-size: clamp(26px, 3.2vw, 34px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--gray-950);
+      line-height: 1.12;
     }
 
-    .dash-greeting-row p {
-      font-size: 13.5px;
-      color: #7e9890;
+    .dash-header p {
+      font-size: 14.5px;
+      color: var(--gray-600);
       margin-top: 4px;
     }
 
-    /* Centerpiece Splash Card: Provisioned Servers + Deploy a Node CTA */
+    /* Clean Architectural Splash Card (Light Graph-Paper + Misty Pine Accent) */
     .splash-card {
       position: relative;
-      border: 1px solid #1e312b;
-      border-radius: 14px;
-      background:
-        radial-gradient(ellipse 70% 80% at 50% 0%, rgba(56, 189, 248, 0.11) 0%, transparent 70%),
-        #0e1714;
-      padding: 44px 28px;
+      overflow: hidden;
+      border-radius: 10px;
+      padding: 48px 28px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 28px;
+      gap: 8px;
+      margin-bottom: 32px;
+      background-color: var(--white);
+      background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
     }
 
-    .splash-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: #7dd3fc;
-      letter-spacing: 0.02em;
+    .splash-mascot {
+      position: absolute;
+      right: 28px;
+      bottom: 12px;
+      width: 116px;
+      height: 116px;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
     }
 
     .splash-count {
-      font-size: clamp(44px, 6vw, 64px);
-      font-weight: 600;
+      font-size: clamp(46px, 6vw, 64px);
+      font-weight: 500;
       line-height: 1;
       letter-spacing: -0.04em;
-      color: #f0f9ff;
+      color: var(--gray-950);
+      margin-top: 2px;
     }
 
     .splash-label {
       font-size: 15px;
-      color: #9cb5ae;
-      margin-bottom: 10px;
+      color: var(--gray-600);
+      margin-bottom: 14px;
     }
 
-    .splash-actions {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    /* Provisioned Nodes List */
+    /* Provisioned Nodes Section */
     .nodes-head {
       display: flex;
       align-items: center;
@@ -152,27 +167,24 @@
     }
 
     .nodes-head h2 {
-      font-size: 15.5px;
+      font-size: 16px;
       font-weight: 500;
-      color: #f0f9ff;
+      color: var(--gray-950);
     }
 
     .nodes-head span {
-      font-size: 12.5px;
-      color: #718a82;
+      font-size: 13px;
+      color: var(--gray-500);
     }
 
     .nodes-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
+      gap: 16px;
     }
 
     .node-card {
-      border: 1px solid #1c2e28;
-      border-radius: 10px;
-      background: #0e1714;
-      padding: 18px 20px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -180,46 +192,45 @@
 
     .node-card-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
 
     .node-title {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
       font-size: 15.5px;
-      font-weight: 600;
-      color: #f0f9ff;
+      font-weight: 500;
+      color: var(--gray-950);
     }
 
     .node-desc {
-      font-size: 13px;
-      color: #8da69e;
-      line-height: 1.5;
+      font-size: 13.5px;
+      color: var(--gray-600);
+      line-height: 1.55;
     }
 
     .node-meta {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px 14px;
+      gap: 10px 14px;
       padding-top: 12px;
-      border-top: 1px solid #182722;
-      font-size: 12px;
+      border-top: 1px solid var(--gray-200);
     }
 
     .node-meta span {
-      color: #6b847c;
       display: block;
-      font-size: 11px;
+      font-size: 11.5px;
+      color: var(--gray-500);
     }
 
     .node-meta strong {
-      color: #d6e8e2;
-      font-weight: 500;
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-950);
     }
 
     .node-card-foot {
@@ -228,179 +239,50 @@
       justify-content: space-between;
       gap: 10px;
       padding-top: 10px;
-      border-top: 1px solid #182722;
+      border-top: 1px solid var(--gray-100);
+      font-size: 12px;
+      color: var(--gray-500);
     }
 
     .status-reserved {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 500;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      padding: 2px 8px;
+      color: var(--orange-700);
+      background: #e0f2fe;
+      padding: 2px 9px;
       border-radius: 999px;
     }
 
     .node-cancel {
       border: none;
       background: transparent;
-      color: #7e9890;
-      font-size: 12px;
+      color: var(--gray-500);
+      font-size: 12.5px;
       cursor: pointer;
     }
 
     .node-cancel:hover {
-      color: #fca5a5;
+      color: #dc2626;
     }
 
     .empty-state {
-      border: 1px dashed #21362f;
-      border-radius: 10px;
-      padding: 30px 20px;
-      text-align: center;
-      font-size: 13.5px;
-      color: #718a82;
-    }
-
-    /* Dark-Theme In-Site Reservation Modal */
-    .res-dialog {
-      width: 100%;
-      max-width: 620px;
-      max-height: 92vh;
-      overflow-y: auto;
-      background: #0e1613;
-      border: 1px solid #223630;
-      border-radius: 12px;
-      padding: 26px;
-      color: #ecf6f3;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
-    }
-
-    .res-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 18px;
-    }
-
-    .res-head h3 {
-      font-size: 19px;
-      font-weight: 600;
-      color: #f0f9ff;
-    }
-
-    .plan-picker {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .plan-opt {
-      border: 1px solid #20332d;
-      background: #0a100e;
+      background: var(--white);
+      border: 1px dashed var(--gray-300);
       border-radius: 8px;
-      padding: 12px;
-      text-align: left;
-      cursor: pointer;
-      color: #ecf6f3;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .plan-opt:hover:not(:disabled) {
-      border-color: #325046;
-    }
-
-    .plan-opt.selected {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.09);
-    }
-
-    .plan-opt:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .plan-opt-name {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13.5px;
-      font-weight: 600;
-      margin-bottom: 3px;
-    }
-
-    .plan-opt-price {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: #7dd3fc;
-      margin-bottom: 5px;
-    }
-
-    .plan-opt-spec {
-      font-size: 11px;
-      color: #7e9890;
-    }
-
-    .dark-field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: #a8bfb8;
-    }
-
-    .dark-field input,
-    .dark-field select,
-    .dark-field textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 6px;
-      border: 1px solid #22352f;
-      background: #0a100e;
-      color: #f0f9ff;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      outline: none;
-    }
-
-    .dark-field textarea {
-      resize: vertical;
-      min-height: 70px;
-    }
-
-    .dark-field input:focus,
-    .dark-field select:focus,
-    .dark-field textarea:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
-    }
-
-    .dark-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      color: #a8bfb8;
-      cursor: pointer;
-    }
-
-    .dark-check input {
-      accent-color: #38bdf8;
+      padding: 32px 20px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--gray-500);
     }
 
     .res-toast {
       display: none;
-      margin-bottom: 18px;
-      padding: 14px 16px;
-      border-radius: 9px;
-      background: rgba(52, 211, 153, 0.1);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      color: #d1fae5;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
       font-size: 13.5px;
       align-items: center;
       justify-content: space-between;
@@ -412,151 +294,269 @@
       display: flex;
     }
 
-    .fp-footer {
-      border-top: 1px solid #182622;
-      padding: 14px 24px;
-      font-size: 12px;
-      color: #637c74;
+    /* Light Architectural Reservation Modal */
+    .res-dialog {
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 28px;
+      border-radius: 10px;
+      background: var(--white);
+    }
+
+    .plan-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .plan-opt {
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--gray-950);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .plan-opt:hover:not(:disabled) {
+      border-color: var(--gray-300);
+      background: var(--gray-50);
+    }
+
+    .plan-opt.selected {
+      border-color: var(--accent-to);
+      box-shadow: 0 0 0 1px var(--accent-to);
+      background: #f0f9ff;
+    }
+
+    .plan-opt:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: var(--gray-50);
+    }
+
+    .plan-opt-name {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .plan-opt-price {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--orange-700);
+      margin-bottom: 4px;
+    }
+
+    .plan-opt-spec {
+      font-size: 11.5px;
+      color: var(--gray-500);
+    }
+
+    .form-field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--gray-950);
+      outline: none;
+      resize: vertical;
+      min-height: 72px;
+    }
+
+    .form-field textarea:focus {
+      border-color: var(--accent-to);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .light-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--gray-600);
+      cursor: pointer;
+    }
+
+    .light-check input {
+      accent-color: var(--accent-to);
+    }
+
+    .dash-footer {
+      border-top: 1px solid var(--gray-200);
+      background: var(--white);
+      padding: 18px 0;
+      font-size: 12.5px;
+      color: var(--gray-500);
+    }
+
+    .dash-footer-inner {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
-      background: #0b1210;
     }
 
-    .fp-footer a { color: #829c94; text-decoration: none; }
-    .fp-footer a:hover { color: #f0f9ff; }
+    .dash-footer a {
+      color: var(--gray-500);
+      text-decoration: none;
+    }
+
+    .dash-footer a:hover {
+      color: var(--gray-950);
+    }
 
     @media (max-width: 760px) {
       .nodes-grid, .plan-picker {
         grid-template-columns: 1fr;
       }
-      .fp-top {
-        height: auto;
-        padding: 10px 14px;
+      .splash-mascot {
+        display: none;
       }
     }
   </style>
 </head>
 <body>
   <div class="dash-shell" id="dashRoot" style="opacity: 0; transition: opacity 0.15s ease;">
-    <!-- Top Chrome -->
-    <header class="fp-top">
-      <div class="lp-chrome-left">
-        <a href="index.html" class="lp-logo-box" title="Back to lancehost.space">
-          <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-            <path d="M5.5 14.5L14.5 5.5M14.5 5.5H8M14.5 5.5V12" stroke="#f0f9ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-        <span class="lp-slash">/</span>
-        <span class="lp-team" id="topWorkspace">Personal</span>
-      </div>
-
-      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <div class="user-chip">
-          <span class="user-avatar" id="userAvatar">A</span>
-          <span id="userNameChip">Account</span>
+    <!-- Top Navbar (Exact Match to index.html) -->
+    <header class="navbar">
+      <div class="container nav-inner">
+        <div class="nav-left">
+          <a href="index.html" class="brand">
+            <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
+              <path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">lance</span>
+          </a>
+          <span style="color: var(--gray-300);">/</span>
+          <span style="font-size: 13.5px; color: var(--gray-600); font-weight: 500;" id="topWorkspace">Personal</span>
         </div>
-        <button type="button" class="lp-btn" id="signOutBtn">Sign out</button>
+
+        <div class="nav-right">
+          <div class="user-chip">
+            <span class="user-avatar" id="userAvatar">A</span>
+            <span id="userNameChip">Account</span>
+          </div>
+          <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="signOutBtn">Sign out</button>
+        </div>
       </div>
     </header>
 
-    <!-- Horizontal Nav -->
-    <nav class="fp-tabs" aria-label="Panel navigation">
-      <a href="dashboard.html" class="lp-tab active" style="text-decoration: none;">Home</a>
-      <button type="button" class="lp-tab" id="navDeployBtn">Deploy a node</button>
-      <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener" class="lp-tab" style="text-decoration: none;">Discord Support &#8599;</a>
-      <a href="index.html" class="lp-tab" style="text-decoration: none;">lancehost.space</a>
+    <!-- Sub Navigation -->
+    <nav class="dash-subbar" aria-label="Panel navigation">
+      <div class="dash-subbar-inner">
+        <a href="dashboard.html" class="dash-tab active">Overview</a>
+        <button type="button" class="dash-tab" id="navDeployBtn">Deploy a node</button>
+        <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener" class="dash-tab">Discord Support &#8599;</a>
+        <a href="index.html" class="dash-tab">lancehost.space</a>
+      </div>
     </nav>
 
-    <main class="dash-container">
-      <div class="dash-greeting-row">
-        <div>
-          <h1 id="dashGreeting">Hello again</h1>
-          <p id="dashEmailSub">Los Angeles, CA · 10 Gbps Uplink · Isolated Docker Containers</p>
+    <main class="dash-main">
+      <div class="container">
+        <div class="dash-header">
+          <div>
+            <h1 id="dashGreeting">Hello again</h1>
+            <p id="dashEmailSub">Los Angeles, CA · 10 Gbps Uplink · Isolated Docker Containers</p>
+          </div>
+          <span class="status-pill">
+            <span class="dot-emerald"></span>
+            <span id="backendModePill">Los Angeles · Online</span>
+          </span>
         </div>
-        <span class="lp-app-pill" id="backendModePill">Live</span>
-      </div>
 
-      <!-- Success Toast after reserving a node -->
-      <div class="res-toast" id="resToast">
-        <span id="resToastText">Node reservation saved! Join our Discord to complete setup and activate your container.</span>
-        <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener" class="lp-btn">Open Discord &#8599;</a>
-      </div>
+        <!-- Confirmation Banner -->
+        <div class="res-toast" id="resToast">
+          <span id="resToastText">Node reservation saved. Join our Discord to finalize setup.</span>
+          <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-sm">Open Discord &#8599;</a>
+        </div>
 
-      <!-- Splash Screen: Provisioned Server Count + Centered "Deploy a node" Button -->
-      <section class="splash-card" aria-label="Provisioned servers overview">
-        <span class="splash-eyebrow">LOS ANGELES · US WEST COAST</span>
-        <div class="splash-count" id="serverCount">0</div>
-        <p class="splash-label" id="serverCountLabel">servers provisioned</p>
-        <div class="splash-actions">
+        <!-- Splash Screen: Provisioned Server Count + Centered Deploy Button -->
+        <section class="ui-sheet splash-card" aria-label="Provisioned servers overview">
+          <p class="eyebrow" style="margin-bottom: 0;">Los Angeles · US West Coast</p>
+          <div class="splash-count" id="serverCount">0</div>
+          <p class="splash-label" id="serverCountLabel">servers provisioned</p>
           <button type="button" class="ui-button ui-button-accent ui-button-lg" id="openDeployBtn">
             + Deploy a node
           </button>
-        </div>
-      </section>
+          <img src="mascot-lodge.png" alt="" class="splash-mascot" aria-hidden="true" />
+        </section>
 
-      <!-- Provisioned Nodes / Reservations -->
-      <section>
-        <div class="nodes-head">
-          <h2>Your nodes &amp; reservations</h2>
-          <span id="nodesMeta">0 total</span>
-        </div>
-        <div id="nodesContainer"></div>
-      </section>
+        <!-- Provisioned Nodes List -->
+        <section>
+          <div class="nodes-head">
+            <h2>Your nodes &amp; reservations</h2>
+            <span id="nodesMeta">0 total</span>
+          </div>
+          <div id="nodesContainer"></div>
+        </section>
+      </div>
     </main>
 
-    <footer class="fp-footer">
-      <span>&copy; 2026 Lance · lancehost.space</span>
-      <div style="display: flex; gap: 16px;">
-        <a href="index.html">Home</a>
-        <a href="index.html#pricing">Plans</a>
-        <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener">Discord</a>
+    <footer class="dash-footer">
+      <div class="container dash-footer-inner">
+        <span>&copy; 2026 Lance · lancehost.space</span>
+        <div style="display: flex; gap: 18px;">
+          <a href="index.html">Home</a>
+          <a href="index.html#pricing">Plans</a>
+          <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener">Discord</a>
+        </div>
       </div>
     </footer>
   </div>
 
-  <!-- In-Site Node Reservation Modal -->
+  <!-- In-Site Node Reservation Form Modal (Matching Site Light Theme) -->
   <div class="modal-backdrop" id="reserveModal" aria-hidden="true">
-    <div class="res-dialog" role="dialog" aria-modal="true" aria-labelledby="resModalTitle">
-      <div class="res-head">
+    <div class="ui-sheet res-dialog" role="dialog" aria-modal="true" aria-labelledby="resModalTitle">
+      <div class="modal-head">
         <div>
-          <p class="eyebrow eyebrow-dark" style="margin-bottom: 4px;">Node reservation</p>
+          <p class="eyebrow" style="margin-bottom: 4px;">Node reservation</p>
           <h3 id="resModalTitle">Deploy a new node</h3>
         </div>
         <button type="button" class="modal-close" id="closeResModal" aria-label="Close">&times;</button>
       </div>
 
       <form id="reserveForm" class="modal-form">
-        <div>
-          <span class="dark-field" style="margin-bottom: 8px; display: block;">Select a plan</span>
+        <div class="form-field">
+          <span>Select a plan</span>
           <div class="plan-picker" id="planPicker">
             <button type="button" class="plan-opt" data-plan="Spark" data-price="$2.50">
               <div class="plan-opt-name"><span>Spark</span></div>
               <div class="plan-opt-price">$2.50 / mo</div>
-              <div class="plan-opt-spec">256 MB RAM · 2 GB SSD · Static HTML5</div>
+              <div class="plan-opt-spec">256 MB RAM · 2 GB SSD</div>
             </button>
 
             <button type="button" class="plan-opt selected" data-plan="Lodge" data-price="$3.50">
-              <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 10.5px; color: #7dd3fc;">Popular</span></div>
+              <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
               <div class="plan-opt-price">$3.50 / mo</div>
-              <div class="plan-opt-spec">512 MB RAM · 5 GB SSD · Node.js + Static</div>
+              <div class="plan-opt-spec">512 MB RAM · 5 GB SSD</div>
             </button>
 
             <button type="button" class="plan-opt" id="peakPlanOpt" data-plan="Peak" data-price="$6.00">
-              <div class="plan-opt-name"><span>Peak</span><span id="peakOptTag" style="font-size: 10.5px; color: #849e96;">Soon</span></div>
+              <div class="plan-opt-name"><span>Peak</span><span id="peakOptTag" style="font-size: 11px; color: var(--gray-400);">Soon</span></div>
               <div class="plan-opt-price">$6.00 / mo</div>
-              <div class="plan-opt-spec">1 GB RAM · 10 GB SSD · High Traffic</div>
+              <div class="plan-opt-spec">1 GB RAM · 10 GB SSD</div>
             </button>
           </div>
         </div>
 
         <div class="form-row-2">
-          <label class="dark-field">
+          <label class="form-field">
             <span>Project name</span>
             <input type="text" id="resProjectName" placeholder="e.g. math-notes-hq" required />
           </label>
-          <label class="dark-field">
+          <label class="form-field">
             <span>Workload type</span>
             <select id="resWorkload">
               <option value="Static HTML5 / WebGL Portal">Static HTML5 / WebGL Portal</option>
@@ -566,34 +566,34 @@
           </label>
         </div>
 
-        <label class="dark-field">
+        <label class="form-field">
           <span>Project description</span>
-          <textarea id="resDescription" placeholder="Briefly describe your site or bot (e.g. HTML5 game portal with accounts and live chat)..." required></textarea>
+          <textarea id="resDescription" placeholder="Briefly describe your site or bot..." required></textarea>
         </label>
 
         <div class="form-row-2">
-          <label class="dark-field">
+          <label class="form-field">
             <span>Custom domain (optional)</span>
             <input type="text" id="resDomain" placeholder="e.g. math-notes-hq.org" />
           </label>
-          <label class="dark-field">
+          <label class="form-field">
             <span>Discord username (for setup)</span>
             <input type="text" id="resDiscord" placeholder="e.g. @username" required />
           </label>
         </div>
 
-        <label class="dark-check">
+        <label class="light-check">
           <input type="checkbox" id="resCloudflare" checked />
           <span>I plan to proxy this domain through Cloudflare for global caching</span>
         </label>
 
-        <label class="dark-field">
-          <span>Extra notes or migration info (optional)</span>
-          <input type="text" id="resNotes" placeholder="e.g. Moving from Vercel, need SFTP access right away" />
+        <label class="form-field">
+          <span>Additional notes (optional)</span>
+          <input type="text" id="resNotes" placeholder="e.g. Moving from Vercel, need SFTP access" />
         </label>
 
         <div class="discord-popup-actions" style="margin-top: 6px;">
-          <button type="button" class="lp-btn" style="height: 44px; padding: 0 18px;" id="cancelResModal">Cancel</button>
+          <button type="button" class="ui-button ui-button-secondary ui-button-lg" id="cancelResModal">Cancel</button>
           <button type="submit" class="ui-button ui-button-accent ui-button-lg" id="submitResBtn">
             Reserve node (<span id="resSubmitPrice">$3.50/mo</span>)
           </button>
@@ -605,7 +605,6 @@
   <script src="config.js"></script>
   <script type="module">
     import {
-      isFirebaseLive,
       onAuthChange,
       signOutUser,
       listReservations,
@@ -619,7 +618,6 @@
       if (url) el.setAttribute('href', url);
     });
 
-    // Peak Coming Soon flag inside reservation form
     const peakOpt = document.getElementById('peakPlanOpt');
     const peakOptTag = document.getElementById('peakOptTag');
     if (cfg.peakComingSoon) {
@@ -688,17 +686,17 @@
       if (count === 0) {
         container.innerHTML = `
           <div class="empty-state">
-            You haven't provisioned any nodes yet. Click <strong>+ Deploy a node</strong> above to reserve your first container in Los Angeles.
+            No nodes provisioned yet. Click <strong>+ Deploy a node</strong> above to reserve your first Los Angeles container.
           </div>
         `;
         return;
       }
 
       container.innerHTML = `<div class="nodes-grid">${items.map((item) => `
-        <article class="node-card">
+        <article class="ui-sheet node-card">
           <div class="node-card-top">
             <div class="node-title">
-              <span class="lp-live-sq" style="background: #38bdf8; box-shadow: 0 0 8px rgba(56,189,248,0.45);"></span>
+              <span class="dot-emerald"></span>
               ${escapeHtml(item.projectName)}
             </div>
             <span class="status-reserved">Reserved</span>
@@ -711,7 +709,7 @@
             <div><span>Discord</span><strong>${escapeHtml(item.discordHandle)}</strong></div>
           </div>
           <div class="node-card-foot">
-            <span style="font-size: 11.5px; color: #6b847c;">Los Angeles (10 Gbps) · ${item.useCloudflare ? 'Cloudflare ready' : 'Direct DNS'}</span>
+            <span>Los Angeles (10 Gbps) · ${item.useCloudflare ? 'Cloudflare ready' : 'Direct DNS'}</span>
             <button type="button" class="node-cancel" data-cancel-id="${escapeHtml(item.id)}">Remove</button>
           </div>
         </article>
@@ -750,7 +748,7 @@
 
         const toast = document.getElementById('resToast');
         document.getElementById('resToastText').textContent =
-          `Reserved "${created.projectName}" on ${created.plan} (${created.price}/mo). Join Discord for instant setup.`;
+          `Reserved "${created.projectName}" on ${created.plan} (${created.price}/mo). Join Discord to finalize setup.`;
         toast.classList.add('show');
       } finally {
         submitBtn.disabled = false;
@@ -762,7 +760,6 @@
       window.location.href = 'login.html';
     });
 
-    // Auth guard
     onAuthChange(async (user) => {
       if (!user) {
         const q = window.location.search || '';
@@ -775,12 +772,10 @@
       document.getElementById('userAvatar').textContent = (user.displayName || 'L')[0].toUpperCase();
       document.getElementById('dashGreeting').textContent = `Hello again, ${user.displayName}`;
       document.getElementById('dashEmailSub').textContent = `${user.email || 'Signed in'} · Los Angeles, CA · 10 Gbps Uplink`;
-      document.getElementById('backendModePill').textContent = isFirebaseLive ? 'Firebase Live' : 'Local Test Mode';
 
       document.getElementById('dashRoot').style.opacity = '1';
       await refreshReservations();
 
-      // If user clicked a specific plan on index.html (?plan=Spark or ?plan=Lodge), open reservation form directly
       const params = new URLSearchParams(window.location.search);
       const planParam = params.get('plan');
       if (planParam && ['Spark', 'Lodge', 'Peak'].includes(planParam)) {
