@@ -3,767 +3,526 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>lance — Console Dashboard</title>
+  <title>the Lance Panel — Interactive Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     body {
-      background: var(--gray-50);
-    }
-
-    .console-layout {
-      display: grid;
-      grid-template-columns: 236px 1fr;
+      background: #0a100e;
+      color: #ecf6f3;
       min-height: 100vh;
     }
 
-    /* Left Console Sidebar */
-    .console-rail {
-      background: var(--white);
-      border-right: 1px solid var(--gray-200);
-      padding: 18px 14px;
+    .full-panel {
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      height: 100vh;
     }
 
-    .rail-brand {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 8px 16px;
-      border-bottom: 1px solid var(--gray-200);
-      margin-bottom: 14px;
-    }
-
-    .rail-section-label {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--gray-400);
-      padding: 10px 10px 6px;
-      letter-spacing: 0.02em;
-    }
-
-    .rail-nav {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .rail-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--gray-600);
-      text-decoration: none;
-      transition: background 0.14s ease, color 0.14s ease;
-    }
-
-    .rail-link:hover {
-      background: var(--gray-100);
-      color: var(--gray-950);
-    }
-
-    .rail-link.active {
-      background: var(--gray-100);
-      color: var(--gray-950);
-    }
-
-    .rail-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--gray-500);
-    }
-
-    .rail-footer {
-      border-top: 1px solid var(--gray-200);
-      padding-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .rail-user {
-      padding: 8px 10px;
-      border-radius: 7px;
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-      font-size: 12.5px;
-    }
-
-    .rail-user strong {
-      display: block;
-      color: var(--gray-950);
-      font-weight: 500;
-    }
-
-    .rail-user span {
-      color: var(--gray-500);
-      font-size: 11.5px;
-    }
-
-    /* Top Utility Bar */
-    .console-topbar {
-      height: 58px;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--gray-200);
-      padding: 0 28px;
+    .fp-top {
+      height: 52px;
+      padding: 0 20px;
+      background: #0d1513;
+      border-bottom: 1px solid #182622;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .topbar-crumbs {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13.5px;
-      color: var(--gray-500);
-    }
-
-    .topbar-crumbs strong {
-      color: var(--gray-950);
-      font-weight: 500;
-      font-family: var(--font-mono);
-      font-size: 13px;
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    /* Main Workspace */
-    .console-workspace {
-      padding: 28px 32px 64px;
-      max-width: 1160px;
-      width: 100%;
-    }
-
-    .ws-header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-      margin-bottom: 24px;
-    }
-
-    .ws-title {
-      font-size: 28px;
-      font-weight: 500;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-      margin-bottom: 4px;
-    }
-
-    .ws-sub {
-      font-size: 14px;
-      color: var(--gray-600);
-    }
-
-    .ws-meta-pills {
-      display: flex;
-      align-items: center;
-      gap: 8px;
       flex-wrap: wrap;
     }
 
-    /* KPI Grid */
-    .kpi-grid {
+    .fp-tabs {
+      padding: 8px 20px;
+      background: #0d1513;
+      border-bottom: 1px solid #1c2c27;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .fp-body-app {
+      flex: 1;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 20px;
+      grid-template-columns: 220px 1fr;
     }
 
-    .kpi-card {
-      padding: 18px 20px;
+    .fp-sidebar {
+      border-right: 1px solid #182622;
+      background: #0b1210;
+      padding: 18px 12px;
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
 
-    .kpi-label {
-      font-size: 12px;
+    .fp-side-btn {
+      border: none;
+      background: transparent;
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: #829c94;
+      padding: 7px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .fp-side-btn:hover {
+      color: #ecf6f3;
+      background: #121e1b;
+    }
+
+    .fp-side-btn.active {
+      background: #162621;
+      color: #f0f9ff;
       font-weight: 500;
-      color: var(--gray-500);
     }
 
-    .kpi-val {
-      font-family: var(--font-mono);
-      font-size: 22px;
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      color: var(--gray-950);
+    .fp-main {
+      padding: 28px 36px 56px;
+      max-width: 1120px;
+      width: 100%;
+      min-width: 0;
     }
 
-    .kpi-delta {
-      font-size: 12px;
-      color: #059669;
+    .fp-home-wrap {
+      padding: 32px 36px 56px;
+      max-width: 1180px;
+      margin: 0 auto;
+      width: 100%;
     }
 
-    /* Uptime History Bar */
-    .uptime-card {
-      padding: 20px 22px;
-      margin-bottom: 20px;
-    }
-
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .card-head h2 {
-      font-size: 14.5px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .card-head span {
-      font-size: 12.5px;
-      color: var(--gray-500);
-    }
-
-    .uptime-bars {
+    .fp-home-grid {
       display: grid;
-      grid-template-columns: repeat(45, 1fr);
-      gap: 3px;
-      height: 30px;
-      align-items: end;
-    }
-
-    .u-bar {
-      height: 100%;
-      border-radius: 2px;
-      background: #10b981;
-      opacity: 0.85;
-    }
-
-    .u-bar.minor {
-      background: #f59e0b;
-    }
-
-    .uptime-legend {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 8px;
-      font-size: 11.5px;
-      color: var(--gray-400);
-    }
-
-    /* Two-column main grid */
-    .ws-grid {
-      display: grid;
-      grid-template-columns: 1.05fr 1fr;
+      grid-template-columns: 1.85fr 1fr;
       gap: 20px;
       align-items: start;
     }
 
-    .panel-card {
-      padding: 20px 22px;
-    }
-
-    /* Official Service Health Table */
-    .service-table {
+    .fp-file-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 12.5px;
+      border: 1px solid #1b2b26;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0e1714;
     }
 
-    .service-table th {
+    .fp-file-table th,
+    .fp-file-table td {
+      padding: 10px 14px;
       text-align: left;
+      border-bottom: 1px solid #172521;
+    }
+
+    .fp-file-table th {
+      color: #718a82;
       font-weight: 500;
       font-size: 11.5px;
-      color: var(--gray-400);
-      padding: 0 0 10px;
-      border-bottom: 1px solid var(--gray-200);
+      background: #0c1412;
     }
 
-    .service-table td {
-      padding: 11px 0;
-      border-bottom: 1px solid var(--gray-100);
-      color: var(--gray-700);
-    }
-
-    .service-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .svc-name {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .status-btn {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      background: rgba(16, 185, 129, 0.08);
-      color: #047857;
-      cursor: pointer;
-    }
-
-    .status-btn.maint {
-      border-color: rgba(245, 158, 11, 0.35);
-      background: rgba(245, 158, 11, 0.1);
-      color: #b45309;
-    }
-
-    /* Status API Console */
-    .api-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      background: var(--gray-50);
-      font-family: var(--font-mono);
+    .fp-footer {
+      border-top: 1px solid #182622;
+      padding: 14px 24px;
       font-size: 12px;
-      margin-bottom: 12px;
-      overflow-x: auto;
-    }
-
-    .api-method {
-      color: var(--orange-700);
-      font-weight: 600;
-      margin-right: 6px;
-    }
-
-    .api-tabs {
+      color: #637c74;
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #0b1210;
     }
 
-    .tab-group {
-      display: inline-flex;
-      background: var(--gray-100);
-      padding: 2px;
-      border-radius: 6px;
+    .fp-footer a {
+      color: #829c94;
+      text-decoration: none;
     }
 
-    .api-tab {
-      border: none;
-      background: transparent;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--gray-600);
-      border-radius: 4px;
-      cursor: pointer;
+    .fp-footer a:hover {
+      color: #f0f9ff;
     }
 
-    .api-tab.active {
-      background: var(--white);
-      color: var(--gray-950);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-
-    .api-code {
-      background: #171717;
-      color: #e5e5e5;
-      border-radius: 7px;
-      padding: 14px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.6;
-      overflow-x: auto;
-    }
-
-    .api-resp-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 14px 0 8px;
-      font-size: 12px;
-      color: var(--gray-500);
-    }
-
-    .http-ok {
-      font-family: var(--font-mono);
-      color: #059669;
-      font-weight: 500;
-    }
-
-    /* Audit Log */
-    .audit-list {
-      margin-top: 20px;
-      padding: 20px 22px;
-    }
-
-    .audit-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--gray-100);
-      font-size: 13px;
-    }
-
-    .audit-row:last-child {
-      border-bottom: none;
-    }
-
-    .audit-time {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--gray-400);
-    }
-
-    @media (max-width: 980px) {
-      .console-layout { grid-template-columns: 1fr; }
-      .console-rail { display: none; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .ws-grid { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .fp-body-app, .fp-home-grid {
+        grid-template-columns: 1fr;
+      }
+      .fp-sidebar {
+        border-right: none;
+        border-bottom: 1px solid #182622;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .fp-main, .fp-home-wrap {
+        padding: 20px 18px 40px;
+      }
+      .fp-top {
+        height: auto;
+        padding: 10px 14px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="console-layout">
-    <!-- Sidebar Rail -->
-    <aside class="console-rail">
-      <div>
-        <div class="rail-brand">
-          <a href="index.html" class="brand">
-            <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
-              <path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span class="brand-name">lance</span>
-          </a>
-          <span class="rail-badge">v0.9</span>
-        </div>
-
-        <div class="rail-section-label">Workspace</div>
-        <nav class="rail-nav">
-          <a href="#overview" class="rail-link active">Overview</a>
-          <a href="#services" class="rail-link">Online Aspects <span class="rail-badge" id="railOnline">4/4</span></a>
-          <a href="#status-api" class="rail-link">Status API</a>
-          <a href="#activity" class="rail-link">Activity Log</a>
-        </nav>
-
-        <div class="rail-section-label">Infrastructure</div>
-        <nav class="rail-nav">
-          <a href="#overview" class="rail-link">the Lance Panel <span class="rail-badge">LA</span></a>
-          <a href="#overview" class="rail-link">Cloudflare Edge <span class="rail-badge">Ready</span></a>
-          <a href="#overview" class="rail-link">Docker Runtime <span class="rail-badge">24/7</span></a>
-        </nav>
+  <div class="full-panel">
+    <!-- Row 1: Top Chrome -->
+    <header class="fp-top">
+      <div class="lp-chrome-left">
+        <a href="index.html" class="lp-logo-box" title="Back to lancehost.space">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+            <path d="M5.5 14.5L14.5 5.5M14.5 5.5H8M14.5 5.5V12" stroke="#f0f9ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+        <span class="lp-slash">/</span>
+        <span class="lp-team">Personal</span>
+        <span class="lp-slash">/</span>
+        <span class="lp-app-pill" id="lpTopApp">portal-api</span>
       </div>
 
-      <div class="rail-footer">
-        <div class="rail-user">
-          <strong id="railOwner">Alex</strong>
-          <span id="railPlan">Lodge · $3.50/mo</span>
+      <div class="lp-chrome-right" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="lp-switcher" role="group" aria-label="Switch container">
+          <button type="button" class="lp-switch-btn active" data-lp-app="portal-api">portal-api</button>
+          <button type="button" class="lp-switch-btn" data-lp-app="ug-portal">ug-portal</button>
+          <button type="button" class="lp-switch-btn" data-lp-app="discord-bot">discord-bot</button>
         </div>
-        <a href="index.html" class="ui-button ui-button-secondary ui-button-sm btn-full">&larr; Back to lance.gg</a>
+        <a href="index.html" class="lp-btn">&larr; lancehost.space</a>
+        <button type="button" class="ui-button ui-button-accent ui-button-sm" data-open-discord="">Get started</button>
       </div>
-    </aside>
+    </header>
 
-    <!-- Main Console Area -->
-    <div>
-      <header class="console-topbar">
-        <div class="topbar-crumbs">
-          <span>lance</span>
-          <span>/</span>
-          <strong id="topSlug">math-notes-hq</strong>
-          <span class="status-pill" style="margin-left: 6px;">
-            <span class="dot-emerald"></span>
-            Container Online
-          </span>
+    <!-- Row 2: Horizontal Navigation (Strictly Lance's Real Features) -->
+    <nav class="fp-tabs" aria-label="Panel sections">
+      <button type="button" class="lp-tab" data-lp-view="home">Home</button>
+      <button type="button" class="lp-tab active" data-lp-view="app">Containers</button>
+      <button type="button" class="lp-tab" data-sub-jump="files">Files &amp; SFTP</button>
+      <button type="button" class="lp-tab" data-sub-jump="domains">Domains</button>
+      <a href="index.html#pricing" class="lp-tab" style="text-decoration: none;">Billing</a>
+    </nav>
+
+    <!-- VIEW: Home (Like Reference Image 1) -->
+    <div id="lpViewHome" class="fp-home-wrap" style="display: none;">
+      <div class="lp-home-top">
+        <div>
+          <h1 style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: #f0f9ff;">Hello again</h1>
+          <p style="font-size: 13px; color: #7e9890; margin-top: 3px;">Personal · 3 containers · Los Angeles, US</p>
         </div>
-        <div class="topbar-actions">
-          <span class="rail-badge">Node: us-west-la · 10 Gbps</span>
-          <button type="button" class="ui-button ui-button-accent ui-button-sm" id="callApiBtn">Ping Status API</button>
-        </div>
-      </header>
+        <div class="lp-search-fake">Search containers, files and logs <span>Ctrl K</span></div>
+      </div>
 
-      <main class="console-workspace" id="overview">
-        <div class="ws-header">
-          <div>
-            <h1 class="ws-title" id="dashGreeting">Welcome back, Alex.</h1>
-            <p class="ws-sub" id="dashSub">Real-time performance and service status for <strong>Math Notes HQ</strong> (math-notes-hq.org)</p>
-          </div>
-          <div class="ws-meta-pills">
-            <span class="status-pill">Instance #LNC-4821</span>
-            <span class="status-pill" id="planPill">Lodge · $3.50/mo</span>
-          </div>
-        </div>
-
-        <!-- KPI Row -->
-        <div class="kpi-grid">
-          <div class="ui-sheet kpi-card">
-            <span class="kpi-label">30-Day Uptime</span>
-            <span class="kpi-val">99.98%</span>
-            <span class="kpi-delta">Always-On · Zero Sleep</span>
-          </div>
-          <div class="ui-sheet kpi-card">
-            <span class="kpi-label">US Edge Latency</span>
-            <span class="kpi-val" id="statLatency">18 ms</span>
-            <span class="kpi-delta">Cloudflare Proxied</span>
-          </div>
-          <div class="ui-sheet kpi-card">
-            <span class="kpi-label">Network Uplink</span>
-            <span class="kpi-val">10 Gbps</span>
-            <span class="kpi-delta">Zero Overage Charges</span>
-          </div>
-          <div class="ui-sheet kpi-card">
-            <span class="kpi-label">Location</span>
-            <span class="kpi-val">LA, US</span>
-            <span class="kpi-delta">US West + Cloudflare</span>
-          </div>
-        </div>
-
-        <!-- 45-Day Uptime Bar -->
-        <section class="ui-sheet uptime-card">
-          <div class="card-head">
-            <h2>Availability history</h2>
-            <span id="overallBadge" style="color: #059669; font-weight: 500;">All systems operational</span>
-          </div>
-          <div class="uptime-bars" id="uptimeBars" aria-hidden="true"></div>
-          <div class="uptime-legend">
-            <span>45 days ago</span>
-            <span>99.98% uptime · Built-in Anti-DDoS active</span>
-            <span>Today</span>
-          </div>
-        </section>
-
-        <!-- Services + Status API -->
-        <div class="ws-grid">
-          <!-- Online Aspects Table -->
-          <section class="ui-sheet panel-card" id="services">
-            <div class="card-head">
-              <h2>Online site aspects</h2>
-              <span>Click status to simulate</span>
+      <div class="fp-home-grid">
+        <div>
+          <div class="lp-section-bar" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h4>Overview</h4>
+              <p>Live status across your containers in Los Angeles.</p>
             </div>
-            <table class="service-table">
-              <thead>
-                <tr>
-                  <th>Aspect</th>
-                  <th>Node</th>
-                  <th>Latency</th>
-                  <th style="text-align: right;">Status</th>
-                </tr>
-              </thead>
-              <tbody id="aspectTableBody"></tbody>
-            </table>
-          </section>
+            <button type="button" class="lp-btn" id="jumpAllAppsBtn">All containers</button>
+          </div>
 
-          <!-- Official Status API Panel -->
-          <section class="ui-sheet panel-card" id="status-api">
-            <div class="card-head">
-              <h2>Status API</h2>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="copySnippetBtn">Copy snippet</button>
+          <div class="lp-stats-strip">
+            <div class="lp-stat-box">
+              <span class="lp-stat-k">Running</span>
+              <span class="lp-stat-v emerald">3</span>
+              <span class="lp-stat-s">of 3 containers</span>
             </div>
-
-            <div class="api-bar">
-              <div><span class="api-method">GET</span><span id="apiUrl">https://api.lance.gg/v1/status/math-notes-hq</span></div>
+            <div class="lp-stat-box">
+              <span class="lp-stat-k">Stopped</span>
+              <span class="lp-stat-v">0</span>
+              <span class="lp-stat-s">Nothing is down</span>
             </div>
+            <div class="lp-stat-box">
+              <span class="lp-stat-k">Uptime</span>
+              <span class="lp-stat-v">100.00%</span>
+              <span class="lp-stat-s">Always-on 24/7</span>
+            </div>
+            <div class="lp-stat-box">
+              <span class="lp-stat-k">Overage Fees</span>
+              <span class="lp-stat-v ice">$0.00</span>
+              <span class="lp-stat-s">10 Gbps uplink</span>
+            </div>
+          </div>
 
-            <div class="api-tabs">
-              <div class="tab-group">
-                <button type="button" class="api-tab active" data-lang="curl">curl</button>
-                <button type="button" class="api-tab" data-lang="js">fetch</button>
-                <button type="button" class="api-tab" data-lang="json">JSON response</button>
+          <div class="lp-telemetry-grid">
+            <div class="lp-tele-card">
+              <div class="lp-tele-head">
+                <span>Memory (Workspace)</span>
+                <span class="mono">430.6 MiB / 1024 MiB</span>
               </div>
-              <span class="http-ok" id="httpStatus">200 OK · 18ms</span>
+              <svg class="lp-chart" viewBox="0 0 420 76" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,50 L40,49 L80,26 L120,48 L160,47 L200,42 L240,43 L280,41 L320,43 L360,42 L420,42 L420,76 L0,76 Z" fill="rgba(56,189,248,0.18)"/>
+                <path d="M0,50 L40,49 L80,26 L120,48 L160,47 L200,42 L240,43 L280,41 L320,43 L360,42 L420,42" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+              </svg>
             </div>
 
-            <pre class="api-code" id="apiCode"></pre>
-          </section>
+            <div class="lp-tele-card">
+              <div class="lp-tele-head">
+                <span>Network Uplink</span>
+                <span class="mono">10 Gbps · Los Angeles</span>
+              </div>
+              <svg class="lp-chart" viewBox="0 0 420 76" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="18" y="34" width="14" height="42" rx="2" fill="#1e3830"/>
+                <rect x="52" y="18" width="14" height="58" rx="2" fill="#284c41"/>
+                <rect x="86" y="42" width="14" height="34" rx="2" fill="#1e3830"/>
+                <rect x="120" y="28" width="14" height="48" rx="2" fill="#284c41"/>
+                <rect x="154" y="46" width="14" height="30" rx="2" fill="#1e3830"/>
+                <rect x="188" y="24" width="14" height="52" rx="2" fill="#38bdf8" fill-opacity="0.55"/>
+                <rect x="222" y="38" width="14" height="38" rx="2" fill="#1e3830"/>
+                <rect x="256" y="30" width="14" height="46" rx="2" fill="#284c41"/>
+                <rect x="290" y="20" width="14" height="56" rx="2" fill="#38bdf8" fill-opacity="0.55"/>
+                <rect x="324" y="36" width="14" height="40" rx="2" fill="#1e3830"/>
+                <rect x="358" y="26" width="14" height="50" rx="2" fill="#284c41"/>
+              </svg>
+            </div>
+          </div>
         </div>
 
-        <!-- Recent Activity -->
-        <section class="ui-sheet audit-list" id="activity">
-          <div class="card-head">
-            <h2>Recent activity</h2>
-            <span>Automated logs</span>
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="lp-home-activity">
+            <div class="lp-tele-head">
+              <span>Recent activity</span>
+              <span>Last 24h</span>
+            </div>
+            <div class="lp-act-row"><span><strong>portal-api</strong><br /><span class="lp-dim">Container restarted by you</span></span><span>2h ago</span></div>
+            <div class="lp-act-row"><span><strong>ug-portal</strong><br /><span class="lp-dim">Cloudflare CNAME verified</span></span><span>10h ago</span></div>
+            <div class="lp-act-row"><span><strong>discord-bot</strong><br /><span class="lp-dim">Uploaded files via SFTP</span></span><span>1d ago</span></div>
           </div>
-          <div class="audit-row">
-            <span><strong>Container deployed</strong> — Los Angeles (us-west-la)</span>
-            <span class="audit-time">Just now</span>
+
+          <div class="lp-home-activity">
+            <div class="lp-tele-head">
+              <span>Need a container?</span>
+              <span class="lp-status-ok">From $2.50/mo</span>
+            </div>
+            <p style="font-size: 12.5px; color: #8da69e; margin-bottom: 12px;">
+              This is an interactive preview of the Lance Panel. Join our Discord server to reserve your container.
+            </p>
+            <button type="button" class="ui-button ui-button-accent ui-button-sm btn-full" data-open-discord="">Reserve a spot on Discord</button>
           </div>
-          <div class="audit-row">
-            <span><strong>Cloudflare DNS ready</strong> — SSL Full (Strict) verified</span>
-            <span class="audit-time">2m ago</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: Container Detail (Like Reference Image 2) -->
+    <div id="lpViewApp" class="fp-body-app">
+      <aside class="fp-sidebar">
+        <div class="lp-subnav-title" id="lpSideTitle">portal-api</div>
+        <button type="button" class="fp-side-btn active" data-subtab="overview">Overview</button>
+        <button type="button" class="fp-side-btn" data-subtab="console">Console &amp; Logs</button>
+        <button type="button" class="fp-side-btn" data-subtab="files">Files &amp; SFTP</button>
+        <button type="button" class="fp-side-btn" data-subtab="domains">Domains</button>
+      </aside>
+
+      <main class="fp-main">
+        <div class="lp-breadcrumbs">
+          <span>Personal</span>
+          <span>/</span>
+          <span id="lpBreadApp">portal-api</span>
+          <span>/</span>
+          <strong id="subCrumb">Overview</strong>
+        </div>
+
+        <div class="lp-app-header">
+          <div>
+            <div class="lp-app-title-row">
+              <span class="lp-live-sq"></span>
+              <h1 style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: #f0f9ff;" id="lpAppTitle">portal-api</h1>
+            </div>
+            <p class="lp-app-meta" id="lpAppSub">Node.js 22 · Docker · Los Angeles, US</p>
           </div>
-          <div class="audit-row">
-            <span><strong>NVMe 24h backup</strong> — Snapshot verified cleanly</span>
-            <span class="audit-time">2h ago</span>
+          <div class="lp-header-btns">
+            <button type="button" class="lp-btn" id="lpPowerBtn">&#9211; Restart</button>
+            <button type="button" class="ui-button ui-button-accent ui-button-sm" data-open-discord="">Reserve your own</button>
           </div>
-        </section>
+        </div>
+
+        <!-- Sub-panel: Overview -->
+        <div id="subOverview">
+          <div class="lp-section-bar">
+            <h4>Production</h4>
+            <p>What visitors get right now.</p>
+          </div>
+
+          <div class="lp-meta-grid">
+            <div class="lp-meta-cell">
+              <span class="lp-meta-label" id="lpDomainLabel">Domains (3)</span>
+              <span class="lp-meta-val" id="lpDomainVal">play.study-deck.net</span>
+            </div>
+            <div class="lp-meta-cell">
+              <span class="lp-meta-label">Status</span>
+              <span class="lp-meta-val"><span class="lp-badge-live">Live</span> <span class="lp-dim" id="lpStatusTime">Live · 9d uptime</span></span>
+            </div>
+            <div class="lp-meta-cell">
+              <span class="lp-meta-label">SFTP Access</span>
+              <span class="lp-meta-val mono" id="lpSftpVal">sftp://sftp.lancehost.space:2022</span>
+            </div>
+            <div class="lp-meta-cell">
+              <span class="lp-meta-label">Plan</span>
+              <span class="lp-meta-val" id="lpPlanVal">Lodge · $3.50/mo</span>
+            </div>
+            <div class="lp-meta-cell">
+              <span class="lp-meta-label">Runtime</span>
+              <span class="lp-meta-val" id="lpRuntimeVal">Node.js 22 · Express</span>
+            </div>
+            <div class="lp-meta-cell">
+              <span class="lp-meta-label">Location</span>
+              <span class="lp-meta-val" id="lpRegionVal">Los Angeles, US (10 Gbps)</span>
+            </div>
+          </div>
+
+          <div class="lp-telemetry-grid">
+            <div class="lp-tele-card">
+              <div class="lp-tele-head">
+                <span>Memory</span>
+                <span class="mono" id="lpMemNow">Now 249.4 MiB / 512 MiB</span>
+              </div>
+              <svg class="lp-chart" viewBox="0 0 420 76" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="lpIceGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path id="lpMemArea" d="M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40 L420,76 L0,76 Z" fill="url(#lpIceGrad)"/>
+                <path id="lpMemPath" d="M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+              </svg>
+            </div>
+
+            <div class="lp-tele-card">
+              <div class="lp-tele-head">
+                <span>Live Console</span>
+                <span class="lp-status-ok">Always-On · 24/7</span>
+              </div>
+              <pre class="lp-console" id="lpConsoleOut"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-panel: Files & SFTP -->
+        <div id="subFiles" style="display: none;">
+          <div class="lp-section-bar">
+            <h4>SFTP &amp; File Manager</h4>
+            <p>Connect via <span class="mono">sftp://sftp.lancehost.space:2022</span> or manage files directly in the browser.</p>
+          </div>
+          <table class="fp-file-table">
+            <thead>
+              <tr><th>Name</th><th>Size</th><th>Modified</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">public/</td><td>—</td><td>2 hours ago</td></tr>
+              <tr><td class="mono">server.js</td><td>4.2 KB</td><td>2 hours ago</td></tr>
+              <tr><td class="mono">package.json</td><td>1.1 KB</td><td>3 days ago</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sub-panel: Domains -->
+        <div id="subDomains" style="display: none;">
+          <div class="lp-section-bar">
+            <h4>Custom Domains</h4>
+            <p>Point a CNAME through Cloudflare for global edge caching and SSL.</p>
+          </div>
+          <table class="fp-file-table">
+            <thead>
+              <tr><th>Domain</th><th>Cloudflare Proxy</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">play.study-deck.net</td><td>Recommended (Proxied)</td><td><span class="lp-badge-live">Active</span></td></tr>
+              <tr><td class="mono">math-notes-hq.org</td><td>Recommended (Proxied)</td><td><span class="lp-badge-live">Active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
       </main>
+    </div>
+
+    <footer class="fp-footer">
+      <span>&copy; 2026 Lance · the Lance Panel (Preview)</span>
+      <div style="display: flex; gap: 16px;">
+        <a href="index.html">Home</a>
+        <a href="index.html#pricing">Plans</a>
+        <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener">Discord</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Discord Spot Reservation Popup (light sheet modal) -->
+  <div class="modal-backdrop" id="discordModal" aria-hidden="true" style="color: #0a0a0a;">
+    <div class="modal-dialog discord-popup ui-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" style="margin-bottom: 4px;">Reserve a container</p>
+          <h3 id="modalTitle">Join the Lance Discord to get started</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close">&times;</button>
+      </div>
+
+      <p class="discord-popup-copy">
+        Orders, container provisioning, and domain setup are currently handled directly inside our Discord server. Join the server to reserve your spot and get your site online.
+      </p>
+
+      <div class="upfront-summary" id="selectedPlanRow" style="display: none; margin-bottom: 16px;">
+        <div>
+          <div class="upfront-label">Selected plan</div>
+          <div class="upfront-sub" id="selectedPlanName">Lodge — $3.50 / month</div>
+        </div>
+      </div>
+
+      <div class="discord-popup-actions">
+        <button type="button" class="ui-button ui-button-secondary ui-button-lg" id="cancelModalBtn">Cancel</button>
+        <a
+          href="https://discord.gg/rBmuefxeMA"
+          id="continueDiscordBtn"
+          target="_blank"
+          rel="noopener"
+          class="ui-button ui-button-accent ui-button-lg"
+        >
+          Continue to server &#8599;
+        </a>
+      </div>
     </div>
   </div>
 
+  <script src="config.js"></script>
+  <script src="script.js"></script>
   <script>
-    const saved = JSON.parse(localStorage.getItem('lance_provisioned_site') || 'null') || {
-      ownerName: 'Alex',
-      siteName: 'Math Notes HQ',
-      siteDomain: 'math-notes-hq.org',
-      plan: 'Lodge',
-      price: '$3.50',
-      aspects: ['Static UG Portal', 'Mirror Domains', 'Cloudflare Edge', 'Node/Python Backend']
-    };
+    // Sub-sidebar navigation on full panel preview
+    function showSubTab(tab) {
+      document.querySelectorAll('.fp-side-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.subtab === tab || (tab === 'console' && b.dataset.subtab === 'console'));
+      });
+      const ov = document.getElementById('subOverview');
+      const fi = document.getElementById('subFiles');
+      const dm = document.getElementById('subDomains');
+      const crumb = document.getElementById('subCrumb');
 
-    const slug = saved.siteDomain.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ug-site';
-    const endpoint = `https://api.lance.gg/v1/status/${slug}`;
-
-    document.getElementById('railOwner').textContent = saved.ownerName;
-    document.getElementById('railPlan').textContent = `${saved.plan} · ${saved.price}/mo`;
-    document.getElementById('topSlug').textContent = slug;
-    document.getElementById('dashGreeting').textContent = `Welcome back, ${saved.ownerName}.`;
-    document.getElementById('dashSub').innerHTML = `Real-time performance and service status for <strong>${saved.siteName}</strong> (${saved.siteDomain})`;
-    document.getElementById('planPill').textContent = `${saved.plan} · ${saved.price}/mo`;
-    document.getElementById('apiUrl').textContent = endpoint;
-
-    // Render 45 uptime bars
-    const barsEl = document.getElementById('uptimeBars');
-    for (let i = 0; i < 45; i++) {
-      const bar = document.createElement('div');
-      bar.className = i === 18 ? 'u-bar minor' : 'u-bar';
-      barsEl.appendChild(bar);
-    }
-
-    const aspectStates = saved.aspects.map((name, idx) => ({
-      name,
-      latency: 14 + idx * 3,
-      status: 'online'
-    }));
-
-    let activeLang = 'json';
-    let lastLatency = 18;
-
-    function buildPayload() {
-      const onlineCount = aspectStates.filter((a) => a.status === 'online').length;
-      return {
-        ok: true,
-        site: saved.siteName,
-        domain: saved.siteDomain,
-        owner: saved.ownerName,
-        plan: saved.plan,
-        overall_status: onlineCount === aspectStates.length ? 'operational' : 'partial_maintenance',
-        performance: {
-          uptime_30d: '99.98%',
-          latency_ms: lastLatency,
-          bandwidth: '10 Gbps uplink ($0 overages)',
-          anti_ddos: 'active'
-        },
-        aspects: aspectStates.reduce((acc, cur) => {
-          acc[cur.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')] = cur.status;
-          return acc;
-        }, {}),
-        checked_at: new Date().toISOString()
-      };
-    }
-
-    function renderApiCode() {
-      const codeEl = document.getElementById('apiCode');
-      if (activeLang === 'curl') {
-        codeEl.textContent = `curl -s ${endpoint} \\\n  -H "Authorization: Bearer lnc_live_9f2a8c1e"`;
-      } else if (activeLang === 'js') {
-        codeEl.textContent = `const res = await fetch("${endpoint}");\nconst data = await res.json();\nconsole.log(data.overall_status, data.aspects);`;
+      if (tab === 'files') {
+        ov.style.display = 'none'; fi.style.display = 'block'; dm.style.display = 'none';
+        crumb.textContent = 'Files & SFTP';
+      } else if (tab === 'domains') {
+        ov.style.display = 'none'; fi.style.display = 'none'; dm.style.display = 'block';
+        crumb.textContent = 'Domains';
       } else {
-        codeEl.textContent = JSON.stringify(buildPayload(), null, 2);
+        ov.style.display = 'block'; fi.style.display = 'none'; dm.style.display = 'none';
+        crumb.textContent = tab === 'console' ? 'Console & Logs' : 'Overview';
       }
     }
 
-    function renderTable() {
-      const tbody = document.getElementById('aspectTableBody');
-      tbody.innerHTML = '';
-      let online = 0;
+    document.querySelectorAll('.fp-side-btn').forEach((btn) => {
+      btn.addEventListener('click', () => showSubTab(btn.dataset.subtab));
+    });
 
-      aspectStates.forEach((item, idx) => {
-        if (item.status === 'online') online++;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><span class="svc-name"><span class="${item.status === 'online' ? 'dot-emerald' : 'dot-amber'}"></span>${item.name}</span></td>
-          <td class="mono" style="font-size: 12px;">us-west-la</td>
-          <td class="mono" style="font-size: 12px;">${item.latency} ms</td>
-          <td style="text-align: right;">
-            <button type="button" class="status-btn ${item.status === 'online' ? '' : 'maint'}" data-idx="${idx}">
-              ${item.status === 'online' ? 'Operational' : 'Maintenance'}
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById('railOnline').textContent = `${online}/${aspectStates.length}`;
-      const badge = document.getElementById('overallBadge');
-      if (online === aspectStates.length) {
-        badge.textContent = 'All systems operational';
-        badge.style.color = '#059669';
-      } else {
-        badge.textContent = `${online}/${aspectStates.length} aspects operational`;
-        badge.style.color = '#b45309';
-      }
-
-      tbody.querySelectorAll('.status-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const i = Number(btn.dataset.idx);
-          aspectStates[i].status = aspectStates[i].status === 'online' ? 'maintenance' : 'online';
-          renderTable();
-          renderApiCode();
-        });
-      });
-    }
-
-    document.querySelectorAll('.api-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.api-tab').forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
-        activeLang = tab.dataset.lang;
-        renderApiCode();
+    document.querySelectorAll('[data-sub-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelector('[data-lp-view="app"]')?.click();
+        showSubTab(btn.dataset.subJump);
       });
     });
 
-    document.getElementById('callApiBtn').addEventListener('click', () => {
-      lastLatency = 13 + Math.floor(Math.random() * 9);
-      document.getElementById('statLatency').textContent = `${lastLatency} ms`;
-      document.getElementById('httpStatus').textContent = `200 OK · ${lastLatency}ms`;
-      activeLang = 'json';
-      document.querySelectorAll('.api-tab').forEach((t) => t.classList.toggle('active', t.dataset.lang === 'json'));
-      renderApiCode();
+    document.getElementById('jumpAllAppsBtn')?.addEventListener('click', () => {
+      document.querySelector('[data-lp-view="app"]')?.click();
     });
-
-    document.getElementById('copySnippetBtn').addEventListener('click', (e) => {
-      navigator.clipboard?.writeText(document.getElementById('apiCode').textContent);
-      e.target.textContent = 'Copied';
-      setTimeout(() => { e.target.textContent = 'Copy snippet'; }, 1500);
-    });
-
-    // Default to JSON response tab active
-    document.querySelectorAll('.api-tab').forEach((t) => t.classList.toggle('active', t.dataset.lang === 'json'));
-    renderTable();
-    renderApiCode();
   </script>
 </body>
 </html>

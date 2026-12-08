@@ -37,8 +37,8 @@
           <span class="dot-emerald"></span>
           Los Angeles · Online
         </span>
-        <a href="dashboard.html" class="ui-button ui-button-secondary ui-button-sm">Dashboard</a>
-        <button type="button" class="ui-button ui-button-accent ui-button-sm" data-open-provision="Lodge">Get started</button>
+        <a href="dashboard.html" class="ui-button ui-button-secondary ui-button-sm">Panel preview</a>
+        <button type="button" class="ui-button ui-button-accent ui-button-sm" data-open-discord="">Get started</button>
       </div>
     </div>
   </header>
@@ -69,31 +69,24 @@
         <div class="hero-content">
           <p class="hero-eyebrow">Los Angeles, CA · 10 Gbps Uplink · Isolated Docker Containers</p>
           <h1 class="hero-title">
-            Unmetered Hosting for<br /><span class="ice-highlight">the Open Web.</span>
+            Unmetered Hosting for<br />the Open Web.
           </h1>
           <p class="hero-sub">
-            Always-on Docker hosting for HTML5 game portals, Node.js backends, and Discord bots. Managed through the Lance Panel with SFTP, Cloudflare-ready domains, and zero surprise egress bills—starting at $2.50/mo.
+            Always-on Docker containers for HTML5 game portals, Node.js backends, and Discord bots. Managed through the Lance Panel with SFTP, Cloudflare-ready custom domains, and flat monthly pricing from $2.50/mo.
           </p>
 
           <div class="hero-actions" id="waitlist">
-            <button type="button" class="ui-button ui-button-accent ui-button-lg" data-open-provision="Lodge">
+            <button type="button" class="ui-button ui-button-accent ui-button-lg" data-open-discord="">
               Get started &mdash; from $2.50/mo
             </button>
-            <a href="dashboard.html" class="ui-button ui-button-secondary ui-button-lg">View live dashboard</a>
+            <a href="dashboard.html" class="ui-button ui-button-secondary ui-button-lg">Open panel preview</a>
           </div>
           <p class="waitlist-feedback" id="waitlistFeedback">
-            Simple monthly billing. Cancel anytime with no hidden fees.
+            Monthly billing, cancel anytime. No hidden setup or bandwidth fees.
           </p>
-
-          <!-- Copyable CLI Preview Pill -->
-          <button type="button" class="cli-pill" id="copyCliBtn" aria-label="Copy SFTP command">
-            <span class="cli-prompt">$</span>
-            <code id="cliText">sftp -P 2022 user@la-west.lance.gg</code>
-            <span class="cli-copy-label" id="cliCopyLabel">Copy</span>
-          </button>
         </div>
 
-        <!-- Warm Framed Interactive App Window -->
+        <!-- Realistic Lance Panel Preview (Modeled after Altare Panel, Icy Blue & Pine Theme) -->
         <div class="hero-stage-wrap">
           <img
             src="mascot-lodge.png"
@@ -104,85 +97,185 @@
             aria-hidden="true"
           />
           <div class="hero-stage">
-            <div class="app-window ui-sheet">
-              <div class="app-topbar">
-                <div class="app-dots" aria-hidden="true">
-                  <span></span><span></span><span></span>
+            <div class="lp-shell">
+              <!-- Top Chrome Row 1 -->
+              <div class="lp-chrome-top">
+                <div class="lp-chrome-left">
+                  <span class="lp-logo-box" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                      <path d="M5.5 14.5L14.5 5.5M14.5 5.5H8M14.5 5.5V12" stroke="#f0f9ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="lp-slash">/</span>
+                  <span class="lp-team">Personal</span>
+                  <span class="lp-slash">/</span>
+                  <span class="lp-app-pill" id="lpTopApp">portal-api</span>
                 </div>
-                <div class="app-breadcrumb">
-                  <span>panel.lance.gg</span>
-                  <span class="sep">/</span>
-                  <span>lance-panel</span>
-                  <span class="sep">/</span>
-                  <span class="crumb-active" id="stageCrumb">ug-portal</span>
+
+                <div class="lp-chrome-right">
+                  <div class="lp-switcher" role="group" aria-label="Switch container preview">
+                    <button type="button" class="lp-switch-btn active" data-lp-app="portal-api">portal-api</button>
+                    <button type="button" class="lp-switch-btn" data-lp-app="ug-portal">ug-portal</button>
+                    <button type="button" class="lp-switch-btn" data-lp-app="discord-bot">discord-bot</button>
+                  </div>
                 </div>
-                <div class="app-badge">US West · Los Angeles</div>
               </div>
 
-              <div class="app-body">
-                <aside class="app-sidebar">
-                  <div class="app-nav-group">
-                    <div class="app-nav-label">Servers</div>
-                    <button type="button" class="app-nav-item active" data-preset="ugsite">
-                      <span class="dot-emerald"></span>
-                      <span>ug-portal</span>
-                    </button>
-                    <button type="button" class="app-nav-item" data-preset="backend">
-                      <span class="dot-emerald"></span>
-                      <span>portal-api</span>
-                    </button>
-                    <button type="button" class="app-nav-item" data-preset="bot">
-                      <span class="dot-emerald"></span>
-                      <span>discord-bot</span>
-                    </button>
-                    <button type="button" class="app-nav-item" data-preset="multiplayer">
-                      <span class="dot-emerald"></span>
-                      <span>peak-api</span>
-                    </button>
-                  </div>
-                  <div class="app-nav-group">
-                    <div class="app-nav-label">the Lance Panel</div>
-                    <div class="app-nav-static">SFTP File Manager</div>
-                    <div class="app-nav-static">Live Console</div>
-                    <div class="app-nav-static">One-Click Restarts</div>
-                  </div>
+              <!-- Top Chrome Row 2: Horizontal Navigation (Strictly Lance's Real Features) -->
+              <div class="lp-chrome-tabs">
+                <button type="button" class="lp-tab" data-lp-view="home">Home</button>
+                <button type="button" class="lp-tab active" data-lp-view="app">Containers</button>
+                <span class="lp-tab-static">Files &amp; SFTP</span>
+                <span class="lp-tab-static">Domains</span>
+                <span class="lp-tab-static">Billing</span>
+              </div>
+
+              <!-- VIEW 1: Container Overview (Default) -->
+              <div class="lp-view-app" id="lpViewApp">
+                <aside class="lp-subnav">
+                  <div class="lp-subnav-title" id="lpSideTitle">portal-api</div>
+                  <div class="lp-subnav-item active">Overview</div>
+                  <div class="lp-subnav-item">Console &amp; Logs</div>
+                  <div class="lp-subnav-item">Files &amp; SFTP</div>
+                  <div class="lp-subnav-item">Domains</div>
+                  <div class="lp-subnav-item">Resources</div>
                 </aside>
 
-                <div class="app-main">
-                  <div class="app-main-head">
+                <div class="lp-content">
+                  <div class="lp-breadcrumbs">
+                    <span>Personal</span>
+                    <span>/</span>
+                    <span id="lpBreadApp">portal-api</span>
+                    <span>/</span>
+                    <strong>Overview</strong>
+                  </div>
+
+                  <div class="lp-app-header">
                     <div>
-                      <div class="app-instance-title" id="stageTitle">ug-portal</div>
-                      <div class="app-instance-sub" id="stageSub">Static HTML5 / WebGL · 256 MB RAM · 2 GB SSD</div>
-                    </div>
-                    <div class="app-head-right">
-                      <span class="app-price-tag" id="stagePrice">$2.50 / mo</span>
-                      <button type="button" class="ui-button ui-button-accent ui-button-sm" id="stageDeployBtn">
-                        Restart
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="app-config-grid">
-                    <div class="app-field">
-                      <span class="field-label">Data Center</span>
-                      <div class="region-pills" id="regionPills">
-                        <button type="button" class="region-pill active" data-region="us-west-la">Los Angeles (US West)</button>
-                        <button type="button" class="region-pill" data-region="cf-global-edge">+ Cloudflare Edge</button>
+                      <div class="lp-app-title-row">
+                        <span class="lp-live-sq"></span>
+                        <h3 id="lpAppTitle">portal-api</h3>
                       </div>
+                      <p class="lp-app-meta" id="lpAppSub">Node.js 22 · Docker · Los Angeles, US</p>
                     </div>
-                    <div class="app-field">
-                      <span class="field-label">Architecture</span>
-                      <div class="runtime-code" id="stageRuntime">docker · nginx-static</div>
+                    <div class="lp-header-btns">
+                      <a href="dashboard.html" class="lp-btn">Full preview &#8599;</a>
+                      <button type="button" class="lp-btn" id="lpPowerBtn">&#9211; Restart</button>
                     </div>
                   </div>
 
-                  <div class="app-terminal">
-                    <div class="app-terminal-head">
-                      <span>Web console</span>
-                      <span class="terminal-status" id="stageStatus">Online · 24/7</span>
+                  <div class="lp-section-bar">
+                    <div>
+                      <h4>Production</h4>
+                      <p>What visitors get right now.</p>
                     </div>
-                    <pre class="app-terminal-log" id="stageLog"></pre>
                   </div>
+
+                  <!-- 3x2 Metadata Grid (Exact Altare Panel Structure, Lance Features Only) -->
+                  <div class="lp-meta-grid">
+                    <div class="lp-meta-cell">
+                      <span class="lp-meta-label" id="lpDomainLabel">Domains (3)</span>
+                      <span class="lp-meta-val" id="lpDomainVal">play.study-deck.net</span>
+                    </div>
+                    <div class="lp-meta-cell">
+                      <span class="lp-meta-label">Status</span>
+                      <span class="lp-meta-val"><span class="lp-badge-live">Live</span> <span class="lp-dim" id="lpStatusTime">Live · 9d uptime</span></span>
+                    </div>
+                    <div class="lp-meta-cell">
+                      <span class="lp-meta-label">SFTP Access</span>
+                      <span class="lp-meta-val mono" id="lpSftpVal">sftp://sftp.lancehost.space:2022</span>
+                    </div>
+                    <div class="lp-meta-cell">
+                      <span class="lp-meta-label">Plan</span>
+                      <span class="lp-meta-val" id="lpPlanVal">Lodge · $3.50/mo</span>
+                    </div>
+                    <div class="lp-meta-cell">
+                      <span class="lp-meta-label">Runtime</span>
+                      <span class="lp-meta-val" id="lpRuntimeVal">Node.js 22 · Express</span>
+                    </div>
+                    <div class="lp-meta-cell">
+                      <span class="lp-meta-label">Location</span>
+                      <span class="lp-meta-val" id="lpRegionVal">Los Angeles, US (10 Gbps)</span>
+                    </div>
+                  </div>
+
+                  <!-- Bottom Telemetry Row: Memory Sparkline + Live Console -->
+                  <div class="lp-telemetry-grid">
+                    <div class="lp-tele-card">
+                      <div class="lp-tele-head">
+                        <span>Memory</span>
+                        <span class="mono" id="lpMemNow">Now 249.4 MiB / 512 MiB</span>
+                      </div>
+                      <svg class="lp-chart" viewBox="0 0 420 76" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="lpIceGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+                            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                          </linearGradient>
+                        </defs>
+                        <path id="lpMemArea" d="M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40 L420,76 L0,76 Z" fill="url(#lpIceGrad)"/>
+                        <path id="lpMemPath" d="M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+                      </svg>
+                    </div>
+
+                    <div class="lp-tele-card">
+                      <div class="lp-tele-head">
+                        <span>Live Console</span>
+                        <span class="lp-status-ok">Always-On · 24/7</span>
+                      </div>
+                      <pre class="lp-console" id="lpConsoleOut"></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIEW 2: Home Workspace Overview (Click "Home" tab in panel) -->
+              <div class="lp-view-home" id="lpViewHome" style="display: none;">
+                <div class="lp-home-top">
+                  <div>
+                    <h3>Hello again</h3>
+                    <p>Personal · 3 containers · Los Angeles, US</p>
+                  </div>
+                  <div class="lp-search-fake">Search containers and files <span>Ctrl K</span></div>
+                </div>
+
+                <div class="lp-section-bar">
+                  <div>
+                    <h4>Overview</h4>
+                    <p>Live status across your containers.</p>
+                  </div>
+                </div>
+
+                <div class="lp-stats-strip">
+                  <div class="lp-stat-box">
+                    <span class="lp-stat-k">Running</span>
+                    <span class="lp-stat-v emerald">3</span>
+                    <span class="lp-stat-s">of 3 containers</span>
+                  </div>
+                  <div class="lp-stat-box">
+                    <span class="lp-stat-k">Stopped</span>
+                    <span class="lp-stat-v">0</span>
+                    <span class="lp-stat-s">Nothing is down</span>
+                  </div>
+                  <div class="lp-stat-box">
+                    <span class="lp-stat-k">Uptime</span>
+                    <span class="lp-stat-v">100.00%</span>
+                    <span class="lp-stat-s">No auto-sleep</span>
+                  </div>
+                  <div class="lp-stat-box">
+                    <span class="lp-stat-k">Overage Fees</span>
+                    <span class="lp-stat-v ice">$0.00</span>
+                    <span class="lp-stat-s">10 Gbps uplink</span>
+                  </div>
+                </div>
+
+                <div class="lp-home-activity">
+                  <div class="lp-tele-head">
+                    <span>Recent activity</span>
+                    <span>Los Angeles</span>
+                  </div>
+                  <div class="lp-act-row"><span><strong>portal-api</strong> · Restarted via Lance Panel</span><span>2h ago</span></div>
+                  <div class="lp-act-row"><span><strong>ug-portal</strong> · Custom domain proxied through Cloudflare</span><span>1d ago</span></div>
                 </div>
               </div>
             </div>
@@ -457,8 +550,8 @@
             </ul>
 
             <div class="dark-actions">
-              <a href="https://panel.lance.gg" data-link="panelUrl" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-md">Open the Lance Panel</a>
-              <a href="https://discord.gg/lance" data-link="discordUrl" target="_blank" rel="noopener" class="ui-button ui-button-dark ui-button-md">Join Discord Support</a>
+              <button type="button" class="ui-button ui-button-accent ui-button-md" data-open-discord="">Get started</button>
+              <a href="dashboard.html" class="ui-button ui-button-dark ui-button-md">Preview the Lance Panel</a>
             </div>
           </div>
 
@@ -530,7 +623,7 @@ app.get('/api/health', (req, res) =&gt; {
                 <span class="price-per">/ month</span>
               </div>
             </div>
-            <button type="button" class="ui-button ui-button-accent ui-button-md btn-full" data-open-provision="Spark">Deploy Spark ($2.50/mo)</button>
+            <button type="button" class="ui-button ui-button-accent ui-button-md btn-full" data-open-discord="Spark">Select Spark ($2.50/mo)</button>
             <ul class="price-list">
               <li>256 MB RAM</li>
               <li>2 GB SSD</li>
@@ -553,7 +646,7 @@ app.get('/api/health', (req, res) =&gt; {
                 <span class="price-per">/ month</span>
               </div>
             </div>
-            <button type="button" class="ui-button ui-button-accent ui-button-md btn-full" data-open-provision="Lodge">Deploy Lodge ($3.50/mo)</button>
+            <button type="button" class="ui-button ui-button-accent ui-button-md btn-full" data-open-discord="Lodge">Select Lodge ($3.50/mo)</button>
             <ul class="price-list">
               <li>512 MB RAM</li>
               <li>5 GB SSD</li>
@@ -577,7 +670,7 @@ app.get('/api/health', (req, res) =&gt; {
                 <span class="price-per">/ month</span>
               </div>
             </div>
-            <button type="button" class="ui-button ui-button-secondary ui-button-md btn-full" id="peakBtn" data-open-provision="Peak">Coming Soon</button>
+            <button type="button" class="ui-button ui-button-secondary ui-button-md btn-full" id="peakBtn" data-open-discord="Peak">Coming Soon</button>
             <ul class="price-list">
               <li>1 GB RAM</li>
               <li>10 GB SSD</li>
@@ -595,10 +688,10 @@ app.get('/api/health', (req, res) =&gt; {
 
         <div class="guarantee-strip ui-sheet">
           <div>
-            <strong>Need help migrating your portal or setting up DNS?</strong>
-            <p>Hop into our Discord after ordering—we'll help you connect your Cloudflare domain, upload your files over SFTP, and get your container live.</p>
+            <strong>Order &amp; setup handled directly on Discord</strong>
+            <p>Join our Discord server to reserve a container, connect your custom domain with Cloudflare, and get help moving your files over SFTP.</p>
           </div>
-          <a href="https://discord.gg/lance" data-link="discordUrl" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-md">Join Discord</a>
+          <button type="button" class="ui-button ui-button-secondary ui-button-md" data-open-discord="">Reserve on Discord</button>
         </div>
       </div>
     </section>
@@ -649,8 +742,8 @@ app.get('/api/health', (req, res) =&gt; {
           </div>
         </div>
         <div class="cta-actions">
-          <button type="button" class="ui-button ui-button-accent ui-button-lg" data-open-provision="Lodge">Get started</button>
-          <a href="https://discord.gg/lance" data-link="discordUrl" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-lg">Ask on Discord</a>
+          <button type="button" class="ui-button ui-button-accent ui-button-lg" data-open-discord="">Get started</button>
+          <a href="#pricing" class="ui-button ui-button-secondary ui-button-lg">Compare plans</a>
         </div>
       </div>
     </section>
@@ -685,13 +778,13 @@ app.get('/api/health', (req, res) =&gt; {
           </div>
           <div>
             <h4>Infrastructure</h4>
-            <a href="https://panel.lance.gg" data-link="panelUrl" target="_blank" rel="noopener">the Lance Panel</a>
+            <a href="dashboard.html">the Lance Panel</a>
             <a href="#panel">Los Angeles (US West)</a>
             <a href="#panel">Cloudflare Caching</a>
           </div>
           <div>
             <h4>Support</h4>
-            <a href="https://discord.gg/lance" data-link="discordUrl" target="_blank" rel="noopener">Discord Support</a>
+            <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener">Discord Server</a>
             <a href="#faq">FAQ</a>
             <a href="#pricing">Plans</a>
           </div>
@@ -723,67 +816,40 @@ app.get('/api/health', (req, res) =&gt; {
     </div>
   </footer>
 
-  <!-- Provision & Pay Upfront Modal -->
-  <div class="modal-backdrop" id="provisionModal" aria-hidden="true">
-    <div class="modal-dialog ui-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <!-- Discord Spot Reservation Popup -->
+  <div class="modal-backdrop" id="discordModal" aria-hidden="true">
+    <div class="modal-dialog discord-popup ui-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
         <div>
-          <p class="eyebrow" style="margin-bottom: 4px;">New deployment</p>
-          <h3 id="modalTitle">Configure your container</h3>
+          <p class="eyebrow" style="margin-bottom: 4px;">Reserve a container</p>
+          <h3 id="modalTitle">Join the Lance Discord to get started</h3>
         </div>
         <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close">&times;</button>
       </div>
 
-      <form id="provisionForm" class="modal-form">
-        <div class="form-row-2">
-          <label class="form-field">
-            <span>Your name</span>
-            <input type="text" id="ownerName" placeholder="e.g. Alex" required />
-          </label>
-          <label class="form-field">
-            <span>Monthly plan</span>
-            <select id="planSelect">
-              <option value="Spark" data-price="$2.50">Spark — $2.50/mo</option>
-              <option value="Lodge" data-price="$3.50" selected>Lodge — $3.50/mo (Popular)</option>
-              <option value="Peak" data-price="$6.00">Peak — $6.00/mo</option>
-            </select>
-          </label>
-        </div>
+      <p class="discord-popup-copy">
+        Orders, container provisioning, and domain setup are currently handled directly inside our Discord server. Join the server to reserve your spot and get your site online.
+      </p>
 
-        <div class="form-row-2">
-          <label class="form-field">
-            <span>Site or project name</span>
-            <input type="text" id="siteName" placeholder="e.g. Math Notes HQ" required />
-          </label>
-          <label class="form-field">
-            <span>Domain</span>
-            <input type="text" id="siteDomain" placeholder="e.g. math-notes-hq.org" required />
-          </label>
+      <div class="upfront-summary" id="selectedPlanRow" style="display: none; margin-bottom: 16px;">
+        <div>
+          <div class="upfront-label">Selected plan</div>
+          <div class="upfront-sub" id="selectedPlanName">Lodge — $3.50 / month</div>
         </div>
+      </div>
 
-        <div class="form-field">
-          <span>Services to monitor</span>
-          <div class="aspect-checks">
-            <label class="check-chip"><input type="checkbox" name="aspects" value="Static UG Portal" checked /> Static UG Portal</label>
-            <label class="check-chip"><input type="checkbox" name="aspects" value="Mirror Domains" checked /> Mirror Domains</label>
-            <label class="check-chip"><input type="checkbox" name="aspects" value="Cloudflare Edge" checked /> Cloudflare Edge</label>
-            <label class="check-chip"><input type="checkbox" name="aspects" value="Node.js Backend" checked /> Node.js Backend</label>
-            <label class="check-chip"><input type="checkbox" name="aspects" value="Discord Bot" /> Discord Bot</label>
-          </div>
-        </div>
-
-        <div class="upfront-summary">
-          <div>
-            <div class="upfront-label">Monthly total</div>
-            <div class="upfront-sub">Cancel anytime. Includes instant access to your status dashboard &amp; API.</div>
-          </div>
-          <div class="upfront-price" id="upfrontPrice">$3.50</div>
-        </div>
-
-        <button type="submit" class="ui-button ui-button-accent ui-button-lg btn-full">
-          Continue &amp; open dashboard &rarr;
-        </button>
-      </form>
+      <div class="discord-popup-actions">
+        <button type="button" class="ui-button ui-button-secondary ui-button-lg" id="cancelModalBtn">Cancel</button>
+        <a
+          href="https://discord.gg/rBmuefxeMA"
+          id="continueDiscordBtn"
+          target="_blank"
+          rel="noopener"
+          class="ui-button ui-button-accent ui-button-lg"
+        >
+          Continue to server &#8599;
+        </a>
+      </div>
     </div>
   </div>
 

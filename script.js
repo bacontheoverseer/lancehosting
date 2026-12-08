@@ -1,4 +1,8 @@
-const CONFIG = window.LANCE_CONFIG || { peakComingSoon: true, links: {} };
+const CONFIG = window.LANCE_CONFIG || {
+  peakComingSoon: true,
+  discordInvite: 'https://discord.gg/rBmuefxeMA',
+  links: {}
+};
 
 // Wire central external links
 document.querySelectorAll('[data-link]').forEach((el) => {
@@ -10,7 +14,6 @@ document.querySelectorAll('[data-link]').forEach((el) => {
 function applyPeakAvailability() {
   const peakBadge = document.getElementById('peakBadge');
   const peakBtn = document.getElementById('peakBtn');
-  const peakOption = document.querySelector('#planSelect option[value="Peak"]');
 
   if (CONFIG.peakComingSoon) {
     if (peakBadge) peakBadge.style.display = 'inline-block';
@@ -19,191 +22,208 @@ function applyPeakAvailability() {
       peakBtn.textContent = 'Coming Soon';
       peakBtn.classList.add('is-disabled');
     }
-    if (peakOption) {
-      peakOption.disabled = true;
-      peakOption.textContent = 'Peak — $6.00/mo (Coming Soon)';
-    }
   } else {
     if (peakBadge) peakBadge.style.display = 'none';
     if (peakBtn) {
       peakBtn.disabled = false;
-      peakBtn.textContent = 'Deploy Peak ($6.00/mo)';
+      peakBtn.textContent = 'Select Peak ($6.00/mo)';
       peakBtn.classList.remove('is-disabled');
-    }
-    if (peakOption) {
-      peakOption.disabled = false;
-      peakOption.textContent = 'Peak — $6.00/mo';
     }
   }
 }
 
 applyPeakAvailability();
 
-const PRESETS = {
-  ugsite: {
-    title: 'ug-portal',
-    sub: 'Static HTML5 / WebGL · 256 MB RAM · 2 GB SSD',
-    price: '$2.50 / mo',
-    runtime: 'docker · nginx-static',
+// Realistic Lance Panel Preview Data (strictly Lance's real features)
+const CONTAINERS = {
+  'ug-portal': {
+    name: 'ug-portal',
+    subtitle: 'Static HTML5 · Docker · Los Angeles, US',
+    domain: 'math-notes-hq.org',
+    domainCount: 'Domains (2)',
+    statusTime: 'Live · 14d uptime',
+    sftp: 'sftp://sftp.lancehost.space:2022',
+    plan: 'Spark · $2.50/mo',
+    runtime: 'Static HTML5 · nginx',
+    region: 'Los Angeles, US (10 Gbps)',
+    memNow: '68.4 MiB / 256 MiB',
+    memPath: 'M0,58 L35,57 L70,58 L105,54 L140,56 L175,55 L210,49 L245,55 L280,56 L315,55 L350,56 L385,55 L420,55',
+    memArea: 'M0,58 L35,57 L70,58 L105,54 L140,56 L175,55 L210,49 L245,55 L280,56 L315,55 L350,56 L385,55 L420,55 L420,76 L0,76 Z',
     logs: [
-      '[09:14:02] Isolated Docker container online in {region}',
-      '[09:14:03] Cloudflare edge caching active · SSL Full (Strict)',
-      '[09:14:04] Uplink: 10 Gbps · Zero surprise overage charges',
-      '[09:14:05] Managed via the Lance Panel & SFTP'
+      '[16:02:11] container online · isolated Docker runtime',
+      '[16:02:12] serving /public over 10 Gbps uplink',
+      '[16:04:38] cloudflare proxy verified for math-notes-hq.org'
     ]
   },
-  backend: {
-    title: 'portal-api',
-    sub: 'Node.js 22 · 512 MB RAM · 5 GB SSD',
-    price: '$3.50 / mo',
-    runtime: 'docker · node:22-alpine',
+  'portal-api': {
+    name: 'portal-api',
+    subtitle: 'Node.js 22 · Docker · Los Angeles, US',
+    domain: 'play.study-deck.net',
+    domainCount: 'Domains (3)',
+    statusTime: 'Live · 9d uptime',
+    sftp: 'sftp://sftp.lancehost.space:2022',
+    plan: 'Lodge · $3.50/mo',
+    runtime: 'Node.js 22 · Express',
+    region: 'Los Angeles, US (10 Gbps)',
+    memNow: '249.4 MiB / 512 MiB',
+    memPath: 'M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40',
+    memArea: 'M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40 L420,76 L0,76 Z',
     logs: [
-      '[09:11:04] Booted isolated Node.js container in {region}',
-      '[09:11:05] Live chat, accounts & API endpoints ready',
-      '[09:11:06] Custom domain proxied through Cloudflare',
-      '[09:11:07] Always-on container active (no cold starts)'
+      '[15:40:02] node server.js listening on port 3000',
+      '[15:40:03] live chat & accounts active · 0 cold starts',
+      '[16:05:19] GET /api/leaderboard 200 OK (6ms)'
     ]
   },
-  bot: {
-    title: 'discord-bot',
-    sub: 'Node.js / Static · 256 MB RAM · Always-On 24/7',
-    price: '$2.50 / mo',
-    runtime: 'docker · node:22-alpine',
+  'discord-bot': {
+    name: 'discord-bot',
+    subtitle: 'Node.js 22 · discord.js · Los Angeles, US',
+    domain: 'No HTTP domain (Gateway)',
+    domainCount: 'Connection',
+    statusTime: 'Live · 21d uptime',
+    sftp: 'sftp://sftp.lancehost.space:2022',
+    plan: 'Spark · $2.50/mo',
+    runtime: 'Node.js 22 · discord.js',
+    region: 'Los Angeles, US (10 Gbps)',
+    memNow: '112.8 MiB / 256 MiB',
+    memPath: 'M0,52 L35,51 L70,51 L105,50 L140,52 L175,49 L210,50 L245,51 L280,50 L315,50 L350,51 L385,50 L420,50',
+    memArea: 'M0,52 L35,51 L70,51 L105,50 L140,52 L175,49 L210,50 L245,51 L280,50 L315,50 L350,51 L385,50 L420,50 L420,76 L0,76 Z',
     logs: [
-      '[09:10:11] Connected to Discord Gateway (shard 0/1, 14ms)',
-      '[09:10:12] Synced slash commands for community server',
-      '[09:10:12] Zero auto-sleep · 24/7 isolated Docker container',
-      '[09:10:13] SFTP & live console connected ({region})'
-    ]
-  },
-  multiplayer: {
-    title: 'peak-api',
-    sub: 'Peak Tier · 1 GB RAM · 10 GB SSD',
-    price: '$6.00 / mo',
-    runtime: 'docker · node:22-alpine',
-    logs: [
-      '[09:08:00] Booted high-traffic API container in {region}',
-      '[09:08:01] Custom domain + SFTP active via the Lance Panel',
-      '[09:08:02] 10 Gbps uplink with Anti-DDoS mitigation active',
-      '[09:08:03] Priority Discord support enabled'
+      '[12:00:04] connected to Discord Gateway (shard 0, 14ms)',
+      '[12:00:05] registered 14 slash commands',
+      '[16:05:00] heartbeat ack · always-on container'
     ]
   }
 };
 
-let currentPreset = 'ugsite';
-let currentRegion = 'us-west-la';
+let activeContainer = 'portal-api';
 
-function renderStage() {
-  const data = PRESETS[currentPreset];
-  document.getElementById('stageTitle').textContent = data.title;
-  document.getElementById('stageCrumb').textContent = data.title;
-  document.getElementById('stageSub').textContent = data.sub;
-  document.getElementById('stagePrice').textContent = data.price;
-  document.getElementById('stageRuntime').textContent = data.runtime;
-  document.getElementById('stageLog').textContent = data.logs
-    .map((line) => line.replace(/\{region\}/g, currentRegion))
-    .join('\n');
-}
+function renderPanelPreview() {
+  const c = CONTAINERS[activeContainer];
+  if (!c) return;
 
-document.querySelectorAll('.app-nav-item').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.app-nav-item').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentPreset = btn.dataset.preset;
-    document.getElementById('stageStatus').textContent = 'Online · 24/7';
-    renderStage();
-  });
-});
-
-document.querySelectorAll('.region-pill').forEach((pill) => {
-  pill.addEventListener('click', () => {
-    document.querySelectorAll('.region-pill').forEach((p) => p.classList.remove('active'));
-    pill.classList.add('active');
-    currentRegion = pill.dataset.region;
-    renderStage();
-  });
-});
-
-document.getElementById('stageDeployBtn').addEventListener('click', () => {
-  const status = document.getElementById('stageStatus');
-  status.textContent = 'Container restarted (0.4s)';
-  setTimeout(() => {
-    status.textContent = 'Online · 24/7';
-  }, 2400);
-});
-
-renderStage();
-
-// Copy SFTP command
-const copyCliBtn = document.getElementById('copyCliBtn');
-const cliCopyLabel = document.getElementById('cliCopyLabel');
-copyCliBtn.addEventListener('click', () => {
-  const cmd = document.getElementById('cliText').textContent;
-  navigator.clipboard?.writeText(cmd);
-  cliCopyLabel.textContent = 'Copied';
-  setTimeout(() => {
-    cliCopyLabel.textContent = 'Copy';
-  }, 1600);
-});
-
-// Provision & Pay Upfront Modal
-const provisionModal = document.getElementById('provisionModal');
-const closeModalBtn = document.getElementById('closeModalBtn');
-const planSelect = document.getElementById('planSelect');
-const upfrontPrice = document.getElementById('upfrontPrice');
-const provisionForm = document.getElementById('provisionForm');
-
-function openProvisionModal(planName) {
-  if (planName === 'Peak' && CONFIG.peakComingSoon) return;
-  if (planName && planSelect) {
-    planSelect.value = planName;
-    updateUpfrontPrice();
-  }
-  provisionModal?.classList.add('open');
-  provisionModal?.setAttribute('aria-hidden', 'false');
-}
-
-function closeProvisionModal() {
-  provisionModal?.classList.remove('open');
-  provisionModal?.setAttribute('aria-hidden', 'true');
-}
-
-function updateUpfrontPrice() {
-  const opt = planSelect?.options[planSelect.selectedIndex];
-  if (opt && upfrontPrice) {
-    upfrontPrice.textContent = opt.dataset.price || '$3.50';
-  }
-}
-
-document.querySelectorAll('[data-open-provision]').forEach((btn) => {
-  btn.addEventListener('click', () => openProvisionModal(btn.dataset.openProvision));
-});
-
-closeModalBtn?.addEventListener('click', closeProvisionModal);
-provisionModal?.addEventListener('click', (e) => {
-  if (e.target === provisionModal) closeProvisionModal();
-});
-planSelect?.addEventListener('change', updateUpfrontPrice);
-
-provisionForm?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const ownerName = document.getElementById('ownerName').value.trim() || 'Founder';
-  const siteName = document.getElementById('siteName').value.trim() || 'My UG Portal';
-  const siteDomain = document.getElementById('siteDomain').value.trim().replace(/^https?:\/\//, '') || 'my-ug-site.org';
-  const plan = planSelect.value;
-  const price = planSelect.options[planSelect.selectedIndex].dataset.price;
-  const aspects = Array.from(document.querySelectorAll('input[name="aspects"]:checked')).map((el) => el.value);
-
-  const payload = {
-    ownerName,
-    siteName,
-    siteDomain,
-    plan,
-    price,
-    aspects: aspects.length ? aspects : ['Static UG Portal', 'Cloudflare Edge'],
-    provisionedAt: new Date().toISOString()
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
   };
 
-  localStorage.setItem('lance_provisioned_site', JSON.stringify(payload));
-  window.location.href = 'dashboard.html';
+  setText('lpTopApp', c.name);
+  setText('lpSideTitle', c.name);
+  setText('lpBreadApp', c.name);
+  setText('lpAppTitle', c.name);
+  setText('lpAppSub', c.subtitle);
+  setText('lpDomainLabel', c.domainCount);
+  setText('lpDomainVal', c.domain);
+  setText('lpStatusTime', c.statusTime);
+  setText('lpSftpVal', c.sftp);
+  setText('lpPlanVal', c.plan);
+  setText('lpRuntimeVal', c.runtime);
+  setText('lpRegionVal', c.region);
+  setText('lpMemNow', `Now ${c.memNow}`);
+
+  const pathEl = document.getElementById('lpMemPath');
+  const areaEl = document.getElementById('lpMemArea');
+  if (pathEl) pathEl.setAttribute('d', c.memPath);
+  if (areaEl) areaEl.setAttribute('d', c.memArea);
+
+  const logEl = document.getElementById('lpConsoleOut');
+  if (logEl) logEl.textContent = c.logs.join('\n');
+}
+
+// Switch between containers in the hero panel preview
+document.querySelectorAll('[data-lp-app]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-lp-app]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeContainer = btn.dataset.lpApp;
+    renderPanelPreview();
+  });
+});
+
+// Switch between Home view and App Overview inside the hero panel preview
+document.querySelectorAll('[data-lp-view]').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const view = tab.dataset.lpView;
+    document.querySelectorAll('[data-lp-view]').forEach((t) => t.classList.remove('active'));
+    tab.classList.add('active');
+
+    const homeView = document.getElementById('lpViewHome');
+    const appView = document.getElementById('lpViewApp');
+    if (view === 'home') {
+      if (homeView) homeView.style.display = 'block';
+      if (appView) appView.style.display = 'none';
+    } else {
+      if (homeView) homeView.style.display = 'none';
+      if (appView) appView.style.display = 'grid';
+    }
+  });
+});
+
+const lpPowerBtn = document.getElementById('lpPowerBtn');
+if (lpPowerBtn) {
+  lpPowerBtn.addEventListener('click', () => {
+    const orig = lpPowerBtn.textContent;
+    lpPowerBtn.textContent = 'Restarted ✓';
+    setTimeout(() => {
+      lpPowerBtn.textContent = orig;
+    }, 1600);
+  });
+}
+
+renderPanelPreview();
+
+// Discord Invite Reservation Popup Modal
+const discordModal = document.getElementById('discordModal');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const cancelModalBtn = document.getElementById('cancelModalBtn');
+const continueDiscordBtn = document.getElementById('continueDiscordBtn');
+const selectedPlanRow = document.getElementById('selectedPlanRow');
+const selectedPlanName = document.getElementById('selectedPlanName');
+
+const PLAN_LABELS = {
+  Spark: 'Spark — $2.50 / month (256 MB RAM · 2 GB SSD)',
+  Lodge: 'Lodge — $3.50 / month (512 MB RAM · 5 GB SSD)',
+  Peak: 'Peak — $6.00 / month (1 GB RAM · 10 GB SSD)'
+};
+
+function openDiscordPopup(planKey) {
+  if (planKey === 'Peak' && CONFIG.peakComingSoon) return;
+
+  if (continueDiscordBtn) {
+    continueDiscordBtn.setAttribute('href', CONFIG.discordInvite || 'https://discord.gg/rBmuefxeMA');
+  }
+
+  if (selectedPlanRow && selectedPlanName) {
+    if (planKey && PLAN_LABELS[planKey]) {
+      selectedPlanRow.style.display = 'flex';
+      selectedPlanName.textContent = PLAN_LABELS[planKey];
+    } else {
+      selectedPlanRow.style.display = 'none';
+    }
+  }
+
+  discordModal?.classList.add('open');
+  discordModal?.setAttribute('aria-hidden', 'false');
+}
+
+function closeDiscordPopup() {
+  discordModal?.classList.remove('open');
+  discordModal?.setAttribute('aria-hidden', 'true');
+}
+
+document.querySelectorAll('[data-open-discord]').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    openDiscordPopup(btn.dataset.openDiscord || '');
+  });
+});
+
+closeModalBtn?.addEventListener('click', closeDiscordPopup);
+cancelModalBtn?.addEventListener('click', closeDiscordPopup);
+discordModal?.addEventListener('click', (e) => {
+  if (e.target === discordModal) closeDiscordPopup();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && discordModal?.classList.contains('open')) {
+    closeDiscordPopup();
+  }
 });
