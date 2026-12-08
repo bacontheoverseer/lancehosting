@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lance — Console Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      background: var(--gray-50);
+    }
+
+    .console-layout {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Left Console Sidebar */
+    .console-rail {
+      background: var(--white);
+      border-right: 1px solid var(--gray-200);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px 16px;
+      border-bottom: 1px solid var(--gray-200);
+      margin-bottom: 14px;
+    }
+
+    .rail-section-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--gray-400);
+      padding: 10px 10px 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .rail-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rail-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--gray-600);
+      text-decoration: none;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .rail-link:hover {
+      background: var(--gray-100);
+      color: var(--gray-950);
+    }
+
+    .rail-link.active {
+      background: var(--gray-100);
+      color: var(--gray-950);
+    }
+
+    .rail-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--gray-500);
+    }
+
+    .rail-footer {
+      border-top: 1px solid var(--gray-200);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rail-user {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-size: 12.5px;
+    }
+
+    .rail-user strong {
+      display: block;
+      color: var(--gray-950);
+      font-weight: 500;
+    }
+
+    .rail-user span {
+      color: var(--gray-500);
+      font-size: 11.5px;
+    }
+
+    /* Top Utility Bar */
+    .console-topbar {
+      height: 58px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-crumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--gray-500);
+    }
+
+    .topbar-crumbs strong {
+      color: var(--gray-950);
+      font-weight: 500;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Main Workspace */
+    .console-workspace {
+      padding: 28px 32px 64px;
+      max-width: 1160px;
+      width: 100%;
+    }
+
+    .ws-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .ws-title {
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+
+    .ws-sub {
+      font-size: 14px;
+      color: var(--gray-600);
+    }
+
+    .ws-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-500);
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--gray-950);
+    }
+
+    .kpi-delta {
+      font-size: 12px;
+      color: #059669;
+    }
+
+    /* Uptime History Bar */
+    .uptime-card {
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--gray-950);
+    }
+
+    .card-head span {
+      font-size: 12.5px;
+      color: var(--gray-500);
+    }
+
+    .uptime-bars {
+      display: grid;
+      grid-template-columns: repeat(45, 1fr);
+      gap: 3px;
+      height: 30px;
+      align-items: end;
+    }
+
+    .u-bar {
+      height: 100%;
+      border-radius: 2px;
+      background: #10b981;
+      opacity: 0.85;
+    }
+
+    .u-bar.minor {
+      background: #f59e0b;
+    }
+
+    .uptime-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--gray-400);
+    }
+
+    /* Two-column main grid */
+    .ws-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel-card {
+      padding: 20px 22px;
+    }
+
+    /* Official Service Health Table */
+    .service-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .service-table th {
+      text-align: left;
+      font-weight: 500;
+      font-size: 11.5px;
+      color: var(--gray-400);
+      padding: 0 0 10px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .service-table td {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-700);
+    }
+
+    .service-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .svc-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      color: var(--gray-950);
+    }
+
+    .status-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      background: rgba(16, 185, 129, 0.08);
+      color: #047857;
+      cursor: pointer;
+    }
+
+    .status-btn.maint {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.1);
+      color: #b45309;
+    }
+
+    /* Status API Console */
+    .api-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+
+    .api-method {
+      color: var(--orange-700);
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    .api-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      background: var(--gray-100);
+      padding: 2px;
+      border-radius: 6px;
+    }
+
+    .api-tab {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-600);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .api-tab.active {
+      background: var(--white);
+      color: var(--gray-950);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .api-code {
+      background: #171717;
+      color: #e5e5e5;
+      border-radius: 7px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .api-resp-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0 8px;
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    .http-ok {
+      font-family: var(--font-mono);
+      color: #059669;
+      font-weight: 500;
+    }
+
+    /* Audit Log */
+    .audit-list {
+      margin-top: 20px;
+      padding: 20px 22px;
+    }
+
+    .audit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--gray-100);
+      font-size: 13px;
+    }
+
+    .audit-row:last-child {
+      border-bottom: none;
+    }
+
+    .audit-time {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--gray-400);
+    }
+
+    @media (max-width: 980px) {
+      .console-layout { grid-template-columns: 1fr; }
+      .console-rail { display: none; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .ws-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="console-layout">
+    <!-- Sidebar Rail -->
+    <aside class="console-rail">
+      <div>
+        <div class="rail-brand">
+          <a href="index.html" class="brand">
+            <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
+              <path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">lance</span>
+          </a>
+          <span class="rail-badge">v0.9</span>
+        </div>
+
+        <div class="rail-section-label">Workspace</div>
+        <nav class="rail-nav">
+          <a href="#overview" class="rail-link active">Overview</a>
+          <a href="#services" class="rail-link">Online Aspects <span class="rail-badge" id="railOnline">4/4</span></a>
+          <a href="#status-api" class="rail-link">Status API</a>
+          <a href="#activity" class="rail-link">Activity Log</a>
+        </nav>
+
+        <div class="rail-section-label">Infrastructure</div>
+        <nav class="rail-nav">
+          <a href="#overview" class="rail-link">the Lance Panel <span class="rail-badge">LA</span></a>
+          <a href="#overview" class="rail-link">Cloudflare Edge <span class="rail-badge">Ready</span></a>
+          <a href="#overview" class="rail-link">Docker Runtime <span class="rail-badge">24/7</span></a>
+        </nav>
+      </div>
+
+      <div class="rail-footer">
+        <div class="rail-user">
+          <strong id="railOwner">Alex</strong>
+          <span id="railPlan">Lodge · $3.50/mo</span>
+        </div>
+        <a href="index.html" class="ui-button ui-button-secondary ui-button-sm btn-full">&larr; Back to lance.gg</a>
+      </div>
+    </aside>
+
+    <!-- Main Console Area -->
+    <div>
+      <header class="console-topbar">
+        <div class="topbar-crumbs">
+          <span>lance</span>
+          <span>/</span>
+          <strong id="topSlug">math-notes-hq</strong>
+          <span class="status-pill" style="margin-left: 6px;">
+            <span class="dot-emerald"></span>
+            Container Online
+          </span>
+        </div>
+        <div class="topbar-actions">
+          <span class="rail-badge">Node: us-west-la · 10 Gbps</span>
+          <button type="button" class="ui-button ui-button-accent ui-button-sm" id="callApiBtn">Ping Status API</button>
+        </div>
+      </header>
+
+      <main class="console-workspace" id="overview">
+        <div class="ws-header">
+          <div>
+            <h1 class="ws-title" id="dashGreeting">Welcome back, Alex.</h1>
+            <p class="ws-sub" id="dashSub">Real-time performance and service status for <strong>Math Notes HQ</strong> (math-notes-hq.org)</p>
+          </div>
+          <div class="ws-meta-pills">
+            <span class="status-pill">Instance #LNC-4821</span>
+            <span class="status-pill" id="planPill">Lodge · $3.50/mo</span>
+          </div>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+          <div class="ui-sheet kpi-card">
+            <span class="kpi-label">30-Day Uptime</span>
+            <span class="kpi-val">99.98%</span>
+            <span class="kpi-delta">Always-On · Zero Sleep</span>
+          </div>
+          <div class="ui-sheet kpi-card">
+            <span class="kpi-label">US Edge Latency</span>
+            <span class="kpi-val" id="statLatency">18 ms</span>
+            <span class="kpi-delta">Cloudflare Proxied</span>
+          </div>
+          <div class="ui-sheet kpi-card">
+            <span class="kpi-label">Network Uplink</span>
+            <span class="kpi-val">10 Gbps</span>
+            <span class="kpi-delta">Zero Overage Charges</span>
+          </div>
+          <div class="ui-sheet kpi-card">
+            <span class="kpi-label">Location</span>
+            <span class="kpi-val">LA, US</span>
+            <span class="kpi-delta">US West + Cloudflare</span>
+          </div>
+        </div>
+
+        <!-- 45-Day Uptime Bar -->
+        <section class="ui-sheet uptime-card">
+          <div class="card-head">
+            <h2>Availability history</h2>
+            <span id="overallBadge" style="color: #059669; font-weight: 500;">All systems operational</span>
+          </div>
+          <div class="uptime-bars" id="uptimeBars" aria-hidden="true"></div>
+          <div class="uptime-legend">
+            <span>45 days ago</span>
+            <span>99.98% uptime · Built-in Anti-DDoS active</span>
+            <span>Today</span>
+          </div>
+        </section>
+
+        <!-- Services + Status API -->
+        <div class="ws-grid">
+          <!-- Online Aspects Table -->
+          <section class="ui-sheet panel-card" id="services">
+            <div class="card-head">
+              <h2>Online site aspects</h2>
+              <span>Click status to simulate</span>
+            </div>
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>Aspect</th>
+                  <th>Node</th>
+                  <th>Latency</th>
+                  <th style="text-align: right;">Status</th>
+                </tr>
+              </thead>
+              <tbody id="aspectTableBody"></tbody>
+            </table>
+          </section>
+
+          <!-- Official Status API Panel -->
+          <section class="ui-sheet panel-card" id="status-api">
+            <div class="card-head">
+              <h2>Status API</h2>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="copySnippetBtn">Copy snippet</button>
+            </div>
+
+            <div class="api-bar">
+              <div><span class="api-method">GET</span><span id="apiUrl">https://api.lance.gg/v1/status/math-notes-hq</span></div>
+            </div>
+
+            <div class="api-tabs">
+              <div class="tab-group">
+                <button type="button" class="api-tab active" data-lang="curl">curl</button>
+                <button type="button" class="api-tab" data-lang="js">fetch</button>
+                <button type="button" class="api-tab" data-lang="json">JSON response</button>
+              </div>
+              <span class="http-ok" id="httpStatus">200 OK · 18ms</span>
+            </div>
+
+            <pre class="api-code" id="apiCode"></pre>
+          </section>
+        </div>
+
+        <!-- Recent Activity -->
+        <section class="ui-sheet audit-list" id="activity">
+          <div class="card-head">
+            <h2>Recent activity</h2>
+            <span>Automated logs</span>
+          </div>
+          <div class="audit-row">
+            <span><strong>Container deployed</strong> — Los Angeles (us-west-la)</span>
+            <span class="audit-time">Just now</span>
+          </div>
+          <div class="audit-row">
+            <span><strong>Cloudflare DNS ready</strong> — SSL Full (Strict) verified</span>
+            <span class="audit-time">2m ago</span>
+          </div>
+          <div class="audit-row">
+            <span><strong>NVMe 24h backup</strong> — Snapshot verified cleanly</span>
+            <span class="audit-time">2h ago</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const saved = JSON.parse(localStorage.getItem('lance_provisioned_site') || 'null') || {
+      ownerName: 'Alex',
+      siteName: 'Math Notes HQ',
+      siteDomain: 'math-notes-hq.org',
+      plan: 'Lodge',
+      price: '$3.50',
+      aspects: ['Static UG Portal', 'Mirror Domains', 'Cloudflare Edge', 'Node/Python Backend']
+    };
+
+    const slug = saved.siteDomain.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ug-site';
+    const endpoint = `https://api.lance.gg/v1/status/${slug}`;
+
+    document.getElementById('railOwner').textContent = saved.ownerName;
+    document.getElementById('railPlan').textContent = `${saved.plan} · ${saved.price}/mo`;
+    document.getElementById('topSlug').textContent = slug;
+    document.getElementById('dashGreeting').textContent = `Welcome back, ${saved.ownerName}.`;
+    document.getElementById('dashSub').innerHTML = `Real-time performance and service status for <strong>${saved.siteName}</strong> (${saved.siteDomain})`;
+    document.getElementById('planPill').textContent = `${saved.plan} · ${saved.price}/mo`;
+    document.getElementById('apiUrl').textContent = endpoint;
+
+    // Render 45 uptime bars
+    const barsEl = document.getElementById('uptimeBars');
+    for (let i = 0; i < 45; i++) {
+      const bar = document.createElement('div');
+      bar.className = i === 18 ? 'u-bar minor' : 'u-bar';
+      barsEl.appendChild(bar);
+    }
+
+    const aspectStates = saved.aspects.map((name, idx) => ({
+      name,
+      latency: 14 + idx * 3,
+      status: 'online'
+    }));
+
+    let activeLang = 'json';
+    let lastLatency = 18;
+
+    function buildPayload() {
+      const onlineCount = aspectStates.filter((a) => a.status === 'online').length;
+      return {
+        ok: true,
+        site: saved.siteName,
+        domain: saved.siteDomain,
+        owner: saved.ownerName,
+        plan: saved.plan,
+        overall_status: onlineCount === aspectStates.length ? 'operational' : 'partial_maintenance',
+        performance: {
+          uptime_30d: '99.98%',
+          latency_ms: lastLatency,
+          bandwidth: '10 Gbps uplink ($0 overages)',
+          anti_ddos: 'active'
+        },
+        aspects: aspectStates.reduce((acc, cur) => {
+          acc[cur.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')] = cur.status;
+          return acc;
+        }, {}),
+        checked_at: new Date().toISOString()
+      };
+    }
+
+    function renderApiCode() {
+      const codeEl = document.getElementById('apiCode');
+      if (activeLang === 'curl') {
+        codeEl.textContent = `curl -s ${endpoint} \\\n  -H "Authorization: Bearer lnc_live_9f2a8c1e"`;
+      } else if (activeLang === 'js') {
+        codeEl.textContent = `const res = await fetch("${endpoint}");\nconst data = await res.json();\nconsole.log(data.overall_status, data.aspects);`;
+      } else {
+        codeEl.textContent = JSON.stringify(buildPayload(), null, 2);
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('aspectTableBody');
+      tbody.innerHTML = '';
+      let online = 0;
+
+      aspectStates.forEach((item, idx) => {
+        if (item.status === 'online') online++;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="svc-name"><span class="${item.status === 'online' ? 'dot-emerald' : 'dot-amber'}"></span>${item.name}</span></td>
+          <td class="mono" style="font-size: 12px;">us-west-la</td>
+          <td class="mono" style="font-size: 12px;">${item.latency} ms</td>
+          <td style="text-align: right;">
+            <button type="button" class="status-btn ${item.status === 'online' ? '' : 'maint'}" data-idx="${idx}">
+              ${item.status === 'online' ? 'Operational' : 'Maintenance'}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('railOnline').textContent = `${online}/${aspectStates.length}`;
+      const badge = document.getElementById('overallBadge');
+      if (online === aspectStates.length) {
+        badge.textContent = 'All systems operational';
+        badge.style.color = '#059669';
+      } else {
+        badge.textContent = `${online}/${aspectStates.length} aspects operational`;
+        badge.style.color = '#b45309';
+      }
+
+      tbody.querySelectorAll('.status-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          aspectStates[i].status = aspectStates[i].status === 'online' ? 'maintenance' : 'online';
+          renderTable();
+          renderApiCode();
+        });
+      });
+    }
+
+    document.querySelectorAll('.api-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.api-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeLang = tab.dataset.lang;
+        renderApiCode();
+      });
+    });
+
+    document.getElementById('callApiBtn').addEventListener('click', () => {
+      lastLatency = 13 + Math.floor(Math.random() * 9);
+      document.getElementById('statLatency').textContent = `${lastLatency} ms`;
+      document.getElementById('httpStatus').textContent = `200 OK · ${lastLatency}ms`;
+      activeLang = 'json';
+      document.querySelectorAll('.api-tab').forEach((t) => t.classList.toggle('active', t.dataset.lang === 'json'));
+      renderApiCode();
+    });
+
+    document.getElementById('copySnippetBtn').addEventListener('click', (e) => {
+      navigator.clipboard?.writeText(document.getElementById('apiCode').textContent);
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy snippet'; }, 1500);
+    });
+
+    // Default to JSON response tab active
+    document.querySelectorAll('.api-tab').forEach((t) => t.classList.toggle('active', t.dataset.lang === 'json'));
+    renderTable();
+    renderApiCode();
+  </script>
+</body>
+</html>
