@@ -188,6 +188,133 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      cursor: pointer;
+      transition: box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .node-card:hover {
+      box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.45), 0 6px 16px -6px rgba(2, 132, 199, 0.14);
+    }
+
+    /* Node Detail Dashboard View */
+    .node-detail-view {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .node-detail-view.active {
+      display: flex;
+    }
+
+    .detail-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .detail-head-card {
+      padding: 24px 26px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .detail-head-card h2 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--gray-950);
+    }
+
+    .power-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-danger-outline {
+      background: var(--white);
+      color: #b91c1c;
+      box-shadow: 0 0 0 1px #fecaca, 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .btn-danger-outline:hover {
+      background: #fef2f2;
+    }
+
+    .health-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .health-stat {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .health-stat span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    .health-stat strong {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--gray-950);
+    }
+
+    .detail-panel {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .detail-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .detail-panel-head h3 {
+      font-size: 15.5px;
+      font-weight: 500;
+      color: var(--gray-950);
+    }
+
+    .detail-feedback {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .detail-feedback.ok {
+      display: block;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+
+    .detail-feedback.err {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
     }
 
     .node-card-top {
@@ -249,6 +376,12 @@
       color: #92400e;
     }
 
+    .status-badge.error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
     .node-links {
       display: flex;
       flex-direction: column;
@@ -296,6 +429,18 @@
       color: var(--gray-500);
     }
 
+    .node-dismiss {
+      border: none;
+      background: transparent;
+      color: var(--gray-400);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .node-dismiss:hover {
+      color: #dc2626;
+    }
+
     .empty-state {
       background: var(--white);
       border: 1px dashed var(--gray-300);
@@ -306,43 +451,175 @@
       color: var(--gray-500);
     }
 
-    .res-toast {
+    .firestore-warn {
       display: none;
-      margin-bottom: 20px;
-      padding: 14px 18px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
       border-radius: 8px;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-      font-size: 13.5px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 13px;
     }
 
-    .res-toast.show {
-      display: flex;
+    .firestore-warn.show {
+      display: block;
     }
 
-    .res-toast a.toast-url {
-      font-family: var(--font-mono);
-      font-weight: 500;
-      color: #15803d;
-      text-decoration: underline;
-    }
-
-    /* Light Architectural Deploy Modal */
-    .res-dialog {
+    /* 3-Step Vercel/Railway-Style Wizard Modal */
+    .wizard-dialog {
       width: 100%;
-      max-width: 600px;
+      max-width: 650px;
       max-height: 92vh;
       overflow-y: auto;
       padding: 28px;
-      border-radius: 10px;
+      border-radius: 12px;
       background: var(--white);
     }
 
+    .wizard-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .wiz-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--gray-400);
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+    }
+
+    .wiz-step.active {
+      color: var(--gray-950);
+      background: #f0f9ff;
+      border-color: rgba(2, 132, 199, 0.4);
+    }
+
+    .wiz-step.done {
+      color: #166534;
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .wiz-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--white);
+      border: 1px solid var(--gray-300);
+      color: var(--gray-600);
+      flex-shrink: 0;
+    }
+
+    .wiz-step.active .wiz-num {
+      background: var(--accent-to);
+      border-color: var(--accent-to);
+      color: #ffffff;
+    }
+
+    .wiz-step.done .wiz-num {
+      background: #10b981;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .wizard-pane {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .wizard-pane.active {
+      display: flex;
+    }
+
+    /* Step 1: Repo Scan Bar */
+    .repo-scan-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .repo-scan-row input {
+      flex: 1;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--gray-950);
+      outline: none;
+    }
+
+    .repo-scan-row input:focus {
+      border-color: var(--accent-to);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .scan-notice {
+      font-size: 12.5px;
+      color: var(--gray-500);
+      min-height: 18px;
+    }
+
+    .scan-notice.warn {
+      color: #b45309;
+    }
+
+    .scan-notice.ok {
+      color: #15803d;
+    }
+
+    .detected-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      background: var(--gray-50);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .detected-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detected-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--gray-950);
+    }
+
+    .runtime-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--orange-700);
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* Step 2: Plan Picker + Env Vars */
     .plan-picker {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -399,7 +676,6 @@
       border-radius: 6px;
       overflow: hidden;
       background: var(--white);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .subdomain-wrap:focus-within {
@@ -432,23 +708,145 @@
       white-space: nowrap;
     }
 
-    .form-field input[type="password"],
-    .form-field input[type="url"] {
-      height: 38px;
-      padding: 0 11px;
+    .env-section {
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--gray-50);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .env-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .env-head span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-950);
+    }
+
+    .env-head-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .env-paste-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .env-paste-box.open {
+      display: flex;
+    }
+
+    .env-paste-box textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 8px 10px;
       border-radius: 6px;
       border: 1px solid var(--gray-200);
       background: var(--white);
-      font-family: var(--font-sans);
-      font-size: 13.5px;
+      font-family: var(--font-mono);
+      font-size: 12px;
       color: var(--gray-950);
+      resize: vertical;
       outline: none;
     }
 
-    .form-field input[type="password"]:focus,
-    .form-field input[type="url"]:focus {
+    .env-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .env-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .env-row input {
+      height: 35px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gray-950);
+      outline: none;
+      min-width: 0;
+    }
+
+    .env-row input:focus {
       border-color: var(--accent-to);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 35px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      color: var(--gray-500);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      color: var(--gray-950);
+      background: var(--gray-100);
+    }
+
+    .icon-btn.danger:hover {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    /* Step 3: Summary + Beta Password + Success */
+    .summary-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      background: var(--gray-50);
+      overflow: hidden;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--gray-200);
+      font-size: 13px;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-row span {
+      color: var(--gray-500);
+    }
+
+    .summary-row strong {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--gray-950);
+      text-align: right;
+      word-break: break-all;
     }
 
     .beta-gate-box {
@@ -461,15 +859,32 @@
       gap: 8px;
     }
 
+    .beta-gate-box input[type="password"] {
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--gray-950);
+      outline: none;
+    }
+
+    .beta-gate-box input[type="password"]:focus {
+      border-color: var(--accent-to);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
     .beta-gate-hint {
       font-size: 12px;
       color: var(--gray-500);
-      font-weight: 400;
     }
 
     .deploy-error {
       display: none;
       font-size: 13px;
+      line-height: 1.5;
       color: #b91c1c;
       background: #fef2f2;
       border: 1px solid #fecaca;
@@ -479,6 +894,72 @@
 
     .deploy-error.show {
       display: block;
+    }
+
+    .wizard-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 16px;
+      margin-top: 6px;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    /* Success Confirmation Pane */
+    .success-pane {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      padding: 18px 8px 6px;
+    }
+
+    .success-pane.active {
+      display: flex;
+    }
+
+    .success-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #16a34a;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+
+    .success-pane h4 {
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--gray-950);
+    }
+
+    .success-pane p {
+      font-size: 13.5px;
+      color: var(--gray-600);
+      max-width: 440px;
+    }
+
+    .success-note {
+      font-size: 12px;
+      color: var(--gray-500);
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 7px;
+      padding: 10px 14px;
+      max-width: 460px;
+    }
+
+    .success-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
     }
 
     .dash-footer {
@@ -496,21 +977,19 @@
       gap: 12px;
     }
 
-    .dash-footer a {
-      color: var(--gray-500);
-      text-decoration: none;
-    }
-
-    .dash-footer a:hover {
-      color: var(--gray-950);
-    }
+    .dash-footer a { color: var(--gray-500); text-decoration: none; }
+    .dash-footer a:hover { color: var(--gray-950); }
 
     @media (max-width: 760px) {
-      .nodes-grid, .plan-picker {
+      .nodes-grid, .plan-picker, .wizard-steps, .health-grid {
         grid-template-columns: 1fr;
       }
-      .splash-mascot {
-        display: none;
+      .splash-mascot { display: none; }
+      .env-row {
+        grid-template-columns: 1fr 1fr auto auto;
+      }
+      .repo-scan-row {
+        flex-direction: column;
       }
     }
   </style>
@@ -565,31 +1044,118 @@
           </span>
         </div>
 
-        <!-- Deployment Success Toast -->
-        <div class="res-toast" id="deployToast">
-          <span id="deployToastText">Node deployed!</span>
-          <a href="#" id="deployToastLink" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-sm">Open site &#8599;</a>
+        <div class="firestore-warn" id="firestoreWarn"></div>
+
+        <!-- OVERVIEW VIEW -->
+        <div id="overviewView">
+          <!-- Splash Screen: Live Server Count + Centered Deploy Button -->
+          <section class="ui-sheet splash-card" aria-label="Provisioned servers overview">
+            <p class="eyebrow" style="margin-bottom: 0;">Los Angeles · US West Coast</p>
+            <div class="splash-count" id="serverCount">0</div>
+            <p class="splash-label" id="serverCountLabel">servers provisioned</p>
+            <button type="button" class="ui-button ui-button-accent ui-button-lg" id="openDeployBtn">
+              + Deploy a node
+            </button>
+            <img src="mascot-lodge.png" alt="" class="splash-mascot" aria-hidden="true" />
+          </section>
+
+          <!-- Live Firestore Servers List -->
+          <section>
+            <div class="nodes-head">
+              <h2>Your nodes &amp; reservations</h2>
+              <span id="nodesMeta">0 total</span>
+            </div>
+            <div id="nodesContainer">
+              <div class="empty-state">Loading your servers...</div>
+            </div>
+          </section>
         </div>
 
-        <!-- Splash Screen: Live Server Count + Centered Deploy Button -->
-        <section class="ui-sheet splash-card" aria-label="Provisioned servers overview">
-          <p class="eyebrow" style="margin-bottom: 0;">Los Angeles · US West Coast</p>
-          <div class="splash-count" id="serverCount">0</div>
-          <p class="splash-label" id="serverCountLabel">servers provisioned</p>
-          <button type="button" class="ui-button ui-button-accent ui-button-lg" id="openDeployBtn">
-            + Deploy a node
-          </button>
-          <img src="mascot-lodge.png" alt="" class="splash-mascot" aria-hidden="true" />
-        </section>
-
-        <!-- Live Firestore Servers List -->
-        <section>
-          <div class="nodes-head">
-            <h2>Your nodes &amp; reservations</h2>
-            <span id="nodesMeta">0 total</span>
+        <!-- NODE DETAIL DASHBOARD VIEW (Click any node card to open) -->
+        <section class="node-detail-view" id="nodeDetailView" aria-label="Node detail dashboard">
+          <div class="detail-topbar">
+            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="backToOverviewBtn">
+              &larr; All nodes
+            </button>
+            <a href="#" id="detailVisitBtn" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-sm">
+              Open live site &#8599;
+            </a>
           </div>
-          <div id="nodesContainer">
-            <div class="empty-state">Loading your servers...</div>
+
+          <div class="detail-feedback" id="detailFeedback"></div>
+
+          <!-- Header + Start / Stop / Restart Controls -->
+          <div class="ui-sheet detail-head-card">
+            <div>
+              <div class="node-title-group" style="margin-bottom: 6px;">
+                <h2 id="detailName">Node</h2>
+                <span class="plan-pill" id="detailPlan">Spark</span>
+                <span class="status-badge provisioning" id="detailStatusBadge">
+                  <span class="dot-amber" id="detailStatusDot"></span>
+                  <span id="detailStatusText">provisioning</span>
+                </span>
+              </div>
+              <p style="font-size: 13.5px; color: var(--gray-600);" id="detailSub">https://my-app.lancehost.space</p>
+            </div>
+
+            <div class="power-controls">
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" data-power-action="start">Start</button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-power-action="restart">Restart</button>
+              <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-power-action="stop">Stop</button>
+            </div>
+          </div>
+
+          <!-- Health Metrics -->
+          <div class="health-grid">
+            <div class="ui-sheet health-stat">
+              <span>Health Status</span>
+              <strong id="healthStatusVal">Checking...</strong>
+            </div>
+            <div class="ui-sheet health-stat">
+              <span>Resources</span>
+              <strong id="healthPlanSpec">256MB · 2GB SSD</strong>
+            </div>
+            <div class="ui-sheet health-stat">
+              <span>Branch &amp; Entry</span>
+              <strong id="healthEntry">main · index.js</strong>
+            </div>
+            <div class="ui-sheet health-stat">
+              <span>Location &amp; Uplink</span>
+              <strong>Los Angeles · 10 Gbps</strong>
+            </div>
+          </div>
+
+          <!-- Repository & Endpoint Details -->
+          <div class="ui-sheet detail-panel">
+            <div class="detail-panel-head">
+              <h3>Service Details</h3>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="checkHealthBtn">Check health</button>
+            </div>
+            <div class="node-links" style="border-top: none; padding-top: 0;">
+              <div class="node-link-row">
+                <span>Live HTTPS Endpoint</span>
+                <a href="#" id="detailUrlLink" target="_blank" rel="noopener">—</a>
+              </div>
+              <div class="node-link-row">
+                <span>Connected GitHub Repo</span>
+                <a href="#" id="detailRepoLink" target="_blank" rel="noopener">—</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Environment Variables Editor -->
+          <div class="ui-sheet detail-panel">
+            <div class="detail-panel-head">
+              <div>
+                <h3>Environment Variables</h3>
+                <p style="font-size: 12.5px; color: var(--gray-500); margin-top: 2px;">Secrets are masked by default. Saving restarts your container with the updated variables.</p>
+              </div>
+              <div class="env-head-actions">
+                <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="detailAddEnvBtn">+ Add Variable</button>
+                <button type="button" class="ui-button ui-button-accent ui-button-sm" id="saveDetailEnvBtn">Save Variables</button>
+              </div>
+            </div>
+            <div class="env-rows" id="detailEnvRows"></div>
           </div>
         </section>
       </div>
@@ -607,44 +1173,78 @@
     </footer>
   </div>
 
-  <!-- Password-Gated Deploy a Node Modal -->
+  <!-- 3-Step Deployment Wizard Modal -->
   <div class="modal-backdrop" id="deployModal" aria-hidden="true">
-    <div class="ui-sheet res-dialog" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
+    <div class="ui-sheet wizard-dialog" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
       <div class="modal-head">
         <div>
-          <p class="eyebrow" style="margin-bottom: 4px;">Beta deployment</p>
+          <p class="eyebrow" style="margin-bottom: 4px;">New deployment</p>
           <h3 id="deployModalTitle">Deploy a node</h3>
         </div>
         <button type="button" class="modal-close" id="closeDeployModal" aria-label="Close">&times;</button>
       </div>
 
-      <form id="deployForm" class="modal-form">
-        <div class="deploy-error" id="deployError"></div>
+      <!-- Step Progress Indicator -->
+      <div class="wizard-steps" id="wizardSteps">
+        <div class="wiz-step active" data-step-ind="1">
+          <span class="wiz-num">1</span>
+          <span>Repository</span>
+        </div>
+        <div class="wiz-step" data-step-ind="2">
+          <span class="wiz-num">2</span>
+          <span>Configure &amp; Env</span>
+        </div>
+        <div class="wiz-step" data-step-ind="3">
+          <span class="wiz-num">3</span>
+          <span>Review &amp; Deploy</span>
+        </div>
+      </div>
 
-        <!-- Plan Selector -->
-        <div class="form-field">
-          <span>Plan</span>
-          <div class="plan-picker" id="planPicker">
-            <button type="button" class="plan-opt selected" data-plan="spark">
-              <div class="plan-opt-name"><span>Spark</span></div>
-              <div class="plan-opt-price">$2.50 / mo</div>
-              <div class="plan-opt-spec">256MB RAM · 2GB Disk</div>
-            </button>
+      <div class="deploy-error" id="deployError" style="margin-bottom: 14px;"></div>
 
-            <button type="button" class="plan-opt" data-plan="lodge">
-              <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
-              <div class="plan-opt-price">$3.50 / mo</div>
-              <div class="plan-opt-spec">512MB RAM · 5GB Disk</div>
+      <!-- STEP 1: Connect & Auto-Scan GitHub Repository -->
+      <div class="wizard-pane active" id="step1Pane">
+        <label class="form-field">
+          <span>Public GitHub Repository URL</span>
+          <div class="repo-scan-row">
+            <input type="url" id="repoUrlInput" placeholder="https://github.com/owner/repo" autocomplete="off" />
+            <button type="button" class="ui-button ui-button-secondary ui-button-md" id="scanRepoBtn" style="height: 40px;">
+              Scan Repository
             </button>
+          </div>
+        </label>
+        <p class="scan-notice" id="scanNotice">Paste any public GitHub repository URL to auto-detect branch, framework, and entry file.</p>
+
+        <div class="detected-card" id="detectedCard">
+          <div class="detected-top">
+            <span class="detected-title">Auto-Detected Settings</span>
+            <span class="runtime-badge" id="runtimeBadge">Node.js</span>
+          </div>
+          <div class="form-row-2">
+            <label class="form-field">
+              <span>Branch</span>
+              <input type="text" id="branchInput" value="main" placeholder="main" />
+            </label>
+            <label class="form-field">
+              <span>Main File</span>
+              <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
+            </label>
           </div>
         </div>
 
+        <div class="wizard-footer">
+          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="cancelStep1">Cancel</button>
+          <button type="button" class="ui-button ui-button-accent ui-button-md" id="toStep2Btn">Continue &rarr;</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Configure App & Environment Variables -->
+      <div class="wizard-pane" id="step2Pane">
         <div class="form-row-2">
           <label class="form-field">
             <span>App Name</span>
             <input type="text" id="appNameInput" placeholder="My App" required />
           </label>
-
           <label class="form-field">
             <span>Subdomain</span>
             <div class="subdomain-wrap">
@@ -653,7 +1253,6 @@
                 id="subdomainInput"
                 placeholder="my-app"
                 pattern="[a-z0-9-]+"
-                title="Lowercase letters, numbers, and hyphens only"
                 autocomplete="off"
                 required
               />
@@ -662,38 +1261,108 @@
           </label>
         </div>
 
-        <label class="form-field">
-          <span>GitHub Repository URL</span>
-          <input type="url" id="repoUrlInput" placeholder="https://github.com/user/repo" required />
-        </label>
+        <div class="form-field">
+          <span>Plan</span>
+          <div class="plan-picker" id="planPicker">
+            <button type="button" class="plan-opt selected" data-plan="spark">
+              <div class="plan-opt-name"><span>Spark</span></div>
+              <div class="plan-opt-price">$2.50 / mo</div>
+              <div class="plan-opt-spec">256MB RAM · 2GB Disk · 50% CPU</div>
+            </button>
 
-        <div class="form-row-2">
-          <label class="form-field">
-            <span>Branch</span>
-            <input type="text" id="branchInput" value="main" placeholder="main" required />
-          </label>
-          <label class="form-field">
-            <span>Main File</span>
-            <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" required />
-          </label>
+            <button type="button" class="plan-opt" data-plan="lodge">
+              <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
+              <div class="plan-opt-price">$3.50 / mo</div>
+              <div class="plan-opt-spec">512MB RAM · 5GB Disk · 100% CPU</div>
+            </button>
+          </div>
         </div>
 
-        <!-- Beta Access Password Gate -->
+        <!-- Environment Variables -->
+        <div class="env-section">
+          <div class="env-head">
+            <span>Environment Variables</span>
+            <div class="env-head-actions">
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="toggleEnvPasteBtn">Paste .env</button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="addEnvBtn">+ Add Variable</button>
+            </div>
+          </div>
+
+          <div class="env-paste-box" id="envPasteBox">
+            <textarea id="envPasteArea" placeholder="PORT=3000&#10;API_KEY=your_secret_here"></textarea>
+            <div style="display: flex; justify-content: flex-end; gap: 6px;">
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="cancelEnvPasteBtn">Close</button>
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="applyEnvPasteBtn">Import lines</button>
+            </div>
+          </div>
+
+          <div class="env-rows" id="envRows"></div>
+        </div>
+
+        <div class="wizard-footer">
+          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="backToStep1Btn">&larr; Back</button>
+          <button type="button" class="ui-button ui-button-accent ui-button-md" id="toStep3Btn">Review &rarr;</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Review & Beta Access Deploy -->
+      <div class="wizard-pane" id="step3Pane">
+        <div class="summary-card">
+          <div class="summary-row">
+            <span>Repository &amp; Branch</span>
+            <strong id="sumRepo">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>Main File &amp; Runtime</span>
+            <strong id="sumMain">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>Live URL</span>
+            <strong id="sumUrl">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>Plan &amp; Region</span>
+            <strong id="sumPlan">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>Environment Variables</span>
+            <strong id="sumEnv">0 variables configured</strong>
+          </div>
+        </div>
+
         <div class="beta-gate-box">
           <label class="form-field">
             <span>Beta Access Password</span>
             <input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" required />
           </label>
-          <span class="beta-gate-hint">Deployments are password-gated during beta. Ask in Discord if you need an access password.</span>
+          <span class="beta-gate-hint">Lance is currently in private beta — enter your access password to provision.</span>
         </div>
 
-        <div class="discord-popup-actions" style="margin-top: 6px;">
-          <button type="button" class="ui-button ui-button-secondary ui-button-lg" id="cancelDeployModal">Cancel</button>
-          <button type="submit" class="ui-button ui-button-accent ui-button-lg" id="submitDeployBtn">
-            Deploy node
+        <div class="wizard-footer">
+          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="backToStep2Btn">&larr; Back</button>
+          <button type="button" class="ui-button ui-button-accent ui-button-lg" id="submitDeployBtn">
+            Deploy Node
           </button>
         </div>
-      </form>
+      </div>
+
+      <!-- SUCCESS CONFIRMATION PANE -->
+      <div class="success-pane" id="successPane">
+        <div class="success-icon">&#10003;</div>
+        <h4 id="successTitle">Deployment started</h4>
+        <p id="successSub">Your container is provisioning in Los Angeles and will appear in your dashboard automatically.</p>
+        <div class="success-note">
+          Heads up: your container installs dependencies and boots right after deploy. If the URL shows 502 while starting, wait 15–30 seconds and refresh.
+        </div>
+        <div class="success-actions">
+          <a href="#" id="successOpenUrl" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-md">
+            Open live URL &#8599;
+          </a>
+          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="returnDashBtn">
+            Return to Dashboard
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -703,7 +1372,10 @@
       onAuthChange,
       signOutUser,
       deployNode,
-      subscribeServers
+      subscribeServers,
+      clearRecentDeploy,
+      sendServerPower,
+      updateServerEnv
     } from './lance-backend.js';
 
     const cfg = window.LANCE_CONFIG || { links: {} };
@@ -713,46 +1385,86 @@
     });
 
     let currentUser = null;
+    let currentStep = 1;
     let selectedPlan = 'spark';
+    let detectedRuntime = 'Node.js';
     let unsubscribeServers = null;
-
-    function selectPlan(planKey) {
-      const normalized = String(planKey || '').toLowerCase();
-      if (normalized !== 'spark' && normalized !== 'lodge') return;
-      selectedPlan = normalized;
-      document.querySelectorAll('.plan-opt').forEach((b) => {
-        b.classList.toggle('selected', b.dataset.plan === selectedPlan);
-      });
-    }
-
-    document.querySelectorAll('.plan-opt').forEach((btn) => {
-      btn.addEventListener('click', () => selectPlan(btn.dataset.plan));
-    });
-
-    // Auto-sanitize subdomain to lowercase letters/numbers/hyphens
-    const subdomainInput = document.getElementById('subdomainInput');
-    subdomainInput.addEventListener('input', () => {
-      const cleaned = subdomainInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
-      if (subdomainInput.value !== cleaned) {
-        subdomainInput.value = cleaned;
-      }
-    });
+    let latestServers = [];
+    let selectedServerId = null;
 
     const deployModal = document.getElementById('deployModal');
     const deployError = document.getElementById('deployError');
+    const repoUrlInput = document.getElementById('repoUrlInput');
+    const branchInput = document.getElementById('branchInput');
+    const mainFileInput = document.getElementById('mainFileInput');
+    const appNameInput = document.getElementById('appNameInput');
+    const subdomainInput = document.getElementById('subdomainInput');
+    const accessPasswordInput = document.getElementById('accessPasswordInput');
+    const scanNotice = document.getElementById('scanNotice');
+    const runtimeBadge = document.getElementById('runtimeBadge');
 
-    function showDeployError(msg) {
+    function showError(msg) {
       deployError.textContent = msg;
       deployError.classList.add('show');
     }
 
-    function clearDeployError() {
+    function clearError() {
       deployError.textContent = '';
       deployError.classList.remove('show');
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function sanitizeSubdomain(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48);
+    }
+
+    // --- Wizard Navigation ---
+    function goToStep(step) {
+      clearError();
+      currentStep = step;
+      document.getElementById('wizardSteps').style.display = step === 4 ? 'none' : 'grid';
+      document.getElementById('step1Pane').classList.toggle('active', step === 1);
+      document.getElementById('step2Pane').classList.toggle('active', step === 2);
+      document.getElementById('step3Pane').classList.toggle('active', step === 3);
+      document.getElementById('successPane').classList.toggle('active', step === 4);
+
+      document.querySelectorAll('[data-step-ind]').forEach((el) => {
+        const n = Number(el.dataset.stepInd);
+        el.classList.toggle('active', n === step);
+        el.classList.toggle('done', n < step);
+      });
+
+      if (step === 3) populateSummary();
+    }
+
+    function resetWizard() {
+      repoUrlInput.value = '';
+      branchInput.value = 'main';
+      mainFileInput.value = 'index.js';
+      appNameInput.value = '';
+      subdomainInput.value = '';
+      accessPasswordInput.value = '';
+      detectedRuntime = 'Node.js';
+      runtimeBadge.textContent = 'Node.js';
+      scanNotice.textContent = 'Paste any public GitHub repository URL to auto-detect branch, framework, and entry file.';
+      scanNotice.className = 'scan-notice';
+      document.getElementById('envRows').innerHTML = '';
+      document.getElementById('envPasteBox').classList.remove('open');
+      addEnvRow();
+      goToStep(1);
+    }
+
     function openDeployModal(planOverride) {
-      clearDeployError();
+      resetWizard();
       if (planOverride) selectPlan(planOverride);
       deployModal.classList.add('open');
       deployModal.setAttribute('aria-hidden', 'false');
@@ -763,31 +1475,481 @@
       deployModal.setAttribute('aria-hidden', 'true');
     }
 
+    function selectPlan(planKey) {
+      const norm = String(planKey || '').toLowerCase();
+      if (norm !== 'spark' && norm !== 'lodge') return;
+      selectedPlan = norm;
+      document.querySelectorAll('.plan-opt').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.plan === selectedPlan);
+      });
+    }
+
+    document.querySelectorAll('.plan-opt').forEach((btn) => {
+      btn.addEventListener('click', () => selectPlan(btn.dataset.plan));
+    });
+
+    // --- Step 1: GitHub Auto-Scanner ---
+    function parseGitHubUrl(raw) {
+      const m = raw.trim().match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i);
+      if (!m) return null;
+      return { owner: m[1], repo: m[2] };
+    }
+
+    function decodeBase64Utf8(b64) {
+      const bin = atob(b64.replace(/\s+/g, ''));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function scanRepository() {
+      clearError();
+      const parsed = parseGitHubUrl(repoUrlInput.value);
+      if (!parsed) {
+        scanNotice.textContent = 'Enter a valid public GitHub URL (e.g. https://github.com/owner/repo).';
+        scanNotice.className = 'scan-notice warn';
+        return;
+      }
+
+      const scanBtn = document.getElementById('scanRepoBtn');
+      scanBtn.disabled = true;
+      scanBtn.textContent = 'Scanning...';
+      scanNotice.textContent = `Scanning ${parsed.owner}/${parsed.repo}...`;
+      scanNotice.className = 'scan-notice';
+
+      try {
+        const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`);
+        if (!repoRes.ok) {
+          throw new Error(
+            repoRes.status === 404
+              ? 'Repository not found or private. You can still configure branch and main file manually below.'
+              : `GitHub API returned HTTP ${repoRes.status}. You can still enter settings manually.`
+          );
+        }
+        const repoData = await repoRes.json();
+        const defBranch = repoData.default_branch || 'main';
+        branchInput.value = defBranch;
+
+        if (!appNameInput.value.trim()) appNameInput.value = repoData.name || parsed.repo;
+        if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(repoData.name || parsed.repo);
+
+        // Fetch package.json to detect main file & framework
+        let mainFile = 'index.js';
+        let runtime = 'Node.js';
+
+        const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`);
+        if (pkgRes.ok) {
+          const pkgFile = await pkgRes.json();
+          if (pkgFile.content) {
+            const pkg = JSON.parse(decodeBase64Utf8(pkgFile.content));
+            if (pkg.main && typeof pkg.main === 'string') {
+              mainFile = pkg.main.replace(/^\.\//, '');
+            } else if (pkg.scripts?.start) {
+              const startMatch = pkg.scripts.start.match(/node\s+([^\s&;]+)/);
+              if (startMatch) mainFile = startMatch[1].replace(/^\.\//, '');
+            }
+
+            const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+            if (deps.next) runtime = 'Next.js';
+            else if (deps['discord.js']) runtime = 'Discord.js';
+            else if (deps.express) runtime = 'Express · Node.js';
+            else runtime = 'Node.js';
+          }
+          scanNotice.textContent = `Scanned ${parsed.owner}/${parsed.repo} — detected ${runtime} on "${defBranch}" (${mainFile}).`;
+          scanNotice.className = 'scan-notice ok';
+        } else {
+          runtime = 'Static / Node.js';
+          scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} (no package.json detected — using defaults, editable below).`;
+          scanNotice.className = 'scan-notice ok';
+        }
+
+        detectedRuntime = runtime;
+        runtimeBadge.textContent = runtime;
+        mainFileInput.value = mainFile;
+      } catch (err) {
+        scanNotice.textContent = err.message || 'Could not scan repository. You can still continue manually.';
+        scanNotice.className = 'scan-notice warn';
+        if (!appNameInput.value.trim()) appNameInput.value = parsed.repo;
+        if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(parsed.repo);
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Scan Repository';
+      }
+    }
+
+    document.getElementById('scanRepoBtn').addEventListener('click', scanRepository);
+    repoUrlInput.addEventListener('paste', () => {
+      setTimeout(() => {
+        if (parseGitHubUrl(repoUrlInput.value)) scanRepository();
+      }, 30);
+    });
+
+    // --- Step 2: Environment Variables ---
+    const envRowsEl = document.getElementById('envRows');
+
+    function addEnvRow(key = '', val = '') {
+      const row = document.createElement('div');
+      row.className = 'env-row';
+      row.innerHTML = `
+        <input type="text" class="env-key" placeholder="KEY" value="${escapeHtml(key)}" autocomplete="off" />
+        <input type="password" class="env-val" placeholder="VALUE" value="${escapeHtml(val)}" autocomplete="off" />
+        <button type="button" class="icon-btn env-eye" title="Show/hide value" aria-label="Show or hide value">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn danger env-del" title="Remove variable" aria-label="Remove variable">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
+          </svg>
+        </button>
+      `;
+
+      row.querySelector('.env-eye').addEventListener('click', () => {
+        const valInput = row.querySelector('.env-val');
+        valInput.type = valInput.type === 'password' ? 'text' : 'password';
+      });
+
+      row.querySelector('.env-del').addEventListener('click', () => {
+        row.remove();
+      });
+
+      envRowsEl.appendChild(row);
+    }
+
+    function collectEnvVars() {
+      const obj = {};
+      envRowsEl.querySelectorAll('.env-row').forEach((row) => {
+        const k = row.querySelector('.env-key').value.trim();
+        const v = row.querySelector('.env-val').value;
+        if (k) obj[k] = v;
+      });
+      return obj;
+    }
+
+    document.getElementById('addEnvBtn').addEventListener('click', () => addEnvRow());
+    document.getElementById('toggleEnvPasteBtn').addEventListener('click', () => {
+      document.getElementById('envPasteBox').classList.toggle('open');
+    });
+    document.getElementById('cancelEnvPasteBtn').addEventListener('click', () => {
+      document.getElementById('envPasteBox').classList.remove('open');
+    });
+    document.getElementById('applyEnvPasteBtn').addEventListener('click', () => {
+      const raw = document.getElementById('envPasteArea').value;
+      const lines = raw.split(/\r?\n/);
+      let added = 0;
+      lines.forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) return;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx <= 0) return;
+        const k = trimmed.slice(0, eqIdx).trim();
+        let v = trimmed.slice(eqIdx + 1).trim();
+        if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+          v = v.slice(1, -1);
+        }
+        if (k) {
+          // Remove empty blank starter row if present
+          const firstRow = envRowsEl.querySelector('.env-row');
+          if (envRowsEl.children.length === 1 && firstRow && !firstRow.querySelector('.env-key').value.trim() && !firstRow.querySelector('.env-val').value) {
+            firstRow.remove();
+          }
+          addEnvRow(k, v);
+          added++;
+        }
+      });
+      if (added > 0) {
+        document.getElementById('envPasteArea').value = '';
+        document.getElementById('envPasteBox').classList.remove('open');
+      }
+    });
+
+    subdomainInput.addEventListener('input', () => {
+      const cleaned = subdomainInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (subdomainInput.value !== cleaned) subdomainInput.value = cleaned;
+    });
+
+    // Step 1 -> Step 2
+    document.getElementById('toStep2Btn').addEventListener('click', () => {
+      const repoUrl = repoUrlInput.value.trim();
+      if (!repoUrl) {
+        showError('Please enter a GitHub repository URL.');
+        repoUrlInput.focus();
+        return;
+      }
+      const parsed = parseGitHubUrl(repoUrl);
+      if (parsed) {
+        if (!appNameInput.value.trim()) appNameInput.value = parsed.repo;
+        if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(parsed.repo);
+      }
+      goToStep(2);
+    });
+
+    // Step 2 -> Step 3
+    document.getElementById('toStep3Btn').addEventListener('click', () => {
+      if (!appNameInput.value.trim()) {
+        showError('Please enter an App Name.');
+        appNameInput.focus();
+        return;
+      }
+      const sub = subdomainInput.value.trim().toLowerCase();
+      if (!sub || !/^[a-z0-9-]+$/.test(sub)) {
+        showError('Subdomain must use lowercase letters, numbers, and hyphens only.');
+        subdomainInput.focus();
+        return;
+      }
+      goToStep(3);
+    });
+
+    document.getElementById('backToStep1Btn').addEventListener('click', () => goToStep(1));
+    document.getElementById('backToStep2Btn').addEventListener('click', () => goToStep(2));
+
+    function populateSummary() {
+      const repo = repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '');
+      const branch = branchInput.value.trim() || 'main';
+      const mainFile = mainFileInput.value.trim() || 'index.js';
+      const sub = subdomainInput.value.trim().toLowerCase();
+      const envCount = Object.keys(collectEnvVars()).length;
+      const planText = selectedPlan === 'lodge' ? 'Lodge ($3.50/mo) · Los Angeles' : 'Spark ($2.50/mo) · Los Angeles';
+
+      document.getElementById('sumRepo').textContent = `${repo} (${branch})`;
+      document.getElementById('sumMain').textContent = `${mainFile} · ${detectedRuntime}`;
+      document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
+      document.getElementById('sumPlan').textContent = planText;
+      document.getElementById('sumEnv').textContent =
+        envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
+    }
+
+    // Step 3: Deploy Submit
+    document.getElementById('submitDeployBtn').addEventListener('click', async () => {
+      clearError();
+      const accessPassword = accessPasswordInput.value;
+      if (!accessPassword) {
+        showError('Please enter the beta access password.');
+        accessPasswordInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById('submitDeployBtn');
+      btn.disabled = true;
+      btn.textContent = 'Provisioning node...';
+
+      try {
+        const result = await deployNode({
+          name: appNameInput.value.trim(),
+          subdomain: subdomainInput.value.trim().toLowerCase(),
+          repoUrl: repoUrlInput.value.trim(),
+          branch: branchInput.value.trim() || 'main',
+          mainFile: mainFileInput.value.trim() || 'index.js',
+          plan: selectedPlan,
+          envVars: collectEnvVars(),
+          accessPassword
+        });
+
+        const liveUrl = result.url || `https://${subdomainInput.value.trim().toLowerCase()}.lancehost.space`;
+        document.getElementById('successTitle').textContent = `${appNameInput.value.trim()} is deploying`;
+        document.getElementById('successSub').textContent =
+          `Your ${selectedPlan === 'lodge' ? 'Lodge' : 'Spark'} container is provisioning in Los Angeles and is now tracked in your dashboard.`;
+        document.getElementById('successOpenUrl').href = liveUrl;
+        goToStep(4);
+      } catch (err) {
+        showError(err.message || 'Deployment failed. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Deploy Node';
+      }
+    });
+
+    // Modal Open/Close Triggers
     document.getElementById('openDeployBtn').addEventListener('click', () => openDeployModal());
     document.getElementById('navDeployBtn').addEventListener('click', () => openDeployModal());
     document.getElementById('closeDeployModal').addEventListener('click', closeDeployModal);
-    document.getElementById('cancelDeployModal').addEventListener('click', closeDeployModal);
+    document.getElementById('cancelStep1').addEventListener('click', closeDeployModal);
+    document.getElementById('returnDashBtn').addEventListener('click', closeDeployModal);
     deployModal.addEventListener('click', (e) => {
       if (e.target === deployModal) closeDeployModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && deployModal.classList.contains('open')) {
-        closeDeployModal();
+      if (e.key === 'Escape' && deployModal.classList.contains('open')) closeDeployModal();
+    });
+
+    // --- Live Firestore Servers Rendering + Click-to-Open Node Detail ---
+    function showDetailFeedback(msg, isError = false) {
+      const el = document.getElementById('detailFeedback');
+      el.textContent = msg;
+      el.className = `detail-feedback ${isError ? 'err' : 'ok'}`;
+    }
+
+    function clearDetailFeedback() {
+      const el = document.getElementById('detailFeedback');
+      el.textContent = '';
+      el.className = 'detail-feedback';
+    }
+
+    function addDetailEnvRow(key = '', val = '') {
+      const container = document.getElementById('detailEnvRows');
+      const row = document.createElement('div');
+      row.className = 'env-row';
+      row.innerHTML = `
+        <input type="text" class="env-key" placeholder="KEY" value="${escapeHtml(key)}" autocomplete="off" />
+        <input type="password" class="env-val" placeholder="VALUE" value="${escapeHtml(val)}" autocomplete="off" />
+        <button type="button" class="icon-btn env-eye" title="Show/hide value" aria-label="Show or hide value">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn danger env-del" title="Remove variable" aria-label="Remove variable">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
+          </svg>
+        </button>
+      `;
+      row.querySelector('.env-eye').addEventListener('click', () => {
+        const inp = row.querySelector('.env-val');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      row.querySelector('.env-del').addEventListener('click', () => row.remove());
+      container.appendChild(row);
+    }
+
+    function collectDetailEnvVars() {
+      const obj = {};
+      document.querySelectorAll('#detailEnvRows .env-row').forEach((row) => {
+        const k = row.querySelector('.env-key').value.trim();
+        const v = row.querySelector('.env-val').value;
+        if (k) obj[k] = v;
+      });
+      return obj;
+    }
+
+    function openNodeDetail(serverId, populateEnv = true) {
+      const server = latestServers.find((s) => s.id === serverId);
+      if (!server) return;
+      selectedServerId = server.id;
+
+      const statusRaw = String(server.status || 'provisioning').toLowerCase();
+      const isOnline = statusRaw === 'online' || statusRaw === 'running' || statusRaw === 'active';
+      const isErr = statusRaw === 'error' || statusRaw === 'failed' || statusRaw === 'stopped';
+      const statusClass = isOnline ? 'online' : (isErr ? 'error' : 'provisioning');
+      const liveUrl = server.url || (server.subdomain ? `https://${server.subdomain}.lancehost.space` : '');
+      const planRaw = String(server.plan || 'spark').toLowerCase();
+
+      document.getElementById('detailName').textContent = server.name || server.subdomain || 'Node';
+      document.getElementById('detailPlan').textContent = planRaw;
+      const badge = document.getElementById('detailStatusBadge');
+      badge.className = `status-badge ${statusClass}`;
+      document.getElementById('detailStatusDot').className = isOnline ? 'dot-emerald' : 'dot-amber';
+      document.getElementById('detailStatusText').textContent = statusRaw;
+      document.getElementById('detailSub').textContent = liveUrl || 'Provisioning URL...';
+
+      const visitBtn = document.getElementById('detailVisitBtn');
+      visitBtn.href = liveUrl || '#';
+      visitBtn.style.display = liveUrl ? 'inline-flex' : 'none';
+
+      document.getElementById('healthStatusVal').textContent = isOnline ? 'Healthy · Online' : (statusRaw === 'stopped' ? 'Stopped' : 'Provisioning');
+      document.getElementById('healthPlanSpec').textContent = planRaw === 'lodge' ? '512MB RAM · 5GB Disk' : '256MB RAM · 2GB Disk';
+      document.getElementById('healthEntry').textContent = `${server.branch || 'main'} · ${server.mainFile || 'index.js'}`;
+
+      const urlLink = document.getElementById('detailUrlLink');
+      urlLink.textContent = liveUrl || 'Pending';
+      urlLink.href = liveUrl || '#';
+
+      const repoLink = document.getElementById('detailRepoLink');
+      repoLink.textContent = server.repoUrl ? server.repoUrl.replace(/^https?:\/\//, '') : '—';
+      repoLink.href = server.repoUrl || '#';
+
+      if (populateEnv) {
+        const envBox = document.getElementById('detailEnvRows');
+        envBox.innerHTML = '';
+        const entries = Object.entries(server.envVars || {});
+        if (entries.length === 0) {
+          addDetailEnvRow();
+        } else {
+          entries.forEach(([k, v]) => addDetailEnvRow(k, v));
+        }
+      }
+
+      document.getElementById('overviewView').style.display = 'none';
+      document.getElementById('nodeDetailView').classList.add('active');
+    }
+
+    function closeNodeDetail() {
+      selectedServerId = null;
+      clearDetailFeedback();
+      document.getElementById('nodeDetailView').classList.remove('active');
+      document.getElementById('overviewView').style.display = 'block';
+    }
+
+    document.getElementById('backToOverviewBtn').addEventListener('click', closeNodeDetail);
+    document.getElementById('detailAddEnvBtn').addEventListener('click', () => addDetailEnvRow());
+
+    document.querySelectorAll('[data-power-action]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const server = latestServers.find((s) => s.id === selectedServerId);
+        if (!server) return;
+        const action = btn.dataset.powerAction;
+        clearDetailFeedback();
+        btn.disabled = true;
+        const orig = btn.textContent;
+        btn.textContent = `${orig}...`;
+        try {
+          await sendServerPower(server.id, action, server.subdomain);
+          showDetailFeedback(`Sent "${action}" signal to ${server.name || server.subdomain}.`);
+        } catch (err) {
+          showDetailFeedback(err.message || `Could not ${action} node.`, true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+    });
+
+    document.getElementById('checkHealthBtn').addEventListener('click', async () => {
+      const server = latestServers.find((s) => s.id === selectedServerId);
+      if (!server) return;
+      const liveUrl = server.url || (server.subdomain ? `https://${server.subdomain}.lancehost.space` : '');
+      if (!liveUrl) return;
+      const valEl = document.getElementById('healthStatusVal');
+      valEl.textContent = 'Pinging...';
+      const t0 = performance.now();
+      try {
+        await fetch(liveUrl, { mode: 'no-cors' });
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        valEl.textContent = `Reachable · ${ms}ms`;
+      } catch {
+        valEl.textContent = 'Unreachable / Booting';
       }
     });
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
+    document.getElementById('saveDetailEnvBtn').addEventListener('click', async () => {
+      const server = latestServers.find((s) => s.id === selectedServerId);
+      if (!server) return;
+      clearDetailFeedback();
+      const btn = document.getElementById('saveDetailEnvBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        await updateServerEnv(server.id, collectDetailEnvVars(), server.subdomain);
+        showDetailFeedback('Environment variables saved and container restarting.');
+      } catch (err) {
+        showDetailFeedback(err.message || 'Could not update environment variables.', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Variables';
+      }
+    });
 
     function renderServers(servers) {
+      latestServers = servers;
       const count = servers.length;
       document.getElementById('serverCount').textContent = String(count);
       document.getElementById('serverCountLabel').textContent =
         count === 1 ? 'server provisioned' : 'servers provisioned';
       document.getElementById('nodesMeta').textContent = `${count} total`;
+
+      if (selectedServerId) {
+        const stillExists = servers.find((s) => s.id === selectedServerId);
+        if (stillExists) openNodeDetail(selectedServerId, false);
+      }
 
       const container = document.getElementById('nodesContainer');
       if (count === 0) {
@@ -802,7 +1964,8 @@
       container.innerHTML = `<div class="nodes-grid">${servers.map((server) => {
         const statusRaw = String(server.status || 'provisioning').toLowerCase();
         const isOnline = statusRaw === 'online' || statusRaw === 'running' || statusRaw === 'active';
-        const statusClass = isOnline ? 'online' : 'provisioning';
+        const isErr = statusRaw === 'error' || statusRaw === 'failed' || statusRaw === 'stopped';
+        const statusClass = isOnline ? 'online' : (isErr ? 'error' : 'provisioning');
         const dotClass = isOnline ? 'dot-emerald' : 'dot-amber';
         const displayName = server.name || server.subdomain || 'Unnamed Server';
         const planLabel = server.plan || 'spark';
@@ -812,7 +1975,7 @@
         const mainFile = server.mainFile || 'index.js';
 
         return `
-          <article class="ui-sheet node-card">
+          <article class="ui-sheet node-card" data-open-node="${escapeHtml(server.id)}">
             <div class="node-card-top">
               <div class="node-title-group">
                 <span class="node-title">${escapeHtml(displayName)}</span>
@@ -841,64 +2004,30 @@
 
             <div class="node-card-foot">
               <span class="mono">${escapeHtml(branch)} · ${escapeHtml(mainFile)}</span>
-              <span>Los Angeles · 10 Gbps</span>
+              ${server.localPending
+                ? `<button type="button" class="node-dismiss" data-dismiss-sub="${escapeHtml(server.subdomain)}">Dismiss pending</button>`
+                : `<span style="color: var(--orange-700); font-weight: 500;">Manage &rarr;</span>`}
             </div>
           </article>
         `;
       }).join('')}</div>`;
-    }
 
-    document.getElementById('deployForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      clearDeployError();
-
-      const name = document.getElementById('appNameInput').value.trim();
-      const subdomain = subdomainInput.value.trim().toLowerCase();
-      const repoUrl = document.getElementById('repoUrlInput').value.trim();
-      const branch = document.getElementById('branchInput').value.trim() || 'main';
-      const mainFile = document.getElementById('mainFileInput').value.trim() || 'index.js';
-      const accessPassword = document.getElementById('accessPasswordInput').value;
-
-      if (!/^[a-z0-9-]+$/.test(subdomain)) {
-        showDeployError('Subdomain can only contain lowercase letters, numbers, and hyphens.');
-        subdomainInput.focus();
-        return;
-      }
-
-      const submitBtn = document.getElementById('submitDeployBtn');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Provisioning node...';
-
-      try {
-        const result = await deployNode({
-          name,
-          subdomain,
-          repoUrl,
-          branch,
-          mainFile,
-          plan: selectedPlan,
-          accessPassword
+      container.querySelectorAll('[data-open-node]').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('a, button')) return;
+          clearDetailFeedback();
+          openNodeDetail(card.dataset.openNode, true);
         });
+      });
 
-        const liveUrl = result?.url || `https://${subdomain}.lancehost.space`;
-        e.target.reset();
-        document.getElementById('branchInput').value = 'main';
-        document.getElementById('mainFileInput').value = 'index.js';
-        closeDeployModal();
-
-        const toast = document.getElementById('deployToast');
-        const toastText = document.getElementById('deployToastText');
-        const toastLink = document.getElementById('deployToastLink');
-        toastText.innerHTML = `Node provisioning started for <strong>${escapeHtml(name)}</strong> — <a class="toast-url" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${escapeHtml(liveUrl)}</a>`;
-        toastLink.href = liveUrl;
-        toast.classList.add('show');
-      } catch (err) {
-        showDeployError(err.message || 'Deployment failed. Please check your details and try again.');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Deploy node';
-      }
-    });
+      container.querySelectorAll('[data-dismiss-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!currentUser) return;
+          clearRecentDeploy(currentUser.uid, btn.dataset.dismissSub);
+          renderServers(servers.filter((s) => s.subdomain !== btn.dataset.dismissSub));
+        });
+      });
+    }
 
     document.getElementById('signOutBtn').addEventListener('click', async () => {
       if (unsubscribeServers) unsubscribeServers();
@@ -923,13 +2052,16 @@
       document.getElementById('dashRoot').style.opacity = '1';
 
       if (unsubscribeServers) unsubscribeServers();
+      const warnEl = document.getElementById('firestoreWarn');
       unsubscribeServers = subscribeServers(
         user.uid,
-        (servers) => renderServers(servers),
+        (servers) => {
+          warnEl.classList.remove('show');
+          renderServers(servers);
+        },
         (err) => {
-          document.getElementById('nodesContainer').innerHTML = `
-            <div class="empty-state">Could not load servers: ${escapeHtml(err.message)}</div>
-          `;
+          warnEl.textContent = `Firestore live sync notice: ${err.message}. Check your Firestore security rules for the "servers" collection.`;
+          warnEl.classList.add('show');
         }
       );
 

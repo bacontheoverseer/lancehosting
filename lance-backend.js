@@ -260,49 +260,195 @@ export async function cancelReservation(id) {
 }
 
 // --- Live Deploy API & Real-Time Servers Subscription ---
-export const DEPLOY_API_URL = 'https://api.lancehost.space/api/deploy';
+export const API_BASE_URL = 'https://api.lancehost.space';
+export const DEPLOY_API_URL = `${API_BASE_URL}/api/deploy`;
+const RECENT_DEPLOYS_PREFIX = 'lance_recent_deploys_';
 
-export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, plan, accessPassword }) {
+async function apiAuthedFetch(path, options = {}) {
   if (!isFirebaseLive || !auth?.currentUser) {
-    throw new Error('You must be signed in with Firebase Auth to deploy a node.');
+    throw new Error('You must be signed in to manage this node.');
+  }
+  const token = await auth.currentUser.getIdToken();
+  let res;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        ...(options.headers || {})
+      }
+    });
+  } catch {
+    throw new Error('Could not reach api.lancehost.space. Please try again in a moment.');
   }
 
-  const token = await auth.currentUser.getIdToken();
-  const res = await fetch(DEPLOY_API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({
-      name: name.trim(),
-      subdomain: subdomain.trim().toLowerCase(),
-      repoUrl: repoUrl.trim(),
-      branch: (branch || 'main').trim(),
-      mainFile: (mainFile || 'index.js').trim(),
-      plan: plan.toLowerCase(),
-      accessPassword
-    })
-  });
-
+  const rawText = await res.text();
   let data = null;
   try {
-    data = await res.json();
+    data = rawText ? JSON.parse(rawText) : null;
   } catch {
     data = null;
   }
 
   if (!res.ok) {
+    throw new Error(data?.error || data?.message || `Request failed (HTTP ${res.status}).`);
+  }
+  return data || {};
+}
+
+export async function sendServerPower(serverId, action, subdomain) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/power`, {
+    method: 'POST',
+    body: JSON.stringify({ action, subdomain })
+  });
+}
+
+export async function updateServerEnv(serverId, envVars, subdomain) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/env`, {
+    method: 'PUT',
+    body: JSON.stringify({ envVars, subdomain })
+  });
+}
+
+function readRecentDeploys(uid) {
+  if (!uid) return [];
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_DEPLOYS_PREFIX + uid) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentDeploy(uid, entry) {
+  if (!uid || !entry?.subdomain) return;
+  const list = readRecentDeploys(uid).filter((item) => item.subdomain !== entry.subdomain);
+  list.unshift(entry);
+  localStorage.setItem(RECENT_DEPLOYS_PREFIX + uid, JSON.stringify(list.slice(0, 20)));
+}
+
+export function clearRecentDeploy(uid, subdomain) {
+  if (!uid || !subdomain) return;
+  const list = readRecentDeploys(uid).filter((item) => item.subdomain !== subdomain);
+  localStorage.setItem(RECENT_DEPLOYS_PREFIX + uid, JSON.stringify(list));
+}
+
+export async function deployNode({ name, subdomain, repoUrl, branch, mainFile, plan, envVars, accessPassword }) {
+  if (!isFirebaseLive || !auth?.currentUser) {
+    throw new Error('You must be signed in to deploy a node.');
+  }
+
+  const uid = auth.currentUser.uid;
+  const cleanSubdomain = subdomain.trim().toLowerCase();
+  const cleanName = name.trim();
+  const cleanRepo = repoUrl.trim();
+  const cleanBranch = (branch || 'main').trim();
+  const cleanMain = (mainFile || 'index.js').trim();
+  const cleanPlan = (plan || 'spark').toLowerCase();
+  const token = await auth.currentUser.getIdToken();
+
+  let res;
+  try {
+    res = await fetch(DEPLOY_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        name: cleanName,
+        subdomain: cleanSubdomain,
+        repoUrl: cleanRepo,
+        branch: cleanBranch,
+        mainFile: cleanMain,
+        plan: cleanPlan,
+        envVars: envVars || {},
+        accessPassword
+      })
+    });
+  } catch {
+    throw new Error('Could not reach api.lancehost.space. Check your connection or try again in a moment.');
+  }
+
+  // Safely parse JSON (avoids crashing on Nginx/Cloudflare HTML 502/504 pages)
+  const rawText = await res.text();
+  let data = null;
+  try {
+    data = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    if (res.status === 502 || res.status === 504) {
+      // Backend proxy timed out or restarted while building; save a local tracking entry
+      // so the node doesn't vanish if provisioning is still completing in the background.
+      saveRecentDeploy(uid, {
+        id: 'pending_' + cleanSubdomain,
+        userId: uid,
+        name: cleanName,
+        subdomain: cleanSubdomain,
+        url: `https://${cleanSubdomain}.lancehost.space`,
+        repoUrl: cleanRepo,
+        branch: cleanBranch,
+        mainFile: cleanMain,
+        plan: cleanPlan,
+        status: 'provisioning',
+        createdAtMs: Date.now(),
+        localPending: true
+      });
+      throw new Error(
+        `The deploy gateway returned HTTP ${res.status} (${res.status === 502 ? 'Bad Gateway' : 'Gateway Timeout'}). ` +
+        'The backend may still be building your container or momentarily restarting—check your dashboard list or retry in a few seconds.'
+      );
+    }
     throw new Error(data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`);
   }
 
-  return data || { subdomain: subdomain.trim().toLowerCase() };
+  const deployedUrl = data?.url || `https://${cleanSubdomain}.lancehost.space`;
+  saveRecentDeploy(uid, {
+    id: data?.id || 'recent_' + cleanSubdomain,
+    userId: uid,
+    name: cleanName,
+    subdomain: cleanSubdomain,
+    url: deployedUrl,
+    repoUrl: cleanRepo,
+    branch: cleanBranch,
+    mainFile: cleanMain,
+    plan: cleanPlan,
+    status: data?.status || 'provisioning',
+    createdAtMs: Date.now(),
+    localPending: true
+  });
+
+  return {
+    ...(data || {}),
+    subdomain: cleanSubdomain,
+    url: deployedUrl
+  };
 }
 
 export function subscribeServers(uid, onUpdate, onError) {
   if (!uid || !isFirebaseLive || !db) {
     onUpdate([]);
     return () => {};
+  }
+
+  function mergeWithRecent(firestoreItems) {
+    const knownSubdomains = new Set(
+      firestoreItems.map((s) => (s.subdomain || '').toLowerCase()).filter(Boolean)
+    );
+    const recent = readRecentDeploys(uid);
+
+    // Clean up local pending entries once Firestore has the authoritative doc
+    const stillPending = recent.filter((r) => !knownSubdomains.has((r.subdomain || '').toLowerCase()));
+    if (stillPending.length !== recent.length) {
+      localStorage.setItem(RECENT_DEPLOYS_PREFIX + uid, JSON.stringify(stillPending));
+    }
+
+    const merged = [...firestoreItems, ...stillPending];
+    merged.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    return merged;
   }
 
   const q = query(collection(db, 'servers'), where('userId', '==', uid));
@@ -321,10 +467,12 @@ export function subscribeServers(uid, onUpdate, onError) {
           createdAtMs
         };
       });
-      items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      onUpdate(items);
+      onUpdate(mergeWithRecent(items));
     },
     (err) => {
+      // Even if Firestore rules fail temporarily, still show any recent deploys so they never vanish
+      const recent = readRecentDeploys(uid);
+      if (recent.length > 0) onUpdate(recent);
       if (onError) onError(err);
     }
   );
