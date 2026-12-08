@@ -1,0 +1,1273 @@
+import {
+  onAuthChange,
+  signOutUser,
+  connectGitHubAccount,
+  getStoredGitHubToken,
+  deployNode,
+  subscribeServers,
+  sendServerPower,
+  redeployServer,
+  deleteServer,
+  getDeployments,
+  rollbackDeployment,
+  fetchServerLogs,
+  getTraces,
+  getAnalytics,
+  getSpeedInsights,
+  getResources,
+  updateFirewall,
+  updateCdn,
+  getServerEnv,
+  updateServerEnv,
+  addCustomDomain,
+  removeCustomDomain
+} from './lance-backend.js';
+
+// --- Global State ---
+let currentUser = null;
+let allServers = [];
+let activeProjectId = null;
+let activeTab = 'overview';
+let unsubscribeServers = null;
+let obsInterval = null;
+let activeLogSocket = null;
+let cachedTraces = [];
+
+// Wizard State
+let wizardStep = 1;
+let sourceMode = 'github';
+let githubToken = getStoredGitHubToken();
+let ghRepos = [];
+let selectedGhRepoFull = '';
+let selectedZipFile = null;
+let selectedPlan = 'spark';
+let detectedRuntime = 'Node.js';
+
+// --- Helpers ---
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function sanitizeSub(str) {
+  return String(str || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+}
+
+function fmtRelative(ts) {
+  if (!ts) return '—';
+  const ms = typeof ts === 'number' ? ts : Date.parse(ts);
+  if (!ms || Number.isNaN(ms)) return String(ts);
+  const diff = Date.now() - ms;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function fmtBytes(bytes) {
+  const n = Number(bytes || 0);
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function fmtUptime(sec) {
+  const s = Number(sec || 0);
+  if (!s) return '—';
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function statusMeta(raw) {
+  const s = String(raw || 'provisioning').toLowerCase();
+  const online = s === 'online' || s === 'running' || s === 'active';
+  const err = s === 'error' || s === 'failed' || s === 'stopped' || s === 'offline';
+  return {
+    text: s,
+    badgeClass: online ? 'online' : (err ? 'error' : 'provisioning'),
+    dotClass: online ? 'dot-emerald' : 'dot-amber'
+  };
+}
+
+function getActiveProject() {
+  return allServers.find((s) => s.id === activeProjectId) || null;
+}
+
+function showPanelFeedback(msg, isErr = false) {
+  const el = document.getElementById('panelFeedback');
+  el.textContent = msg;
+  el.className = `panel-feedback ${isErr ? 'err' : 'ok'}`;
+}
+
+function clearPanelFeedback() {
+  const el = document.getElementById('panelFeedback');
+  el.textContent = '';
+  el.className = 'panel-feedback';
+}
+
+function stopLiveStreams() {
+  if (obsInterval) {
+    clearInterval(obsInterval);
+    obsInterval = null;
+  }
+  if (activeLogSocket) {
+    try { activeLogSocket.close(); } catch {}
+    activeLogSocket = null;
+  }
+}
+
+// --- Routing: /dashboard <-> /dashboard/project/:id (via hash #/project/:id) ---
+function readProjectFromHash() {
+  const m = window.location.hash.match(/^#\/project\/([^/?]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+function navigateToOverview() {
+  stopLiveStreams();
+  activeProjectId = null;
+  clearPanelFeedback();
+  document.getElementById('projectView').classList.remove('active');
+  document.getElementById('overviewView').style.display = 'block';
+  document.getElementById('topbarSearchWrap').style.display = '';
+  document.getElementById('mobileSidebarBtn').style.display = 'none';
+  document.getElementById('projectSidebar').classList.remove('mobile-open');
+  if (window.location.hash) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
+
+function navigateToProject(projectId, tab = 'overview') {
+  const proj = allServers.find((s) => s.id === projectId);
+  if (!proj) return;
+  activeProjectId = proj.id;
+  clearPanelFeedback();
+
+  document.getElementById('overviewView').style.display = 'none';
+  document.getElementById('projectView').classList.add('active');
+  document.getElementById('topbarSearchWrap').style.display = 'none';
+  document.getElementById('mobileSidebarBtn').style.display = '';
+
+  const targetHash = `#/project/${encodeURIComponent(proj.id)}`;
+  if (window.location.hash !== targetHash) {
+    history.pushState(null, '', targetHash);
+  }
+
+  renderProjectSwitcher();
+  selectProjectTab(tab);
+}
+
+window.addEventListener('hashchange', () => {
+  const id = readProjectFromHash();
+  if (id && allServers.some((s) => s.id === id)) {
+    if (activeProjectId !== id) navigateToProject(id, 'overview');
+  } else if (!id && activeProjectId) {
+    navigateToOverview();
+  }
+});
+
+// --- 1. Main Dashboard Rendering ---
+function renderOverview() {
+  const filter = (document.getElementById('projectSearchInput').value || '').trim().toLowerCase();
+  const filtered = allServers.filter((s) => {
+    if (!filter) return true;
+    const hay = `${s.name || ''} ${s.subdomain || ''} ${s.repoUrl || ''} ${s.plan || ''}`.toLowerCase();
+    return hay.includes(filter);
+  });
+
+  // Summary bar
+  const total = allServers.length;
+  const onlineCount = allServers.filter((s) => ['online', 'running', 'active'].includes(String(s.status || '').toLowerCase())).length;
+  const sparkCount = allServers.filter((s) => String(s.plan || 'spark').toLowerCase() === 'spark').length;
+  const lodgeCount = allServers.filter((s) => String(s.plan || '').toLowerCase() === 'lodge').length;
+
+  document.getElementById('sumTotalNodes').textContent = String(total);
+  document.getElementById('sumOnlineNodes').textContent = `${onlineCount} online`;
+  const planParts = [];
+  if (sparkCount) planParts.push(`${sparkCount} Spark`);
+  if (lodgeCount) planParts.push(`${lodgeCount} Lodge`);
+  document.getElementById('sumActivePlans').textContent = planParts.length ? planParts.join(' · ') : 'None yet';
+  document.getElementById('projectsCountMeta').textContent = `${filtered.length} ${filtered.length === 1 ? 'project' : 'projects'}`;
+
+  const grid = document.getElementById('projectsGridContainer');
+  if (filtered.length === 0) {
+    grid.innerHTML = total === 0
+      ? `<div class="empty-state">No projects deployed yet. Click <strong>+ Deploy a Node</strong> in the top bar to launch your first container in Los Angeles.</div>`
+      : `<div class="empty-state">No projects match "${esc(filter)}".</div>`;
+    return;
+  }
+
+  grid.innerHTML = `<div class="projects-grid">${filtered.map((s) => {
+    const st = statusMeta(s.status);
+    const liveUrl = s.url || (s.subdomain ? `https://${s.subdomain}.lancehost.space` : '');
+    const sourceText = s.sourceType === 'upload' || !s.repoUrl
+      ? 'Uploaded Archive'
+      : `${s.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, '')} (${s.branch || 'main'})`;
+
+    return `
+      <article class="ui-sheet project-card" data-open-project="${esc(s.id)}">
+        <div class="project-card-top">
+          <div class="project-title-row">
+            <span class="${st.dotClass}"></span>
+            <span class="project-title">${esc(s.name || s.subdomain || 'Untitled')}</span>
+          </div>
+          <span class="plan-pill">${esc(s.plan || 'spark')}</span>
+        </div>
+
+        ${liveUrl
+          ? `<a class="project-url" href="${esc(liveUrl)}" target="_blank" rel="noopener">${esc(liveUrl)} &#8599;</a>`
+          : `<span class="project-url">Provisioning URL...</span>`}
+
+        <div class="project-foot">
+          <span class="mono" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(sourceText)}</span>
+          <span class="status-badge ${st.badgeClass}">${esc(st.text)}</span>
+        </div>
+      </article>
+    `;
+  }).join('')}</div>`;
+
+  grid.querySelectorAll('[data-open-project]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a, button')) return;
+      navigateToProject(card.dataset.openProject, 'overview');
+    });
+  });
+}
+
+document.getElementById('projectSearchInput').addEventListener('input', renderOverview);
+
+// --- 2. Project Sidebar & Tab Switching ---
+function renderProjectSwitcher() {
+  const sel = document.getElementById('projectSwitcher');
+  sel.innerHTML = allServers.map((s) =>
+    `<option value="${esc(s.id)}" ${s.id === activeProjectId ? 'selected' : ''}>${esc(s.name || s.subdomain)}</option>`
+  ).join('');
+}
+
+document.getElementById('projectSwitcher').addEventListener('change', (e) => {
+  navigateToProject(e.target.value, activeTab);
+});
+
+document.getElementById('backToDashBtn').addEventListener('click', navigateToOverview);
+document.getElementById('mobileSidebarBtn').addEventListener('click', () => {
+  document.getElementById('projectSidebar').classList.toggle('mobile-open');
+});
+
+function selectProjectTab(tabName) {
+  stopLiveStreams();
+  clearPanelFeedback();
+  activeTab = tabName;
+
+  document.querySelectorAll('.side-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.tab-pane').forEach((pane) => {
+    pane.classList.toggle('active', pane.id === `tab-${tabName}`);
+  });
+  document.getElementById('projectSidebar').classList.remove('mobile-open');
+
+  const proj = getActiveProject();
+  if (!proj) return;
+
+  switch (tabName) {
+    case 'overview': loadOverviewTab(proj); break;
+    case 'deployments': loadDeploymentsTab(proj); break;
+    case 'ci': loadCiTab(proj); break;
+    case 'logs': connectLiveLogs(proj); break;
+    case 'traces': loadTracesTab(proj); break;
+    case 'analytics': loadAnalyticsTab(proj); break;
+    case 'speed': loadSpeedTab(proj); break;
+    case 'observability': startObservabilityPolling(proj); break;
+    case 'firewall': loadFirewallTab(proj); break;
+    case 'cdn': loadCdnTab(proj); break;
+    case 'env': loadEnvTab(proj); break;
+    case 'domains': loadDomainsTab(proj); break;
+  }
+}
+
+document.querySelectorAll('.side-tab').forEach((btn) => {
+  btn.addEventListener('click', () => selectProjectTab(btn.dataset.tab));
+});
+document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => selectProjectTab(btn.dataset.jumpTab));
+});
+
+// --- TAB 1: OVERVIEW ---
+async function loadOverviewTab(proj) {
+  const st = statusMeta(proj.status);
+  const liveUrl = proj.url || (proj.subdomain ? `https://${proj.subdomain}.lancehost.space` : '');
+  const plan = String(proj.plan || 'spark').toLowerCase();
+
+  document.getElementById('ovName').textContent = proj.name || proj.subdomain;
+  document.getElementById('ovPlan').textContent = plan;
+  document.getElementById('ovStatusBadge').className = `status-badge ${st.badgeClass}`;
+  document.getElementById('ovStatusDot').className = st.dotClass;
+  document.getElementById('ovStatusText').textContent = st.text;
+  document.getElementById('ovSub').textContent = liveUrl || 'Provisioning...';
+  document.getElementById('ovVisitBtn').href = liveUrl || '#';
+  document.getElementById('ovFrameUrl').textContent = (liveUrl || '').replace(/^https?:\/\//, '');
+
+  const iframe = document.getElementById('ovPreviewIframe');
+  if (liveUrl && iframe.dataset.loadedUrl !== liveUrl) {
+    iframe.src = liveUrl;
+    iframe.dataset.loadedUrl = liveUrl;
+  }
+
+  const domLink = document.getElementById('ovDomainLink');
+  domLink.textContent = liveUrl || 'Pending';
+  domLink.href = liveUrl || '#';
+
+  const repoLink = document.getElementById('ovRepoLink');
+  if (proj.repoUrl) {
+    repoLink.textContent = proj.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, '');
+    repoLink.href = proj.repoUrl;
+  } else {
+    repoLink.textContent = 'Uploaded Archive';
+    repoLink.removeAttribute('href');
+  }
+
+  document.getElementById('ovEntry').textContent = `${proj.branch || 'main'} · ${proj.mainFile || 'index.js'}`;
+  document.getElementById('ovSpecs').textContent = plan === 'lodge'
+    ? 'Lodge · 512MB RAM · 5GB Disk · Los Angeles'
+    : 'Spark · 256MB RAM · 2GB Disk · Los Angeles';
+
+  // Fetch mini Observability + Analytics in parallel
+  document.getElementById('miniCpu').textContent = '—';
+  document.getElementById('miniRam').textContent = '—';
+  document.getElementById('miniReqs').textContent = '—';
+  document.getElementById('miniVisitors').textContent = '—';
+
+  getResources(proj.id).then((r) => {
+    const cpu = r.cpuPercent ?? r.cpu ?? 0;
+    const ramMb = r.memoryMb ?? (r.memoryBytes ? r.memoryBytes / (1024 * 1024) : 0);
+    document.getElementById('miniCpu').textContent = `${Number(cpu).toFixed(1)}%`;
+    document.getElementById('miniRam').textContent = `${Number(ramMb).toFixed(1)} MB`;
+  }).catch(() => {});
+
+  getAnalytics(proj.id).then((a) => {
+    document.getElementById('miniReqs').textContent = String(a.totalRequests ?? a.requests ?? 0);
+    document.getElementById('miniVisitors').textContent = String(a.uniqueVisitors ?? a.visitors ?? 0);
+  }).catch(() => {});
+}
+
+// Power Controls (Start, Stop, Restart, Kill -> { signal })
+document.querySelectorAll('[data-signal]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const proj = getActiveProject();
+    if (!proj) return;
+    const signal = btn.dataset.signal;
+    clearPanelFeedback();
+    btn.disabled = true;
+    const orig = btn.textContent;
+    btn.textContent = `${orig}...`;
+    try {
+      await sendServerPower(proj.id, signal);
+      showPanelFeedback(`Sent "${signal}" signal to ${proj.name || proj.subdomain}.`);
+    } catch (err) {
+      showPanelFeedback(err.message || `Failed to send ${signal}.`, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+});
+
+async function triggerRedeploy(btn) {
+  const proj = getActiveProject();
+  if (!proj) return;
+  clearPanelFeedback();
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = 'Redeploying...';
+  try {
+    await redeployServer(proj.id);
+    showPanelFeedback(`Redeploy triggered for ${proj.name || proj.subdomain}.`);
+    if (activeTab === 'deployments') loadDeploymentsTab(proj);
+  } catch (err) {
+    showPanelFeedback(err.message || 'Redeploy failed.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+document.getElementById('ovRedeployBtn').addEventListener('click', (e) => triggerRedeploy(e.currentTarget));
+document.getElementById('depRedeployBtn').addEventListener('click', (e) => triggerRedeploy(e.currentTarget));
+
+// Delete Project Modal
+const deleteModal = document.getElementById('deleteModal');
+document.getElementById('openDeleteModalBtn').addEventListener('click', () => {
+  const proj = getActiveProject();
+  if (!proj) return;
+  document.getElementById('deleteModalTitle').textContent = `Delete "${proj.name || proj.subdomain}"?`;
+  deleteModal.classList.add('open');
+  deleteModal.setAttribute('aria-hidden', 'false');
+});
+function closeDeleteModal() {
+  deleteModal.classList.remove('open');
+  deleteModal.setAttribute('aria-hidden', 'true');
+}
+document.getElementById('closeDeleteModal').addEventListener('click', closeDeleteModal);
+document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+  const proj = getActiveProject();
+  if (!proj) return;
+  const btn = document.getElementById('confirmDeleteBtn');
+  btn.disabled = true;
+  btn.textContent = 'Deleting...';
+  try {
+    await deleteServer(proj.id, proj.subdomain);
+    closeDeleteModal();
+    navigateToOverview();
+  } catch (err) {
+    closeDeleteModal();
+    showPanelFeedback(err.message || 'Could not delete project.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Delete Project';
+  }
+});
+
+// --- TAB 2: DEPLOYMENTS ---
+async function loadDeploymentsTab(proj) {
+  const box = document.getElementById('deploymentsContainer');
+  box.innerHTML = `<div class="empty-state" style="border: none;">Loading deployments...</div>`;
+  try {
+    const res = await getDeployments(proj.id);
+    const list = Array.isArray(res) ? res : (res.deployments || []);
+    if (list.length === 0) {
+      box.innerHTML = `<div class="empty-state" style="border: none;">No deployments recorded yet.</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr><th>Type</th><th>Branch</th><th>Commit</th><th>Status</th><th>Time</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          ${list.map((d) => {
+            const st = statusMeta(d.status || 'online');
+            const sha = d.commitSha || d.sha || '';
+            const shortSha = sha ? sha.slice(0, 7) : '—';
+            return `
+              <tr>
+                <td><span class="type-pill">${esc(d.type || 'initial')}</span></td>
+                <td class="mono">${esc(d.branch || proj.branch || 'main')}</td>
+                <td><span class="mono">${esc(shortSha)}</span> <span style="color: var(--gray-500); margin-left: 6px;">${esc(d.commitMessage || d.message || '')}</span></td>
+                <td><span class="status-badge ${st.badgeClass}">${esc(st.text)}</span></td>
+                <td style="color: var(--gray-500);">${esc(fmtRelative(d.createdAt || d.timestamp))}</td>
+                <td>${sha ? `<button type="button" class="ui-button ui-button-secondary ui-button-sm" data-rollback="${esc(sha)}">Instant Rollback</button>` : '—'}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+
+    box.querySelectorAll('[data-rollback]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        clearPanelFeedback();
+        btn.disabled = true;
+        btn.textContent = 'Rolling back...';
+        try {
+          await rollbackDeployment(proj.id, btn.dataset.rollback);
+          showPanelFeedback(`Rollback to ${btn.dataset.rollback.slice(0, 7)} initiated.`);
+          loadDeploymentsTab(proj);
+        } catch (err) {
+          showPanelFeedback(err.message || 'Rollback failed.', true);
+          btn.disabled = false;
+          btn.textContent = 'Instant Rollback';
+        }
+      });
+    });
+  } catch (err) {
+    box.innerHTML = `<div class="empty-state" style="border: none;">Could not load deployments: ${esc(err.message)}</div>`;
+  }
+}
+document.getElementById('refreshDeploymentsBtn').addEventListener('click', () => {
+  const p = getActiveProject(); if (p) loadDeploymentsTab(p);
+});
+
+// --- TAB 3: CI (AUTO-DEPLOY) ---
+function loadCiTab(proj) {
+  document.getElementById('ciWebhookUrl').value = `https://api.lancehost.space/api/webhooks/github/${proj.id}`;
+}
+document.getElementById('copyWebhookBtn').addEventListener('click', (e) => {
+  navigator.clipboard?.writeText(document.getElementById('ciWebhookUrl').value);
+  e.target.textContent = 'Copied';
+  setTimeout(() => { e.target.textContent = 'Copy'; }, 1500);
+});
+
+// --- TAB 4: LOGS (LIVE WEBSOCKET CONSOLE) ---
+function setWsStatus(state) {
+  const text = document.getElementById('wsStatusText');
+  const dot = document.getElementById('wsStatusDot');
+  const badge = document.getElementById('wsStatusBadge');
+  if (state === 'connected') {
+    text.textContent = 'Connected'; dot.className = 'dot-emerald'; badge.className = 'status-badge online';
+  } else if (state === 'connecting') {
+    text.textContent = 'Connecting...'; dot.className = 'dot-amber'; badge.className = 'status-badge provisioning';
+  } else {
+    text.textContent = 'Disconnected'; dot.className = 'dot-amber'; badge.className = 'status-badge error';
+  }
+}
+
+async function connectLiveLogs(proj) {
+  stopLiveStreams();
+  const term = document.getElementById('liveTerminal');
+  term.textContent = '[lance] Fetching WebSocket console credentials...\n';
+  setWsStatus('connecting');
+
+  try {
+    const creds = await fetchServerLogs(proj.id);
+    if (!creds.socket || !creds.token) {
+      term.textContent += `[lance] Backend did not return socket credentials.\n`;
+      setWsStatus('disconnected');
+      return;
+    }
+
+    const ws = new WebSocket(creds.socket);
+    activeLogSocket = ws;
+
+    ws.onopen = () => {
+      setWsStatus('connected');
+      term.textContent += `[lance] Connected. Authenticating...\n`;
+      ws.send(JSON.stringify({ event: 'auth', args: [creds.token] }));
+    };
+
+    ws.onmessage = (evt) => {
+      let msg;
+      try { msg = JSON.parse(evt.data); } catch { msg = null; }
+      if (msg?.event === 'auth success') {
+        term.textContent += `[lance] Authenticated. Streaming live output...\n`;
+      } else if (msg?.event === 'console output') {
+        const line = Array.isArray(msg.args) ? msg.args.join(' ') : String(msg.args || '');
+        // Strip ANSI escape codes cleanly
+        const clean = line.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+        term.textContent += clean + (clean.endsWith('\n') ? '' : '\n');
+      } else if (typeof evt.data === 'string' && !msg) {
+        term.textContent += evt.data + '\n';
+      }
+      term.scrollTop = term.scrollHeight;
+    };
+
+    ws.onerror = () => {
+      setWsStatus('disconnected');
+      term.textContent += `[lance] WebSocket error.\n`;
+    };
+
+    ws.onclose = () => {
+      if (activeLogSocket === ws) {
+        setWsStatus('disconnected');
+        term.textContent += `[lance] Console connection closed.\n`;
+      }
+    };
+  } catch (err) {
+    setWsStatus('disconnected');
+    term.textContent += `[lance] Error: ${err.message}\n`;
+  }
+}
+
+document.getElementById('reconnectLogsBtn').addEventListener('click', () => {
+  const p = getActiveProject(); if (p) connectLiveLogs(p);
+});
+document.getElementById('clearLogsBtn').addEventListener('click', () => {
+  document.getElementById('liveTerminal').textContent = '';
+});
+
+// --- TAB 5: TRACES ---
+function renderTracesTable() {
+  const box = document.getElementById('tracesContainer');
+  const q = (document.getElementById('traceFilterInput').value || '').trim().toLowerCase();
+  const rows = cachedTraces.filter((t) => {
+    if (!q) return true;
+    return `${t.method || ''} ${t.path || ''} ${t.status || t.statusCode || ''} ${t.clientIp || t.ip || ''}`.toLowerCase().includes(q);
+  });
+
+  if (rows.length === 0) {
+    box.innerHTML = `<div class="empty-state" style="border: none;">No HTTP traces recorded yet.</div>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <table class="data-table">
+      <thead>
+        <tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>Total</th><th>Origin</th><th>Client IP</th></tr>
+      </thead>
+      <tbody>
+        ${rows.map((t) => {
+          const code = Number(t.status ?? t.statusCode ?? 200);
+          const codeClass = code >= 500 ? 'code-5xx' : (code >= 400 ? 'code-4xx' : (code >= 300 ? 'code-3xx' : 'code-2xx'));
+          return `
+            <tr>
+              <td style="color: var(--gray-500);">${esc(fmtRelative(t.timestamp || t.time))}</td>
+              <td class="mono" style="font-weight: 600;">${esc(t.method || 'GET')}</td>
+              <td class="mono">${esc(t.path || '/')}</td>
+              <td><span class="code-pill ${codeClass}">${code}</span></td>
+              <td class="mono">${esc(t.totalDurationMs ?? t.durationMs ?? t.duration ?? 0)} ms</td>
+              <td class="mono">${esc(t.originDurationMs ?? t.originMs ?? 0)} ms</td>
+              <td class="mono" style="color: var(--gray-500);">${esc(t.clientIp || t.ip || '—')}</td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+async function loadTracesTab(proj) {
+  document.getElementById('tracesContainer').innerHTML = `<div class="empty-state" style="border: none;">Loading traces...</div>`;
+  try {
+    const res = await getTraces(proj.id);
+    cachedTraces = Array.isArray(res) ? res : (res.traces || []);
+    renderTracesTable();
+  } catch (err) {
+    document.getElementById('tracesContainer').innerHTML = `<div class="empty-state" style="border: none;">Could not load traces: ${esc(err.message)}</div>`;
+  }
+}
+document.getElementById('traceFilterInput').addEventListener('input', renderTracesTable);
+document.getElementById('refreshTracesBtn').addEventListener('click', () => {
+  const p = getActiveProject(); if (p) loadTracesTab(p);
+});
+
+// --- TAB 6: ANALYTICS ---
+async function loadAnalyticsTab(proj) {
+  document.getElementById('topPathsContainer').innerHTML = `<div class="empty-state" style="border: none;">Loading analytics...</div>`;
+  try {
+    const a = await getAnalytics(proj.id);
+    const sc = a.statusCodes || a.statusBreakdown || {};
+    document.getElementById('anTotalReqs').textContent = String(a.totalRequests ?? a.requests ?? 0);
+    document.getElementById('anUnique').textContent = String(a.uniqueVisitors ?? a.visitors ?? 0);
+    document.getElementById('anOkCodes').textContent = `${sc['2xx'] ?? sc.s2xx ?? 0} / ${sc['3xx'] ?? sc.s3xx ?? 0}`;
+    document.getElementById('anErrCodes').textContent = `${sc['4xx'] ?? sc.s4xx ?? 0} / ${sc['5xx'] ?? sc.s5xx ?? 0}`;
+
+    const paths = a.topPaths || [];
+    const box = document.getElementById('topPathsContainer');
+    if (!paths.length) {
+      box.innerHTML = `<div class="empty-state" style="border: none;">No path data yet.</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Path</th><th style="text-align: right;">Requests</th></tr></thead>
+        <tbody>
+          ${paths.map((p) => `<tr><td class="mono">${esc(p.path)}</td><td class="mono" style="text-align: right;">${esc(p.count ?? p.requests ?? 0)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    document.getElementById('topPathsContainer').innerHTML = `<div class="empty-state" style="border: none;">Could not load analytics: ${esc(err.message)}</div>`;
+  }
+}
+document.getElementById('refreshAnalyticsBtn').addEventListener('click', () => {
+  const p = getActiveProject(); if (p) loadAnalyticsTab(p);
+});
+
+// --- TAB 7: SPEED INSIGHTS ---
+async function loadSpeedTab(proj) {
+  try {
+    const s = await getSpeedInsights(proj.id);
+    document.getElementById('spdAvg').textContent = `${Math.round(s.avg ?? s.average ?? 0)} ms`;
+    document.getElementById('spdP50').textContent = `${Math.round(s.p50 ?? s.median ?? 0)} ms`;
+    document.getElementById('spdP95').textContent = `${Math.round(s.p95 ?? 0)} ms`;
+    document.getElementById('spdSamples').textContent = String(s.samples ?? s.count ?? 0);
+  } catch (err) {
+    showPanelFeedback(`Could not load speed insights: ${err.message}`, true);
+  }
+}
+document.getElementById('refreshSpeedBtn').addEventListener('click', () => {
+  const p = getActiveProject(); if (p) loadSpeedTab(p);
+});
+
+// --- TAB 8: OBSERVABILITY (5s polling) ---
+async function pollResourcesOnce(proj) {
+  const plan = String(proj.plan || 'spark').toLowerCase();
+  const ramLimitMb = plan === 'lodge' ? 512 : 256;
+  const diskLimitMb = plan === 'lodge' ? 5120 : 2048;
+  try {
+    const r = await getResources(proj.id);
+    const cpu = Number(r.cpuPercent ?? r.cpu ?? 0);
+    const ramMb = Number(r.memoryMb ?? (r.memoryBytes ? r.memoryBytes / (1024 * 1024) : 0));
+    const diskMb = Number(r.diskMb ?? (r.diskBytes ? r.diskBytes / (1024 * 1024) : 0));
+    const rx = r.networkRxBytes ?? r.rxBytes ?? 0;
+    const tx = r.networkTxBytes ?? r.txBytes ?? 0;
+    const uptime = r.uptimeSeconds ?? r.uptime ?? 0;
+
+    document.getElementById('obsCpuText').textContent = `${cpu.toFixed(1)}%`;
+    document.getElementById('obsCpuBar').style.width = `${Math.min(100, Math.max(0, cpu))}%`;
+
+    document.getElementById('obsRamText').textContent = `${ramMb.toFixed(1)} / ${ramLimitMb} MB`;
+    document.getElementById('obsRamBar').style.width = `${Math.min(100, (ramMb / ramLimitMb) * 100)}%`;
+
+    document.getElementById('obsDiskText').textContent = `${diskMb.toFixed(1)} / ${diskLimitMb} MB`;
+    document.getElementById('obsDiskBar').style.width = `${Math.min(100, (diskMb / diskLimitMb) * 100)}%`;
+
+    document.getElementById('obsNetText').textContent = `${fmtBytes(rx)} ↓ / ${fmtBytes(tx)} ↑`;
+    document.getElementById('obsUptimeText').textContent = fmtUptime(uptime);
+  } catch (err) {
+    document.getElementById('obsCpuText').textContent = 'Unavailable';
+  }
+}
+
+function startObservabilityPolling(proj) {
+  pollResourcesOnce(proj);
+  obsInterval = setInterval(() => {
+    const cur = getActiveProject();
+    if (cur && activeTab === 'observability') pollResourcesOnce(cur);
+  }, 5000);
+}
+
+// --- TAB 9: FIREWALL ---
+function loadFirewallTab(proj) {
+  const fw = proj.firewall || {};
+  document.getElementById('fwRateLimit').value = fw.rateLimit ?? 0;
+  const ips = Array.isArray(fw.allowIps) ? fw.allowIps.join('\n') : (fw.allowIps || '');
+  document.getElementById('fwAllowIps').value = ips;
+}
+
+document.getElementById('firewallForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const proj = getActiveProject();
+  if (!proj) return;
+  clearPanelFeedback();
+  const btn = document.getElementById('saveFirewallBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    const rateLimit = Math.max(0, Number(document.getElementById('fwRateLimit').value) || 0);
+    const allowIps = document.getElementById('fwAllowIps').value
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    await updateFirewall(proj.id, { rateLimit, allowIps });
+    showPanelFeedback('Firewall settings saved.');
+  } catch (err) {
+    showPanelFeedback(err.message || 'Could not save firewall settings.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Firewall Settings';
+  }
+});
+
+// --- TAB 10: CDN ---
+function loadCdnTab(proj) {
+  const toggle = document.getElementById('cdnCompressionToggle');
+  toggle.checked = Boolean(proj.cdn?.compression ?? proj.compression ?? true);
+}
+
+document.getElementById('cdnCompressionToggle').addEventListener('change', async (e) => {
+  const proj = getActiveProject();
+  if (!proj) return;
+  clearPanelFeedback();
+  try {
+    await updateCdn(proj.id, { compression: e.target.checked });
+    showPanelFeedback(`Gzip / Brotli compression ${e.target.checked ? 'enabled' : 'disabled'}.`);
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    showPanelFeedback(err.message || 'Could not update CDN settings.', true);
+  }
+});
+
+// --- TAB 11: ENVIRONMENT VARIABLES ---
+function appendEnvRow(container, key = '', val = '') {
+  const row = document.createElement('div');
+  row.className = 'env-row';
+  row.innerHTML = `
+    <input type="text" class="env-key" placeholder="KEY" value="${esc(key)}" autocomplete="off" />
+    <input type="password" class="env-val" placeholder="VALUE" value="${esc(val)}" autocomplete="off" />
+    <button type="button" class="icon-btn env-eye" title="Show/hide" aria-label="Show or hide">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button type="button" class="icon-btn danger env-del" title="Remove" aria-label="Remove">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+    </button>
+  `;
+  row.querySelector('.env-eye').addEventListener('click', () => {
+    const inp = row.querySelector('.env-val');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+  row.querySelector('.env-del').addEventListener('click', () => row.remove());
+  container.appendChild(row);
+}
+
+function collectEnvFrom(container) {
+  const out = {};
+  container.querySelectorAll('.env-row').forEach((row) => {
+    const k = row.querySelector('.env-key').value.trim();
+    const v = row.querySelector('.env-val').value;
+    if (k) out[k] = v;
+  });
+  return out;
+}
+
+async function loadEnvTab(proj) {
+  const box = document.getElementById('projEnvRows');
+  box.innerHTML = `<div class="empty-state" style="border: none; padding: 18px;">Loading environment variables...</div>`;
+  try {
+    const res = await getServerEnv(proj.id);
+    const vars = res.envVars || res || {};
+    box.innerHTML = '';
+    const entries = Object.entries(vars);
+    if (!entries.length) appendEnvRow(box);
+    else entries.forEach(([k, v]) => appendEnvRow(box, k, v));
+  } catch {
+    box.innerHTML = '';
+    const fallback = Object.entries(proj.envVars || {});
+    if (!fallback.length) appendEnvRow(box);
+    else fallback.forEach(([k, v]) => appendEnvRow(box, k, v));
+  }
+}
+
+document.getElementById('projAddEnvBtn').addEventListener('click', () => {
+  appendEnvRow(document.getElementById('projEnvRows'));
+});
+
+document.getElementById('projSaveEnvBtn').addEventListener('click', async (e) => {
+  const proj = getActiveProject();
+  if (!proj) return;
+  clearPanelFeedback();
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    await updateServerEnv(proj.id, collectEnvFrom(document.getElementById('projEnvRows')));
+    showPanelFeedback('Environment variables saved.');
+  } catch (err) {
+    showPanelFeedback(err.message || 'Could not save environment variables.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+  }
+});
+
+// --- TAB 12: DOMAINS ---
+function loadDomainsTab(proj) {
+  const primary = proj.url || `https://${proj.subdomain}.lancehost.space`;
+  const customs = Array.isArray(proj.domains) ? proj.domains : (Array.isArray(proj.customDomains) ? proj.customDomains : []);
+  const listEl = document.getElementById('projDomainList');
+
+  listEl.innerHTML = `
+    <div class="domain-row">
+      <div><a href="${esc(primary)}" target="_blank" rel="noopener" class="mono" style="color: var(--gray-950); font-weight: 500; text-decoration: none;">${esc(primary)}</a> <span style="color: var(--gray-500); margin-left: 6px;">Primary</span></div>
+      <span class="status-badge online"><span class="dot-emerald"></span>Default</span>
+    </div>
+    ${customs.map((d) => `
+      <div class="domain-row">
+        <span class="mono">${esc(d)}</span>
+        <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-rm-dom="${esc(d)}">Remove</button>
+      </div>
+    `).join('')}
+  `;
+
+  listEl.querySelectorAll('[data-rm-dom]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      clearPanelFeedback();
+      btn.disabled = true;
+      try {
+        await removeCustomDomain(proj.id, btn.dataset.rmDom);
+        showPanelFeedback(`Removed ${btn.dataset.rmDom}.`);
+      } catch (err) {
+        showPanelFeedback(err.message || 'Could not remove domain.', true);
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+document.getElementById('addDomainBtn').addEventListener('click', async (e) => {
+  const proj = getActiveProject();
+  const inp = document.getElementById('newDomainInput');
+  const domain = inp.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!proj || !domain) return;
+  clearPanelFeedback();
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Adding...';
+  try {
+    await addCustomDomain(proj.id, domain);
+    inp.value = '';
+    showPanelFeedback(`Added ${domain}. Point its A record to 162.35.58.55.`);
+  } catch (err) {
+    showPanelFeedback(err.message || 'Could not add domain.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Add Domain';
+  }
+});
+
+// --- 3-STEP DEPLOY WIZARD (GitHub OAuth Picker + Upload .zip) ---
+const deployModal = document.getElementById('deployModal');
+const deployError = document.getElementById('deployError');
+const repoUrlInput = document.getElementById('repoUrlInput');
+const branchInput = document.getElementById('branchInput');
+const mainFileInput = document.getElementById('mainFileInput');
+const appNameInput = document.getElementById('appNameInput');
+const subdomainInput = document.getElementById('subdomainInput');
+const accessPasswordInput = document.getElementById('accessPasswordInput');
+const scanNotice = document.getElementById('scanNotice');
+const runtimeBadge = document.getElementById('runtimeBadge');
+const envRowsEl = document.getElementById('envRows');
+
+function showWizError(msg) { deployError.textContent = msg; deployError.classList.add('show'); }
+function clearWizError() { deployError.textContent = ''; deployError.classList.remove('show'); }
+
+function goToWizStep(step) {
+  clearWizError();
+  wizardStep = step;
+  document.getElementById('wizardSteps').style.display = step === 4 ? 'none' : 'grid';
+  document.getElementById('step1Pane').classList.toggle('active', step === 1);
+  document.getElementById('step2Pane').classList.toggle('active', step === 2);
+  document.getElementById('step3Pane').classList.toggle('active', step === 3);
+  document.getElementById('successPane').classList.toggle('active', step === 4);
+  document.querySelectorAll('[data-step-ind]').forEach((el) => {
+    const n = Number(el.dataset.stepInd);
+    el.classList.toggle('active', n === step);
+    el.classList.toggle('done', n < step);
+  });
+  if (step === 3) populateWizSummary();
+}
+
+function setSourceMode(mode) {
+  clearWizError();
+  sourceMode = mode;
+  document.querySelectorAll('[data-source-tab]').forEach((t) => t.classList.toggle('active', t.dataset.sourceTab === mode));
+  document.getElementById('sourceGithubPane').classList.toggle('active', mode === 'github');
+  document.getElementById('sourceUploadPane').classList.toggle('active', mode === 'upload');
+}
+document.querySelectorAll('[data-source-tab]').forEach((t) => t.addEventListener('click', () => setSourceMode(t.dataset.sourceTab)));
+
+function parseGhUrl(raw) {
+  const m = raw.trim().match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i);
+  return m ? { owner: m[1], repo: m[2] } : null;
+}
+
+function decodeB64(b64) {
+  const bin = atob(b64.replace(/\s+/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+async function scanRepo(optOwner, optRepo, optBranch) {
+  clearWizError();
+  const parsed = (optOwner && optRepo) ? { owner: optOwner, repo: optRepo } : parseGhUrl(repoUrlInput.value);
+  if (!parsed) { scanNotice.textContent = 'Enter a valid GitHub URL.'; scanNotice.className = 'scan-notice warn'; return; }
+
+  const headers = githubToken ? { 'Authorization': `Bearer ${githubToken}` } : {};
+  scanNotice.textContent = `Scanning ${parsed.owner}/${parsed.repo}...`;
+  scanNotice.className = 'scan-notice';
+  try {
+    let defBranch = optBranch || '';
+    if (!defBranch) {
+      const r = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
+      if (!r.ok) throw new Error(`GitHub returned HTTP ${r.status}`);
+      const d = await r.json();
+      defBranch = d.default_branch || 'main';
+      if (!appNameInput.value.trim()) appNameInput.value = d.name || parsed.repo;
+      if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSub(d.name || parsed.repo);
+    }
+    branchInput.value = defBranch;
+
+    let mainFile = 'index.js', runtime = 'Node.js';
+    const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`, { headers });
+    if (pkgRes.ok) {
+      const pf = await pkgRes.json();
+      if (pf.content) {
+        const pkg = JSON.parse(decodeB64(pf.content));
+        if (pkg.main) mainFile = pkg.main.replace(/^\.\//, '');
+        else if (pkg.scripts?.start) {
+          const sm = pkg.scripts.start.match(/node\s+([^\s&;]+)/);
+          if (sm) mainFile = sm[1].replace(/^\.\//, '');
+        }
+        const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+        if (deps.next) runtime = 'Next.js';
+        else if (deps['discord.js']) runtime = 'Discord.js';
+        else if (deps.express) runtime = 'Express · Node.js';
+      }
+      scanNotice.textContent = `Detected ${runtime} on "${defBranch}" (${mainFile}).`;
+      scanNotice.className = 'scan-notice ok';
+    } else {
+      runtime = 'Static / Node.js';
+      scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} (no package.json — defaults applied).`;
+      scanNotice.className = 'scan-notice ok';
+    }
+    detectedRuntime = runtime;
+    runtimeBadge.textContent = runtime;
+    mainFileInput.value = mainFile;
+  } catch (err) {
+    scanNotice.textContent = `${err.message}. You can still edit settings manually.`;
+    scanNotice.className = 'scan-notice warn';
+  }
+}
+
+function renderGhList(q = '') {
+  const listEl = document.getElementById('ghRepoList');
+  const filtered = ghRepos.filter((r) => !q || r.full_name.toLowerCase().includes(q.toLowerCase()));
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="padding: 14px; text-align: center; font-size: 12.5px; color: var(--gray-500);">No matching repos.</div>`;
+    return;
+  }
+  listEl.innerHTML = filtered.map((r) => `
+    <div class="gh-repo-row ${selectedGhRepoFull === r.full_name ? 'selected' : ''}">
+      <div>
+        <div class="gh-repo-name"><span class="mono">${esc(r.name)}</span><span class="vis-pill ${r.private ? 'priv' : ''}">${r.private ? 'Private' : 'Public'}</span></div>
+        <div class="gh-repo-sub">${esc(r.language || 'Code')} · Updated ${esc(fmtRelative(r.updated_at))}</div>
+      </div>
+      <button type="button" class="ui-button ${selectedGhRepoFull === r.full_name ? 'ui-button-accent' : 'ui-button-secondary'} ui-button-sm" data-pick="${esc(r.full_name)}">${selectedGhRepoFull === r.full_name ? 'Selected' : 'Select'}</button>
+    </div>
+  `).join('');
+  listEl.querySelectorAll('[data-pick]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const r = ghRepos.find((x) => x.full_name === b.dataset.pick);
+      if (!r) return;
+      selectedGhRepoFull = r.full_name;
+      repoUrlInput.value = r.html_url;
+      branchInput.value = r.default_branch || 'main';
+      appNameInput.value = r.name;
+      subdomainInput.value = sanitizeSub(r.name);
+      renderGhList(document.getElementById('ghSearchInput').value);
+      scanRepo(r.owner.login, r.name, r.default_branch || 'main');
+    });
+  });
+}
+
+async function loadGhRepos() {
+  if (!githubToken) return;
+  document.getElementById('ghConnectCard').style.display = 'none';
+  document.getElementById('ghPickerWrap').classList.add('active');
+  document.getElementById('ghRepoList').innerHTML = `<div style="padding: 14px; text-align: center; font-size: 12.5px; color: var(--gray-500);">Loading repos...</div>`;
+  try {
+    const res = await fetch('https://api.github.com/user/repos?sort=updated&per_page=100', {
+      headers: { 'Authorization': `Bearer ${githubToken}` }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    ghRepos = await res.json();
+    renderGhList();
+  } catch {
+    document.getElementById('ghConnectCard').style.display = 'flex';
+    document.getElementById('ghPickerWrap').classList.remove('active');
+  }
+}
+
+document.getElementById('connectGhBtn').addEventListener('click', async () => {
+  clearWizError();
+  try {
+    githubToken = await connectGitHubAccount();
+    await loadGhRepos();
+  } catch (err) {
+    showWizError(err.message || 'Could not connect GitHub.');
+  }
+});
+document.getElementById('ghSearchInput').addEventListener('input', (e) => renderGhList(e.target.value));
+document.getElementById('refreshGhReposBtn').addEventListener('click', loadGhRepos);
+document.getElementById('togglePublicUrlBtn').addEventListener('click', () => document.getElementById('publicUrlBox').classList.toggle('open'));
+document.getElementById('scanRepoBtn').addEventListener('click', () => scanRepo());
+repoUrlInput.addEventListener('paste', () => setTimeout(() => { if (parseGhUrl(repoUrlInput.value)) scanRepo(); }, 30));
+
+// Zip Dropzone
+const zipInput = document.getElementById('zipFileInput');
+const zipZone = document.getElementById('zipDropzone');
+function handleZip(file) {
+  clearWizError();
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith('.zip')) return showWizError('Please choose a .zip file.');
+  if (file.size > 50 * 1024 * 1024) return showWizError('Max file size is 50 MB.');
+  selectedZipFile = file;
+  document.getElementById('zipFileName').textContent = file.name;
+  document.getElementById('zipFileSize').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+  document.getElementById('zipSelectedCard').classList.add('show');
+  const base = file.name.replace(/\.zip$/i, '');
+  if (!appNameInput.value.trim()) appNameInput.value = base;
+  if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSub(base);
+}
+zipZone.addEventListener('click', () => zipInput.click());
+zipInput.addEventListener('change', () => handleZip(zipInput.files[0]));
+zipZone.addEventListener('dragover', (e) => { e.preventDefault(); zipZone.classList.add('dragover'); });
+zipZone.addEventListener('dragleave', () => zipZone.classList.remove('dragover'));
+zipZone.addEventListener('drop', (e) => { e.preventDefault(); zipZone.classList.remove('dragover'); handleZip(e.dataTransfer.files[0]); });
+document.getElementById('clearZipBtn').addEventListener('click', () => { selectedZipFile = null; zipInput.value = ''; document.getElementById('zipSelectedCard').classList.remove('show'); });
+
+document.querySelectorAll('.plan-opt').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedPlan = btn.dataset.plan;
+    document.querySelectorAll('.plan-opt').forEach((b) => b.classList.toggle('selected', b.dataset.plan === selectedPlan));
+  });
+});
+
+document.getElementById('addEnvBtn').addEventListener('click', () => appendEnvRow(envRowsEl));
+document.getElementById('toggleEnvPasteBtn').addEventListener('click', () => document.getElementById('envPasteBox').classList.toggle('open'));
+document.getElementById('cancelEnvPasteBtn').addEventListener('click', () => document.getElementById('envPasteBox').classList.remove('open'));
+document.getElementById('applyEnvPasteBtn').addEventListener('click', () => {
+  document.getElementById('envPasteArea').value.split(/\r?\n/).forEach((line) => {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) return;
+    const i = t.indexOf('=');
+    if (i <= 0) return;
+    appendEnvRow(envRowsEl, t.slice(0, i).trim(), t.slice(i + 1).trim().replace(/^["']|["']$/g, ''));
+  });
+  document.getElementById('envPasteArea').value = '';
+  document.getElementById('envPasteBox').classList.remove('open');
+});
+
+subdomainInput.addEventListener('input', () => {
+  const c = subdomainInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+  if (subdomainInput.value !== c) subdomainInput.value = c;
+});
+
+document.getElementById('toStep2Btn').addEventListener('click', () => {
+  if (sourceMode === 'upload' && !selectedZipFile) return showWizError('Please upload a .zip file.');
+  if (sourceMode === 'github' && !repoUrlInput.value.trim()) return showWizError('Please pick a repo or paste a public GitHub URL.');
+  goToWizStep(2);
+});
+document.getElementById('toStep3Btn').addEventListener('click', () => {
+  if (!appNameInput.value.trim()) return showWizError('Please enter an App Name.');
+  if (!/^[a-z0-9-]+$/.test(subdomainInput.value.trim().toLowerCase())) return showWizError('Invalid subdomain.');
+  goToWizStep(3);
+});
+document.getElementById('backToStep1Btn').addEventListener('click', () => goToWizStep(1));
+document.getElementById('backToStep2Btn').addEventListener('click', () => goToWizStep(2));
+
+function populateWizSummary() {
+  const sub = subdomainInput.value.trim().toLowerCase();
+  const envCount = Object.keys(collectEnvFrom(envRowsEl)).length;
+  if (sourceMode === 'upload') {
+    document.getElementById('sumRepo').textContent = `Upload: ${selectedZipFile?.name || 'archive.zip'}`;
+    document.getElementById('sumMain').textContent = `${document.getElementById('uploadMainFileInput').value.trim() || 'index.js'} · Zip`;
+  } else {
+    document.getElementById('sumRepo').textContent = `${repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '')} (${branchInput.value.trim() || 'main'})`;
+    document.getElementById('sumMain').textContent = `${mainFileInput.value.trim() || 'index.js'} · ${detectedRuntime}`;
+  }
+  document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
+  document.getElementById('sumPlan').textContent = `${selectedPlan === 'lodge' ? 'Lodge ($3.50/mo)' : 'Spark ($2.50/mo)'} · Los Angeles`;
+  document.getElementById('sumEnv').textContent = envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
+}
+
+document.getElementById('submitDeployBtn').addEventListener('click', async () => {
+  clearWizError();
+  const pw = accessPasswordInput.value;
+  if (!pw) return showWizError('Enter the beta access password.');
+  const btn = document.getElementById('submitDeployBtn');
+  btn.disabled = true;
+  try {
+    const isUp = sourceMode === 'upload';
+    const res = await deployNode({
+      sourceType: sourceMode,
+      name: appNameInput.value.trim(),
+      subdomain: subdomainInput.value.trim().toLowerCase(),
+      repoUrl: isUp ? '' : repoUrlInput.value.trim(),
+      branch: branchInput.value.trim() || 'main',
+      mainFile: isUp ? (document.getElementById('uploadMainFileInput').value.trim() || 'index.js') : (mainFileInput.value.trim() || 'index.js'),
+      plan: selectedPlan,
+      envVars: collectEnvFrom(envRowsEl),
+      githubToken: isUp ? '' : githubToken,
+      zipFile: isUp ? selectedZipFile : null,
+      accessPassword: pw,
+      onProgress: (label) => { btn.textContent = label; }
+    });
+    document.getElementById('successTitle').textContent = `${appNameInput.value.trim()} is deploying`;
+    document.getElementById('successSub').textContent = `Your container is provisioning in Los Angeles and will update live in your dashboard.`;
+    document.getElementById('successOpenUrl').href = res.url;
+    goToWizStep(4);
+  } catch (err) {
+    showWizError(err.message || 'Deployment failed.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Deploy Node';
+  }
+});
+
+function openDeployModal(planOverride) {
+  setSourceMode('github');
+  selectedGhRepoFull = '';
+  selectedZipFile = null;
+  zipInput.value = '';
+  document.getElementById('zipSelectedCard').classList.remove('show');
+  repoUrlInput.value = '';
+  branchInput.value = 'main';
+  mainFileInput.value = 'index.js';
+  appNameInput.value = '';
+  subdomainInput.value = '';
+  accessPasswordInput.value = '';
+  envRowsEl.innerHTML = '';
+  appendEnvRow(envRowsEl);
+  if (planOverride && ['spark', 'lodge'].includes(planOverride.toLowerCase())) {
+    selectedPlan = planOverride.toLowerCase();
+    document.querySelectorAll('.plan-opt').forEach((b) => b.classList.toggle('selected', b.dataset.plan === selectedPlan));
+  }
+  if (githubToken) loadGhRepos();
+  goToWizStep(1);
+  deployModal.classList.add('open');
+  deployModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeDeployModal() {
+  deployModal.classList.remove('open');
+  deployModal.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('openDeployBtn').addEventListener('click', () => openDeployModal());
+document.getElementById('closeDeployModal').addEventListener('click', closeDeployModal);
+document.getElementById('cancelStep1').addEventListener('click', closeDeployModal);
+document.getElementById('returnDashBtn').addEventListener('click', closeDeployModal);
+
+// --- Auth Lifecycle ---
+document.getElementById('signOutBtn').addEventListener('click', async () => {
+  stopLiveStreams();
+  if (unsubscribeServers) unsubscribeServers();
+  await signOutUser();
+  window.location.href = 'login.html';
+});
+
+onAuthChange((user) => {
+  if (!user) {
+    stopLiveStreams();
+    if (unsubscribeServers) unsubscribeServers();
+    window.location.href = `login.html${window.location.search || ''}`;
+    return;
+  }
+
+  currentUser = user;
+  document.getElementById('userNameChip').textContent = user.displayName;
+  document.getElementById('userAvatar').textContent = (user.displayName || 'L')[0].toUpperCase();
+  document.getElementById('dashRoot').style.opacity = '1';
+
+  if (unsubscribeServers) unsubscribeServers();
+  const warnEl = document.getElementById('firestoreWarn');
+  unsubscribeServers = subscribeServers(
+    user.uid,
+    (servers) => {
+      warnEl.classList.remove('show');
+      allServers = servers;
+      renderOverview();
+
+      const hashId = readProjectFromHash();
+      if (activeProjectId) {
+        const cur = getActiveProject();
+        if (cur) {
+          renderProjectSwitcher();
+          if (activeTab === 'overview') loadOverviewTab(cur);
+          if (activeTab === 'domains') loadDomainsTab(cur);
+        } else {
+          navigateToOverview();
+        }
+      } else if (hashId && allServers.some((s) => s.id === hashId)) {
+        navigateToProject(hashId, 'overview');
+      }
+    },
+    (err) => {
+      warnEl.textContent = `Firestore sync notice: ${err.message}`;
+      warnEl.classList.add('show');
+    }
+  );
+
+  const params = new URLSearchParams(window.location.search);
+  const planParam = params.get('plan');
+  if (planParam && ['spark', 'lodge'].includes(planParam.toLowerCase())) {
+    openDeployModal(planParam.toLowerCase());
+  }
+});

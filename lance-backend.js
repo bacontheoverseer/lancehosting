@@ -349,24 +349,29 @@ async function apiAuthedFetch(path, options = {}) {
   return data || {};
 }
 
-export async function sendServerPower(serverId, action, subdomain) {
+export async function sendServerPower(serverId, signal) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/power`, {
     method: 'POST',
-    body: JSON.stringify({ action, subdomain })
+    body: JSON.stringify({ signal })
   });
 }
 
-export async function updateServerEnv(serverId, envVars, subdomain) {
+export async function getServerEnv(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/env`, {
+    method: 'GET'
+  });
+}
+
+export async function updateServerEnv(serverId, envVars) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/env`, {
     method: 'PUT',
-    body: JSON.stringify({ envVars, subdomain })
+    body: JSON.stringify({ envVars })
   });
 }
 
 export async function deleteServer(serverId, subdomain) {
   const res = await apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}`, {
-    method: 'DELETE',
-    body: JSON.stringify({ subdomain })
+    method: 'DELETE'
   });
   if (auth?.currentUser?.uid && subdomain) {
     clearRecentDeploy(auth.currentUser.uid, subdomain);
@@ -374,30 +379,79 @@ export async function deleteServer(serverId, subdomain) {
   return res;
 }
 
-export async function addCustomDomain(serverId, domain, subdomain) {
+export async function addCustomDomain(serverId, domain) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/domains`, {
     method: 'POST',
-    body: JSON.stringify({ domain: domain.trim().toLowerCase(), subdomain })
+    body: JSON.stringify({ domain: domain.trim().toLowerCase() })
   });
 }
 
-export async function removeCustomDomain(serverId, domain, subdomain) {
+export async function removeCustomDomain(serverId, domain) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/domains/${encodeURIComponent(domain)}`, {
-    method: 'DELETE',
-    body: JSON.stringify({ subdomain })
+    method: 'DELETE'
   });
 }
 
-export async function redeployServer(serverId, subdomain) {
+export async function redeployServer(serverId) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/redeploy`, {
+    method: 'POST'
+  });
+}
+
+export async function getDeployments(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/deployments`, {
+    method: 'GET'
+  });
+}
+
+export async function rollbackDeployment(serverId, commitSha) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/rollback`, {
     method: 'POST',
-    body: JSON.stringify({ subdomain })
+    body: JSON.stringify({ commitSha })
   });
 }
 
 export async function fetchServerLogs(serverId) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/logs`, {
     method: 'GET'
+  });
+}
+
+export async function getTraces(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/traces`, {
+    method: 'GET'
+  });
+}
+
+export async function getAnalytics(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/analytics`, {
+    method: 'GET'
+  });
+}
+
+export async function getSpeedInsights(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/speed`, {
+    method: 'GET'
+  });
+}
+
+export async function getResources(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/resources`, {
+    method: 'GET'
+  });
+}
+
+export async function updateFirewall(serverId, { rateLimit, allowIps }) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/firewall`, {
+    method: 'PUT',
+    body: JSON.stringify({ rateLimit, allowIps })
+  });
+}
+
+export async function updateCdn(serverId, { compression }) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/cdn`, {
+    method: 'PUT',
+    body: JSON.stringify({ compression: Boolean(compression) })
   });
 }
 

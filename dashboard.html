@@ -8,1324 +8,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <style>
-    body {
-      background: var(--gray-50);
-      color: var(--gray-950);
-      min-height: 100vh;
-    }
-
-    .dash-shell {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .dash-subbar {
-      background: var(--white);
-      border-bottom: 1px solid var(--gray-200);
-    }
-
-    .dash-subbar-inner {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 8px 24px;
-      max-width: 76rem;
-      margin: 0 auto;
-      overflow-x: auto;
-    }
-
-    .dash-tab {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--gray-600);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 6px 11px;
-      border-radius: 6px;
-      text-decoration: none;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .dash-tab:hover {
-      color: var(--gray-950);
-      background: var(--gray-100);
-    }
-
-    .dash-tab.active {
-      background: var(--gray-100);
-      color: var(--gray-950);
-    }
-
-    .user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 3px 10px 3px 4px;
-      border-radius: 999px;
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--gray-700);
-    }
-
-    .user-avatar {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--pine-950);
-      color: #ffffff;
-      font-weight: 600;
-      font-size: 11.5px;
-      display: grid;
-      place-items: center;
-    }
-
-    .dash-main {
-      flex: 1;
-      padding: 40px 0 80px;
-    }
-
-    .dash-header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 28px;
-    }
-
-    .dash-header h1 {
-      font-size: clamp(26px, 3.2vw, 34px);
-      font-weight: 500;
-      letter-spacing: -0.03em;
-      color: var(--gray-950);
-      line-height: 1.12;
-    }
-
-    .dash-header p {
-      font-size: 14.5px;
-      color: var(--gray-600);
-      margin-top: 4px;
-    }
-
-    /* Clean Architectural Splash Card */
-    .splash-card {
-      position: relative;
-      overflow: hidden;
-      border-radius: 10px;
-      padding: 48px 28px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 32px;
-      background-color: var(--white);
-      background-image:
-        linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-
-    .splash-mascot {
-      position: absolute;
-      right: 28px;
-      bottom: 12px;
-      width: 116px;
-      height: 116px;
-      object-fit: contain;
-      pointer-events: none;
-      user-select: none;
-    }
-
-    .splash-count {
-      font-size: clamp(46px, 6vw, 64px);
-      font-weight: 500;
-      line-height: 1;
-      letter-spacing: -0.04em;
-      color: var(--gray-950);
-      margin-top: 2px;
-    }
-
-    .splash-label {
-      font-size: 15px;
-      color: var(--gray-600);
-      margin-bottom: 14px;
-    }
-
-    /* Live Nodes Section */
-    .nodes-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .nodes-head h2 {
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .nodes-head span {
-      font-size: 13px;
-      color: var(--gray-500);
-    }
-
-    .nodes-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-    }
-
-    .node-card {
-      padding: 20px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      cursor: pointer;
-      transition: box-shadow 0.16s ease, border-color 0.16s ease;
-    }
-
-    .node-card:hover {
-      box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.45), 0 6px 16px -6px rgba(2, 132, 199, 0.14);
-    }
-
-    /* Node Detail Dashboard View */
-    .node-detail-view {
-      display: none;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .node-detail-view.active {
-      display: flex;
-    }
-
-    .detail-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .detail-head-card {
-      padding: 24px 26px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
-    .detail-head-card h2 {
-      font-size: 24px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      color: var(--gray-950);
-    }
-
-    .power-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-danger-outline {
-      background: var(--white);
-      color: #b91c1c;
-      box-shadow: 0 0 0 1px #fecaca, 0 1px 2px rgba(0, 0, 0, 0.04);
-    }
-
-    .btn-danger-outline:hover {
-      background: #fef2f2;
-    }
-
-    .health-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-    }
-
-    .health-stat {
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .health-stat span {
-      font-size: 12px;
-      color: var(--gray-500);
-    }
-
-    .health-stat strong {
-      font-family: var(--font-mono);
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .detail-panel {
-      padding: 22px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .detail-panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--gray-200);
-    }
-
-    .detail-panel-head h3 {
-      font-size: 15.5px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .detail-feedback {
-      display: none;
-      padding: 10px 14px;
-      border-radius: 7px;
-      font-size: 13px;
-    }
-
-    .detail-feedback.ok {
-      display: block;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-    }
-
-    .detail-feedback.err {
-      display: block;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-    }
-
-    .domain-add-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .domain-add-row input {
-      flex: 1;
-      height: 36px;
-      padding: 0 11px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--gray-950);
-      outline: none;
-    }
-
-    .domain-add-row input:focus {
-      border-color: var(--accent-to);
-    }
-
-    .domain-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .domain-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 7px;
-      border: 1px solid var(--gray-200);
-      background: var(--gray-50);
-      font-size: 12.5px;
-    }
-
-    .dns-hint-box {
-      padding: 11px 13px;
-      border-radius: 7px;
-      background: #f0f9ff;
-      border: 1px solid #bae6fd;
-      font-size: 12.5px;
-      color: #0c4a6e;
-    }
-
-    .net-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    .net-item {
-      padding: 12px 14px;
-      border-radius: 7px;
-      border: 1px solid var(--gray-200);
-      background: var(--gray-50);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .net-item span {
-      font-size: 11.5px;
-      color: var(--gray-500);
-    }
-
-    .net-item strong {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--gray-950);
-      word-break: break-all;
-    }
-
-    .detail-logs-pre {
-      background: #0e1613;
-      color: #d6e8e2;
-      border-radius: 7px;
-      padding: 14px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.6;
-      max-height: 220px;
-      overflow: auto;
-      margin: 0;
-    }
-
-    .danger-zone {
-      border-color: #fecaca;
-      background: #fffafa;
-    }
-
-    .danger-zone-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .node-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .node-title-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .node-title {
-      font-size: 15.5px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .plan-pill {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--orange-700);
-      background: #e0f2fe;
-      padding: 2px 8px;
-      border-radius: 999px;
-      text-transform: capitalize;
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 500;
-      padding: 2px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--gray-200);
-      background: var(--gray-50);
-      color: var(--gray-700);
-      text-transform: capitalize;
-    }
-
-    .status-badge.online {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-      color: #166534;
-    }
-
-    .status-badge.provisioning {
-      background: #fffbeb;
-      border-color: #fde68a;
-      color: #92400e;
-    }
-
-    .status-badge.error {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #b91c1c;
-    }
-
-    .node-links {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid var(--gray-200);
-      font-size: 12.5px;
-    }
-
-    .node-link-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .node-link-row span {
-      color: var(--gray-500);
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-
-    .node-link-row a {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--orange-700);
-      text-decoration: none;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .node-link-row a:hover {
-      text-decoration: underline;
-    }
-
-    .node-card-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--gray-100);
-      font-size: 12px;
-      color: var(--gray-500);
-    }
-
-    .node-dismiss {
-      border: none;
-      background: transparent;
-      color: var(--gray-400);
-      font-size: 11.5px;
-      cursor: pointer;
-    }
-
-    .node-dismiss:hover {
-      color: #dc2626;
-    }
-
-    .empty-state {
-      background: var(--white);
-      border: 1px dashed var(--gray-300);
-      border-radius: 8px;
-      padding: 32px 20px;
-      text-align: center;
-      font-size: 14px;
-      color: var(--gray-500);
-    }
-
-    .firestore-warn {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 8px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: #92400e;
-      font-size: 13px;
-    }
-
-    .firestore-warn.show {
-      display: block;
-    }
-
-    /* 3-Step Vercel/Railway-Style Wizard Modal */
-    .wizard-dialog {
-      width: 100%;
-      max-width: 650px;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 28px;
-      border-radius: 12px;
-      background: var(--white);
-    }
-
-    .wizard-steps {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 22px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--gray-200);
-    }
-
-    .wiz-step {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--gray-400);
-      padding: 7px 10px;
-      border-radius: 7px;
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-    }
-
-    .wiz-step.active {
-      color: var(--gray-950);
-      background: #f0f9ff;
-      border-color: rgba(2, 132, 199, 0.4);
-    }
-
-    .wiz-step.done {
-      color: #166534;
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-    }
-
-    .wiz-num {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      background: var(--white);
-      border: 1px solid var(--gray-300);
-      color: var(--gray-600);
-      flex-shrink: 0;
-    }
-
-    .wiz-step.active .wiz-num {
-      background: var(--accent-to);
-      border-color: var(--accent-to);
-      color: #ffffff;
-    }
-
-    .wiz-step.done .wiz-num {
-      background: #10b981;
-      border-color: #10b981;
-      color: #ffffff;
-    }
-
-    .wizard-pane {
-      display: none;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .wizard-pane.active {
-      display: flex;
-    }
-
-    /* Step 1: Source Mode Tabs + GitHub OAuth Repo Picker + Zip Dropzone */
-    .source-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 8px;
-      background: var(--gray-100);
-      border: 1px solid var(--gray-200);
-    }
-
-    .source-tab {
-      border: none;
-      background: transparent;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--gray-600);
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .source-tab.active {
-      background: var(--white);
-      color: var(--gray-950);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-
-    .source-pane {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .source-pane.active {
-      display: flex;
-    }
-
-    .gh-connect-card {
-      border: 1px solid var(--gray-200);
-      border-radius: 8px;
-      background: var(--gray-50);
-      padding: 20px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .gh-connect-card p {
-      font-size: 13px;
-      color: var(--gray-600);
-      max-width: 400px;
-    }
-
-    .gh-picker-wrap {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .gh-picker-wrap.active {
-      display: flex;
-    }
-
-    .gh-search-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .gh-search-row input {
-      flex: 1;
-      height: 36px;
-      padding: 0 11px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      font-size: 13px;
-      color: var(--gray-950);
-      outline: none;
-    }
-
-    .gh-search-row input:focus {
-      border-color: var(--accent-to);
-    }
-
-    .gh-repo-list {
-      border: 1px solid var(--gray-200);
-      border-radius: 8px;
-      max-height: 210px;
-      overflow-y: auto;
-      background: var(--white);
-    }
-
-    .gh-repo-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--gray-100);
-    }
-
-    .gh-repo-row:last-child {
-      border-bottom: none;
-    }
-
-    .gh-repo-row.selected {
-      background: #f0f9ff;
-    }
-
-    .gh-repo-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .gh-repo-name {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .gh-repo-sub {
-      font-size: 11.5px;
-      color: var(--gray-500);
-    }
-
-    .vis-pill {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      border: 1px solid var(--gray-200);
-      color: var(--gray-600);
-      background: var(--gray-50);
-    }
-
-    .vis-pill.priv {
-      border-color: #fde68a;
-      background: #fffbeb;
-      color: #92400e;
-    }
-
-    .fallback-link-btn {
-      align-self: flex-start;
-      border: none;
-      background: transparent;
-      font-size: 12.5px;
-      color: var(--gray-500);
-      text-decoration: underline;
-      cursor: pointer;
-      padding: 0;
-    }
-
-    .fallback-link-btn:hover {
-      color: var(--gray-950);
-    }
-
-    .public-url-box {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .public-url-box.open {
-      display: flex;
-    }
-
-    .dropzone {
-      border: 1.5px dashed var(--gray-300);
-      border-radius: 10px;
-      background: var(--gray-50);
-      padding: 28px 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .dropzone:hover,
-    .dropzone.dragover {
-      border-color: var(--accent-to);
-      background: #f0f9ff;
-    }
-
-    .dropzone-title {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--gray-950);
-      margin-bottom: 4px;
-    }
-
-    .dropzone-sub {
-      font-size: 12.5px;
-      color: var(--gray-500);
-    }
-
-    .zip-selected-card {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: 8px;
-      border: 1px solid #bae6fd;
-      background: #f0f9ff;
-      font-size: 13px;
-    }
-
-    .zip-selected-card.show {
-      display: flex;
-    }
-
-    /* Step 1: Repo Scan Bar */
-    .repo-scan-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .repo-scan-row input {
-      flex: 1;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--gray-950);
-      outline: none;
-    }
-
-    .repo-scan-row input:focus {
-      border-color: var(--accent-to);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
-    }
-
-    .scan-notice {
-      font-size: 12.5px;
-      color: var(--gray-500);
-      min-height: 18px;
-    }
-
-    .scan-notice.warn {
-      color: #b45309;
-    }
-
-    .scan-notice.ok {
-      color: #15803d;
-    }
-
-    .detected-card {
-      border: 1px solid var(--gray-200);
-      border-radius: 8px;
-      background: var(--gray-50);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .detected-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .detected-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--gray-950);
-    }
-
-    .runtime-badge {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--orange-700);
-      background: #e0f2fe;
-      border: 1px solid #bae6fd;
-      padding: 2px 9px;
-      border-radius: 999px;
-    }
-
-    /* Step 2: Plan Picker + Env Vars */
-    .plan-picker {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .plan-opt {
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      border-radius: 8px;
-      padding: 12px 14px;
-      text-align: left;
-      cursor: pointer;
-      color: var(--gray-950);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .plan-opt:hover {
-      border-color: var(--gray-300);
-      background: var(--gray-50);
-    }
-
-    .plan-opt.selected {
-      border-color: var(--accent-to);
-      box-shadow: 0 0 0 1px var(--accent-to);
-      background: #f0f9ff;
-    }
-
-    .plan-opt-name {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    .plan-opt-price {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--orange-700);
-      margin-bottom: 4px;
-    }
-
-    .plan-opt-spec {
-      font-size: 12px;
-      color: var(--gray-500);
-    }
-
-    .subdomain-wrap {
-      display: flex;
-      align-items: stretch;
-      border: 1px solid var(--gray-200);
-      border-radius: 6px;
-      overflow: hidden;
-      background: var(--white);
-    }
-
-    .subdomain-wrap:focus-within {
-      border-color: var(--accent-to);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
-    }
-
-    .subdomain-wrap input {
-      border: none !important;
-      box-shadow: none !important;
-      flex: 1;
-      min-width: 0;
-      height: 38px;
-      padding: 0 10px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--gray-950);
-      outline: none;
-    }
-
-    .subdomain-suffix {
-      display: inline-flex;
-      align-items: center;
-      padding: 0 10px;
-      background: var(--gray-50);
-      border-left: 1px solid var(--gray-200);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--gray-500);
-      white-space: nowrap;
-    }
-
-    .env-section {
-      border: 1px solid var(--gray-200);
-      border-radius: 8px;
-      padding: 14px;
-      background: var(--gray-50);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .env-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .env-head span {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--gray-950);
-    }
-
-    .env-head-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .env-paste-box {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .env-paste-box.open {
-      display: flex;
-    }
-
-    .env-paste-box textarea {
-      width: 100%;
-      min-height: 76px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--gray-950);
-      resize: vertical;
-      outline: none;
-    }
-
-    .env-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .env-row {
-      display: grid;
-      grid-template-columns: 1fr 1.2fr auto auto;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .env-row input {
-      height: 35px;
-      padding: 0 9px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--gray-950);
-      outline: none;
-      min-width: 0;
-    }
-
-    .env-row input:focus {
-      border-color: var(--accent-to);
-    }
-
-    .icon-btn {
-      width: 34px;
-      height: 35px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      color: var(--gray-500);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-
-    .icon-btn:hover {
-      color: var(--gray-950);
-      background: var(--gray-100);
-    }
-
-    .icon-btn.danger:hover {
-      color: #dc2626;
-      border-color: #fecaca;
-      background: #fef2f2;
-    }
-
-    /* Step 3: Summary + Beta Password + Success */
-    .summary-card {
-      border: 1px solid var(--gray-200);
-      border-radius: 8px;
-      background: var(--gray-50);
-      overflow: hidden;
-    }
-
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--gray-200);
-      font-size: 13px;
-    }
-
-    .summary-row:last-child {
-      border-bottom: none;
-    }
-
-    .summary-row span {
-      color: var(--gray-500);
-    }
-
-    .summary-row strong {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--gray-950);
-      text-align: right;
-      word-break: break-all;
-    }
-
-    .beta-gate-box {
-      padding: 14px;
-      border-radius: 8px;
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .beta-gate-box input[type="password"] {
-      height: 38px;
-      padding: 0 11px;
-      border-radius: 6px;
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      color: var(--gray-950);
-      outline: none;
-    }
-
-    .beta-gate-box input[type="password"]:focus {
-      border-color: var(--accent-to);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
-    }
-
-    .beta-gate-hint {
-      font-size: 12px;
-      color: var(--gray-500);
-    }
-
-    .deploy-error {
-      display: none;
-      font-size: 13px;
-      line-height: 1.5;
-      color: #b91c1c;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      border-radius: 6px;
-      padding: 10px 12px;
-    }
-
-    .deploy-error.show {
-      display: block;
-    }
-
-    .wizard-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-top: 16px;
-      margin-top: 6px;
-      border-top: 1px solid var(--gray-200);
-    }
-
-    /* Success Confirmation Pane */
-    .success-pane {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 12px;
-      padding: 18px 8px 6px;
-    }
-
-    .success-pane.active {
-      display: flex;
-    }
-
-    .success-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #16a34a;
-      display: grid;
-      place-items: center;
-      font-size: 22px;
-    }
-
-    .success-pane h4 {
-      font-size: 19px;
-      font-weight: 600;
-      color: var(--gray-950);
-    }
-
-    .success-pane p {
-      font-size: 13.5px;
-      color: var(--gray-600);
-      max-width: 440px;
-    }
-
-    .success-note {
-      font-size: 12px;
-      color: var(--gray-500);
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-      border-radius: 7px;
-      padding: 10px 14px;
-      max-width: 460px;
-    }
-
-    .success-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-top: 6px;
-    }
-
-    .dash-footer {
-      border-top: 1px solid var(--gray-200);
-      background: var(--white);
-      padding: 18px 0;
-      font-size: 12.5px;
-      color: var(--gray-500);
-    }
-
-    .dash-footer-inner {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .dash-footer a { color: var(--gray-500); text-decoration: none; }
-    .dash-footer a:hover { color: var(--gray-950); }
-
-    @media (max-width: 760px) {
-      .nodes-grid, .plan-picker, .wizard-steps, .health-grid, .net-grid {
-        grid-template-columns: 1fr;
-      }
-      .domain-add-row {
-        flex-direction: column;
-      }
-      .splash-mascot { display: none; }
-      .env-row {
-        grid-template-columns: 1fr 1fr auto auto;
-      }
-      .repo-scan-row {
-        flex-direction: column;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
   <div class="dash-shell" id="dashRoot" style="opacity: 0; transition: opacity 0.15s ease;">
-    <!-- Top Navbar -->
-    <header class="navbar">
-      <div class="container nav-inner">
-        <div class="nav-left">
+    <!-- Persistent Top Bar -->
+    <header class="dash-topbar">
+      <div class="dash-topbar-inner">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileSidebarBtn" aria-label="Toggle sidebar" style="display: none;">&#9776;</button>
           <a href="index.html" class="brand">
             <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
@@ -1333,13 +24,19 @@
             </svg>
             <span class="brand-name">lance</span>
           </a>
-          <span style="color: var(--gray-300);">/</span>
-          <span style="font-size: 13.5px; color: var(--gray-600); font-weight: 500;" id="topWorkspace">Personal</span>
         </div>
 
-        <div class="nav-right">
+        <div class="topbar-search" id="topbarSearchWrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="projectSearchInput" placeholder="Search projects..." autocomplete="off" />
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="ui-button ui-button-accent ui-button-sm" id="openDeployBtn">+ Deploy a Node</button>
           <div class="user-chip">
-            <span class="user-avatar" id="userAvatar">A</span>
+            <span class="user-avatar" id="userAvatar">L</span>
             <span id="userNameChip">Account</span>
           </div>
           <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="signOutBtn">Sign out</button>
@@ -1347,224 +44,467 @@
       </div>
     </header>
 
-    <!-- Sub Navigation -->
-    <nav class="dash-subbar" aria-label="Panel navigation">
-      <div class="dash-subbar-inner">
-        <a href="dashboard.html" class="dash-tab active">Overview</a>
-        <button type="button" class="dash-tab" id="navDeployBtn">Deploy a node</button>
-        <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener" class="dash-tab">Discord Support &#8599;</a>
-        <a href="index.html" class="dash-tab">lancehost.space</a>
+    <!-- 1. MAIN DASHBOARD OVERVIEW (/dashboard) -->
+    <main class="overview-main" id="overviewView">
+      <div class="firestore-warn" id="firestoreWarn"></div>
+
+      <!-- Summary Bar -->
+      <section class="summary-bar" aria-label="Workspace summary">
+        <div class="ui-sheet summary-stat">
+          <span>Total Nodes</span>
+          <strong id="sumTotalNodes">0</strong>
+          <small id="sumOnlineNodes">0 online</small>
+        </div>
+        <div class="ui-sheet summary-stat">
+          <span>Active Plans</span>
+          <strong id="sumActivePlans">None</strong>
+          <small>Spark ($2.50) · Lodge ($3.50)</small>
+        </div>
+        <div class="ui-sheet summary-stat">
+          <span>Region &amp; Network</span>
+          <strong>US West · Los Angeles</strong>
+          <small>10 Gbps Uplink · Isolated Docker</small>
+        </div>
+      </section>
+
+      <!-- Projects Grid -->
+      <div class="projects-head">
+        <h1>Projects</h1>
+        <span id="projectsCountMeta">0 projects</span>
       </div>
-    </nav>
-
-    <main class="dash-main">
-      <div class="container">
-        <div class="dash-header">
-          <div>
-            <h1 id="dashGreeting">Hello again</h1>
-            <p id="dashEmailSub">Los Angeles, CA · 10 Gbps Uplink · Isolated Docker Containers</p>
-          </div>
-          <span class="status-pill">
-            <span class="dot-emerald"></span>
-            <span>Los Angeles · Online</span>
-          </span>
-        </div>
-
-        <div class="firestore-warn" id="firestoreWarn"></div>
-
-        <!-- OVERVIEW VIEW -->
-        <div id="overviewView">
-          <!-- Splash Screen: Live Server Count + Centered Deploy Button -->
-          <section class="ui-sheet splash-card" aria-label="Provisioned servers overview">
-            <p class="eyebrow" style="margin-bottom: 0;">Los Angeles · US West Coast</p>
-            <div class="splash-count" id="serverCount">0</div>
-            <p class="splash-label" id="serverCountLabel">servers provisioned</p>
-            <button type="button" class="ui-button ui-button-accent ui-button-lg" id="openDeployBtn">
-              + Deploy a node
-            </button>
-            <img src="mascot-lodge.png" alt="" class="splash-mascot" aria-hidden="true" />
-          </section>
-
-          <!-- Live Firestore Servers List -->
-          <section>
-            <div class="nodes-head">
-              <h2>Your nodes &amp; reservations</h2>
-              <span id="nodesMeta">0 total</span>
-            </div>
-            <div id="nodesContainer">
-              <div class="empty-state">Loading your servers...</div>
-            </div>
-          </section>
-        </div>
-
-        <!-- NODE DETAIL DASHBOARD VIEW (Click any node card to open) -->
-        <section class="node-detail-view" id="nodeDetailView" aria-label="Node detail dashboard">
-          <div class="detail-topbar">
-            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="backToOverviewBtn">
-              &larr; All nodes
-            </button>
-            <a href="#" id="detailVisitBtn" target="_blank" rel="noopener" class="ui-button ui-button-secondary ui-button-sm">
-              Open live site &#8599;
-            </a>
-          </div>
-
-          <div class="detail-feedback" id="detailFeedback"></div>
-
-          <!-- Header + Start / Stop / Restart Controls -->
-          <div class="ui-sheet detail-head-card">
-            <div>
-              <div class="node-title-group" style="margin-bottom: 6px;">
-                <h2 id="detailName">Node</h2>
-                <span class="plan-pill" id="detailPlan">Spark</span>
-                <span class="status-badge provisioning" id="detailStatusBadge">
-                  <span class="dot-amber" id="detailStatusDot"></span>
-                  <span id="detailStatusText">provisioning</span>
-                </span>
-              </div>
-              <p style="font-size: 13.5px; color: var(--gray-600);" id="detailSub">https://my-app.lancehost.space</p>
-            </div>
-
-            <div class="power-controls">
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" data-power-action="start">Start</button>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-power-action="restart">Restart</button>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="redeployNodeBtn">Redeploy</button>
-              <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-power-action="stop">Stop</button>
-            </div>
-          </div>
-
-          <!-- Health Metrics -->
-          <div class="health-grid">
-            <div class="ui-sheet health-stat">
-              <span>Health Status</span>
-              <strong id="healthStatusVal">Checking...</strong>
-            </div>
-            <div class="ui-sheet health-stat">
-              <span>Resources</span>
-              <strong id="healthPlanSpec">256MB · 2GB SSD</strong>
-            </div>
-            <div class="ui-sheet health-stat">
-              <span>Branch &amp; Entry</span>
-              <strong id="healthEntry">main · index.js</strong>
-            </div>
-            <div class="ui-sheet health-stat">
-              <span>Location &amp; Uplink</span>
-              <strong>Los Angeles · 10 Gbps</strong>
-            </div>
-          </div>
-
-          <!-- Repository & Endpoint Details -->
-          <div class="ui-sheet detail-panel">
-            <div class="detail-panel-head">
-              <h3>Service Details</h3>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="checkHealthBtn">Check health</button>
-            </div>
-            <div class="node-links" style="border-top: none; padding-top: 0;">
-              <div class="node-link-row">
-                <span>Live HTTPS Endpoint</span>
-                <a href="#" id="detailUrlLink" target="_blank" rel="noopener">—</a>
-              </div>
-              <div class="node-link-row">
-                <span>Connected GitHub Repo</span>
-                <a href="#" id="detailRepoLink" target="_blank" rel="noopener">—</a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Custom Domains & Cloudflare DNS -->
-          <div class="ui-sheet detail-panel">
-            <div class="detail-panel-head">
-              <div>
-                <h3>Custom Domains</h3>
-                <p style="font-size: 12.5px; color: var(--gray-500); margin-top: 2px;">Connect custom domains or Cloudflare-proxied subdomains to this container.</p>
-              </div>
-            </div>
-            <div class="domain-add-row">
-              <input type="text" id="newDomainInput" placeholder="e.g. play.yourdomain.org" autocomplete="off" />
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="addDomainBtn" style="height: 36px;">Add domain</button>
-            </div>
-            <div class="domain-list" id="detailDomainList"></div>
-            <div class="dns-hint-box">
-              <strong>Cloudflare DNS Setup:</strong> Add a <span class="mono">CNAME</span> record pointing your domain to <span class="mono" id="dnsTargetHint">subdomain.lancehost.space</span> with Proxy enabled (orange cloud) for global caching and SSL.
-            </div>
-          </div>
-
-          <!-- Networking & SFTP Access -->
-          <div class="ui-sheet detail-panel">
-            <div class="detail-panel-head">
-              <h3>Networking &amp; SFTP</h3>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="copySftpDetailBtn">Copy SFTP host</button>
-            </div>
-            <div class="net-grid">
-              <div class="net-item">
-                <span>Public HTTPS Endpoint</span>
-                <strong id="netEndpoint">—</strong>
-              </div>
-              <div class="net-item">
-                <span>Container Port</span>
-                <strong id="netPort">3000 (HTTP → HTTPS)</strong>
-              </div>
-              <div class="net-item">
-                <span>SFTP Host &amp; Port</span>
-                <strong>sftp://sftp.lancehost.space:2022</strong>
-              </div>
-              <div class="net-item">
-                <span>Network &amp; DDoS Shield</span>
-                <strong>Los Angeles · 10 Gbps · SSL Active</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- Environment Variables Editor -->
-          <div class="ui-sheet detail-panel">
-            <div class="detail-panel-head">
-              <div>
-                <h3>Environment Variables</h3>
-                <p style="font-size: 12.5px; color: var(--gray-500); margin-top: 2px;">Secrets are masked by default. Saving restarts your container with the updated variables.</p>
-              </div>
-              <div class="env-head-actions">
-                <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="detailAddEnvBtn">+ Add Variable</button>
-                <button type="button" class="ui-button ui-button-accent ui-button-sm" id="saveDetailEnvBtn">Save Variables</button>
-              </div>
-            </div>
-            <div class="env-rows" id="detailEnvRows"></div>
-          </div>
-
-          <!-- Container Logs -->
-          <div class="ui-sheet detail-panel">
-            <div class="detail-panel-head">
-              <h3>Container Logs</h3>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshLogsBtn">Refresh logs</button>
-            </div>
-            <pre class="detail-logs-pre" id="detailLogsPre">Click "Refresh logs" to load recent container output.</pre>
-          </div>
-
-          <!-- Danger Zone: Delete Node -->
-          <div class="ui-sheet detail-panel danger-zone">
-            <div class="danger-zone-row">
-              <div>
-                <h3 style="font-size: 15px; font-weight: 600; color: #991b1b;">Delete node</h3>
-                <p style="font-size: 13px; color: var(--gray-600); margin-top: 2px;">Permanently stops and removes this container, its subdomain routing, and its disk storage.</p>
-              </div>
-              <button type="button" class="ui-button btn-danger-outline ui-button-md" id="deleteNodeBtn">Delete node</button>
-            </div>
-          </div>
-        </section>
+      <div id="projectsGridContainer">
+        <div class="empty-state">Loading your projects...</div>
       </div>
     </main>
 
-    <footer class="dash-footer">
-      <div class="container dash-footer-inner">
-        <span>&copy; 2026 Lance · lancehost.space</span>
-        <div style="display: flex; gap: 18px;">
-          <a href="index.html">Home</a>
-          <a href="index.html#pricing">Plans</a>
-          <a href="https://discord.gg/rBmuefxeMA" data-link="discordUrl" target="_blank" rel="noopener">Discord</a>
+    <!-- 2. PROJECT MANAGEMENT VIEW WITH PERSISTENT LEFT SIDEBAR (/dashboard/project/:id) -->
+    <div class="project-layout" id="projectView">
+      <aside class="project-sidebar" id="projectSidebar">
+        <button type="button" class="sidebar-back" id="backToDashBtn">&larr; Back to Dashboard</button>
+
+        <div class="sidebar-switcher">
+          <select id="projectSwitcher" aria-label="Switch project"></select>
         </div>
-      </div>
-    </footer>
+
+        <nav class="sidebar-nav" aria-label="Project sections">
+          <div class="sidebar-group-label">Deployment</div>
+          <button type="button" class="side-tab active" data-tab="overview">Overview</button>
+          <button type="button" class="side-tab" data-tab="deployments">Deployments</button>
+          <button type="button" class="side-tab" data-tab="ci">CI (Auto-Deploy)</button>
+
+          <div class="sidebar-group-label">Monitor</div>
+          <button type="button" class="side-tab" data-tab="logs">Logs (Live Console)</button>
+          <button type="button" class="side-tab" data-tab="traces">Traces</button>
+          <button type="button" class="side-tab" data-tab="analytics">Analytics</button>
+          <button type="button" class="side-tab" data-tab="speed">Speed Insights</button>
+          <button type="button" class="side-tab" data-tab="observability">Observability</button>
+
+          <div class="sidebar-group-label">Configuration</div>
+          <button type="button" class="side-tab" data-tab="firewall">Firewall</button>
+          <button type="button" class="side-tab" data-tab="cdn">CDN</button>
+          <button type="button" class="side-tab" data-tab="env">Environment Variables</button>
+          <button type="button" class="side-tab" data-tab="domains">Domains</button>
+        </nav>
+      </aside>
+
+      <main class="project-main">
+        <div class="panel-feedback" id="panelFeedback" style="margin-bottom: 16px;"></div>
+
+        <!-- TAB 1: OVERVIEW -->
+        <section class="tab-pane active" id="tab-overview">
+          <div class="proj-header">
+            <div>
+              <div class="project-title-row" style="margin-bottom: 6px;">
+                <h2 id="ovName">Project</h2>
+                <span class="plan-pill" id="ovPlan">Spark</span>
+                <span class="status-badge provisioning" id="ovStatusBadge">
+                  <span class="dot-amber" id="ovStatusDot"></span>
+                  <span id="ovStatusText">provisioning</span>
+                </span>
+              </div>
+              <p class="mono" style="font-size: 12.5px; color: var(--gray-500);" id="ovSub">https://...</p>
+            </div>
+
+            <div class="proj-header-actions">
+              <a href="#" id="ovVisitBtn" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-sm">Visit &#8599;</a>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="ovRedeployBtn">Redeploy</button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-signal="start">Start</button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-signal="restart">Restart</button>
+              <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-signal="stop">Stop</button>
+              <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-signal="kill">Kill</button>
+            </div>
+          </div>
+
+          <!-- Production Deployment Card -->
+          <div class="ui-sheet card-box">
+            <div class="card-box-head">
+              <div>
+                <h3>Production Deployment</h3>
+                <p>Live container details and preview.</p>
+              </div>
+            </div>
+            <div class="prod-grid">
+              <div class="preview-frame-box">
+                <div class="preview-frame-bar">
+                  <span class="dot-emerald"></span>
+                  <span id="ovFrameUrl">subdomain.lancehost.space</span>
+                </div>
+                <div class="preview-iframe-wrap">
+                  <iframe id="ovPreviewIframe" title="Live site preview" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
+                </div>
+              </div>
+              <div class="kv-grid">
+                <div class="kv-cell">
+                  <span>Live Domain</span>
+                  <a href="#" id="ovDomainLink" target="_blank" rel="noopener">—</a>
+                </div>
+                <div class="kv-cell">
+                  <span>Source</span>
+                  <a href="#" id="ovRepoLink" target="_blank" rel="noopener">—</a>
+                </div>
+                <div class="kv-cell">
+                  <span>Branch &amp; Main File</span>
+                  <strong id="ovEntry">main · index.js</strong>
+                </div>
+                <div class="kv-cell">
+                  <span>Plan &amp; Region</span>
+                  <strong id="ovSpecs">Spark · 256MB RAM · Los Angeles</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Mini-Cards: Observability + Analytics -->
+          <div class="grid-2">
+            <div class="ui-sheet card-box">
+              <div class="card-box-head">
+                <h3>Observability</h3>
+                <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-jump-tab="observability">View metrics &rarr;</button>
+              </div>
+              <div class="grid-2">
+                <div class="kv-cell">
+                  <span>CPU Usage</span>
+                  <strong id="miniCpu">—</strong>
+                </div>
+                <div class="kv-cell">
+                  <span>Memory</span>
+                  <strong id="miniRam">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="ui-sheet card-box">
+              <div class="card-box-head">
+                <h3>Analytics</h3>
+                <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-jump-tab="analytics">View traffic &rarr;</button>
+              </div>
+              <div class="grid-2">
+                <div class="kv-cell">
+                  <span>Total Requests</span>
+                  <strong id="miniReqs">—</strong>
+                </div>
+                <div class="kv-cell">
+                  <span>Unique Visitors</span>
+                  <strong id="miniVisitors">—</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Danger Zone -->
+          <div class="ui-sheet card-box danger-zone">
+            <div class="danger-row">
+              <div>
+                <h3 style="font-size: 15px; font-weight: 600; color: #991b1b;">Danger Zone</h3>
+                <p style="font-size: 13px; color: var(--gray-600); margin-top: 2px;">Permanently delete this project, stop its container, and remove all disk data.</p>
+              </div>
+              <button type="button" class="ui-button btn-danger-outline ui-button-md" id="openDeleteModalBtn">Delete Project</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DEPLOYMENTS -->
+        <section class="tab-pane" id="tab-deployments">
+          <div class="proj-header">
+            <div>
+              <h2>Deployments</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Deployment history and instant Git rollbacks.</p>
+            </div>
+            <div class="proj-header-actions">
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshDeploymentsBtn">Refresh</button>
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="depRedeployBtn">Redeploy</button>
+            </div>
+          </div>
+          <div class="table-scroll" id="deploymentsContainer">
+            <div class="empty-state" style="border: none;">Loading deployments...</div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CI (AUTO-DEPLOY) -->
+        <section class="tab-pane" id="tab-ci">
+          <div class="proj-header">
+            <div>
+              <h2>CI (Auto-Deploy)</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Automatically redeploy your container whenever you push to GitHub.</p>
+            </div>
+          </div>
+          <div class="ui-sheet card-box">
+            <div class="card-box-head">
+              <h3>GitHub Webhook URL</h3>
+            </div>
+            <div class="copy-field-row">
+              <input type="text" id="ciWebhookUrl" readonly />
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="copyWebhookBtn" style="height: 38px;">Copy</button>
+            </div>
+            <ol class="steps-list">
+              <li>Open your GitHub repository and go to <strong>Settings &rarr; Webhooks &rarr; Add webhook</strong>.</li>
+              <li>Paste the Payload URL above and set <strong>Content type</strong> to <span class="mono">application/json</span>.</li>
+              <li>Under events, select <strong>Just the push event</strong> and click <strong>Add webhook</strong>.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- TAB 4: LOGS (LIVE CONSOLE) -->
+        <section class="tab-pane" id="tab-logs">
+          <div class="proj-header">
+            <div>
+              <h2>Logs (Live Console)</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Real-time stdout/stderr stream from your Docker container.</p>
+            </div>
+            <div class="proj-header-actions">
+              <span class="status-badge" id="wsStatusBadge"><span class="dot-amber" id="wsStatusDot"></span><span id="wsStatusText">Disconnected</span></span>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="reconnectLogsBtn">Reconnect</button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="clearLogsBtn">Clear</button>
+            </div>
+          </div>
+          <pre class="live-terminal" id="liveTerminal">Connecting to console stream...</pre>
+        </section>
+
+        <!-- TAB 5: TRACES -->
+        <section class="tab-pane" id="tab-traces">
+          <div class="proj-header">
+            <div>
+              <h2>Traces</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Recent HTTP requests routed through Lance edge to your container.</p>
+            </div>
+            <div class="proj-header-actions">
+              <input type="text" id="traceFilterInput" placeholder="Filter by path, method, or status..." style="height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--gray-200); font-size: 12.5px; width: 220px;" />
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshTracesBtn">Refresh</button>
+            </div>
+          </div>
+          <div class="table-scroll" id="tracesContainer">
+            <div class="empty-state" style="border: none;">Loading traces...</div>
+          </div>
+        </section>
+
+        <!-- TAB 6: ANALYTICS -->
+        <section class="tab-pane" id="tab-analytics">
+          <div class="proj-header">
+            <div>
+              <h2>Analytics</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Request volume, unique visitors, status breakdown, and top paths.</p>
+            </div>
+            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshAnalyticsBtn">Refresh</button>
+          </div>
+
+          <div class="grid-4">
+            <div class="ui-sheet kpi-box">
+              <span>Total Requests</span>
+              <strong id="anTotalReqs">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>Unique Visitors</span>
+              <strong id="anUnique">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>2xx / 3xx</span>
+              <strong id="anOkCodes">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>4xx / 5xx</span>
+              <strong id="anErrCodes">—</strong>
+            </div>
+          </div>
+
+          <div class="ui-sheet card-box">
+            <div class="card-box-head"><h3>Top Paths</h3></div>
+            <div class="table-scroll" id="topPathsContainer">
+              <div class="empty-state" style="border: none;">Loading top paths...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: SPEED INSIGHTS -->
+        <section class="tab-pane" id="tab-speed">
+          <div class="proj-header">
+            <div>
+              <h2>Speed Insights</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Response latency percentiles across sampled requests.</p>
+            </div>
+            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshSpeedBtn">Refresh</button>
+          </div>
+          <div class="grid-4">
+            <div class="ui-sheet kpi-box">
+              <span>Average Latency</span>
+              <strong id="spdAvg">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>P50 (Median)</span>
+              <strong id="spdP50">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>P95 Latency</span>
+              <strong id="spdP95">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>Total Samples</span>
+              <strong id="spdSamples">—</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: OBSERVABILITY -->
+        <section class="tab-pane" id="tab-observability">
+          <div class="proj-header">
+            <div>
+              <h2>Observability</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Live container resource metrics (auto-refreshes every 5 seconds).</p>
+            </div>
+            <span class="status-pill"><span class="dot-emerald"></span>Polling 5s</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="ui-sheet meter-card">
+              <div class="meter-top"><span>CPU Usage</span><strong id="obsCpuText">—</strong></div>
+              <div class="meter-track"><div class="meter-fill" id="obsCpuBar" style="width: 0%;"></div></div>
+            </div>
+            <div class="ui-sheet meter-card">
+              <div class="meter-top"><span>Memory (RAM)</span><strong id="obsRamText">—</strong></div>
+              <div class="meter-track"><div class="meter-fill" id="obsRamBar" style="width: 0%;"></div></div>
+            </div>
+            <div class="ui-sheet meter-card">
+              <div class="meter-top"><span>Disk Storage</span><strong id="obsDiskText">—</strong></div>
+              <div class="meter-track"><div class="meter-fill" id="obsDiskBar" style="width: 0%;"></div></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="ui-sheet kpi-box">
+              <span>Network RX / TX</span>
+              <strong id="obsNetText">—</strong>
+            </div>
+            <div class="ui-sheet kpi-box">
+              <span>Container Uptime</span>
+              <strong id="obsUptimeText">—</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: FIREWALL -->
+        <section class="tab-pane" id="tab-firewall">
+          <div class="proj-header">
+            <div>
+              <h2>Firewall</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Configure edge rate limiting and IP allowlists for this container.</p>
+            </div>
+          </div>
+          <form class="ui-sheet card-box" id="firewallForm">
+            <label class="form-field">
+              <span>Rate Limit (requests / second, 0 = off)</span>
+              <input type="number" id="fwRateLimit" min="0" value="0" style="height: 38px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--gray-200); max-width: 240px;" />
+            </label>
+            <label class="form-field">
+              <span>IP Allowlist (comma or newline-separated IPs / CIDRs; leave blank to allow all)</span>
+              <textarea id="fwAllowIps" placeholder="192.168.1.1&#10;10.0.0.0/24" style="min-height: 96px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--gray-200); font-family: var(--font-mono); font-size: 12.5px;"></textarea>
+            </label>
+            <div>
+              <button type="submit" class="ui-button ui-button-accent ui-button-md" id="saveFirewallBtn">Save Firewall Settings</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB 10: CDN -->
+        <section class="tab-pane" id="tab-cdn">
+          <div class="proj-header">
+            <div>
+              <h2>CDN</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Edge compression settings for faster asset delivery.</p>
+            </div>
+          </div>
+          <div class="ui-sheet card-box">
+            <div class="toggle-row">
+              <div>
+                <strong style="font-size: 14.5px; display: block;">Gzip / Brotli Compression</strong>
+                <span style="font-size: 13px; color: var(--gray-500);">Automatically compress HTML, JS, CSS, and JSON responses at the edge.</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="cdnCompressionToggle" aria-label="Toggle Gzip and Brotli compression" />
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 11: ENVIRONMENT VARIABLES -->
+        <section class="tab-pane" id="tab-env">
+          <div class="proj-header">
+            <div>
+              <h2>Environment Variables</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Secrets are masked by default. Save changes to apply them to your container.</p>
+            </div>
+            <div class="proj-header-actions">
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="projAddEnvBtn">+ Add Variable</button>
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="projSaveEnvBtn">Save Changes</button>
+            </div>
+          </div>
+          <div class="ui-sheet card-box">
+            <div class="env-rows" id="projEnvRows">
+              <div class="empty-state" style="border: none; padding: 20px;">Loading environment variables...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 12: DOMAINS -->
+        <section class="tab-pane" id="tab-domains">
+          <div class="proj-header">
+            <div>
+              <h2>Domains</h2>
+              <p style="font-size: 13.5px; color: var(--gray-500);">Manage your primary subdomain and custom domains.</p>
+            </div>
+          </div>
+          <div class="ui-sheet card-box">
+            <div class="copy-field-row">
+              <input type="text" id="newDomainInput" placeholder="e.g. play.yourdomain.com" autocomplete="off" />
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="addDomainBtn" style="height: 38px;">Add Domain</button>
+            </div>
+            <div class="domain-list" id="projDomainList"></div>
+            <div class="dns-box">
+              <strong>DNS Setup Instructions:</strong> Point an <span class="mono">A</span> record for your custom domain to <strong class="mono">162.35.58.55</strong> (Cloudflare proxy supported).
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- 3-Step Deployment Wizard Modal -->
+  <!-- DELETE PROJECT CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="deleteModal" aria-hidden="true">
+    <div class="ui-sheet modal-dialog" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" style="margin-bottom: 4px; color: #b91c1c;">Danger Zone</p>
+          <h3 id="deleteModalTitle">Delete project?</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeDeleteModal" aria-label="Close">&times;</button>
+      </div>
+      <p style="font-size: 14px; color: var(--gray-600); margin-bottom: 18px;" id="deleteModalDesc">
+        This will permanently stop and delete your container and all stored files. This action cannot be undone.
+      </p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="ui-button ui-button-secondary ui-button-md" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="ui-button btn-danger-solid ui-button-md" id="confirmDeleteBtn">Delete Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-STEP DEPLOYMENT WIZARD MODAL (GitHub OAuth Picker + Upload .zip) -->
   <div class="modal-backdrop" id="deployModal" aria-hidden="true">
     <div class="ui-sheet wizard-dialog" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
       <div class="modal-head">
@@ -1575,46 +515,25 @@
         <button type="button" class="modal-close" id="closeDeployModal" aria-label="Close">&times;</button>
       </div>
 
-      <!-- Step Progress Indicator -->
       <div class="wizard-steps" id="wizardSteps">
-        <div class="wiz-step active" data-step-ind="1">
-          <span class="wiz-num">1</span>
-          <span>Repository</span>
-        </div>
-        <div class="wiz-step" data-step-ind="2">
-          <span class="wiz-num">2</span>
-          <span>Configure &amp; Env</span>
-        </div>
-        <div class="wiz-step" data-step-ind="3">
-          <span class="wiz-num">3</span>
-          <span>Review &amp; Deploy</span>
-        </div>
+        <div class="wiz-step active" data-step-ind="1"><span class="wiz-num">1</span><span>Repository</span></div>
+        <div class="wiz-step" data-step-ind="2"><span class="wiz-num">2</span><span>Configure &amp; Env</span></div>
+        <div class="wiz-step" data-step-ind="3"><span class="wiz-num">3</span><span>Review &amp; Deploy</span></div>
       </div>
 
-      <div class="deploy-error" id="deployError" style="margin-bottom: 14px;"></div>
+      <div class="deploy-error" id="deployError" style="margin-bottom: 12px;"></div>
 
-      <!-- STEP 1: Connect GitHub Repo OR Upload .zip -->
+      <!-- STEP 1 -->
       <div class="wizard-pane active" id="step1Pane">
-        <!-- Source Mode 2-Tab Switcher -->
-        <div class="source-tabs" role="tablist" aria-label="Deployment source">
-          <button type="button" class="source-tab active" data-source-tab="github" role="tab" aria-selected="true">
-            GitHub Repository
-          </button>
-          <button type="button" class="source-tab" data-source-tab="upload" role="tab" aria-selected="false">
-            Upload Files (.zip)
-          </button>
+        <div class="source-tabs" role="tablist">
+          <button type="button" class="source-tab active" data-source-tab="github">GitHub Repository</button>
+          <button type="button" class="source-tab" data-source-tab="upload">Upload Files (.zip)</button>
         </div>
 
-        <!-- TAB 1: GitHub Repository -->
         <div class="source-pane active" id="sourceGithubPane">
           <div class="gh-connect-card" id="ghConnectCard">
             <p>Connect your GitHub account to pick from your public and private repositories.</p>
-            <button type="button" class="ui-button ui-button-secondary ui-button-md" id="connectGhBtn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-              </svg>
-              Connect GitHub Account
-            </button>
+            <button type="button" class="ui-button ui-button-secondary ui-button-md" id="connectGhBtn">Connect GitHub Account</button>
           </div>
 
           <div class="gh-picker-wrap" id="ghPickerWrap">
@@ -1626,56 +545,38 @@
           </div>
 
           <button type="button" class="fallback-link-btn" id="togglePublicUrlBtn">Or paste a public repo URL</button>
-
           <div class="public-url-box" id="publicUrlBox">
             <div class="repo-scan-row">
               <input type="url" id="repoUrlInput" placeholder="https://github.com/owner/repo" autocomplete="off" />
-              <button type="button" class="ui-button ui-button-secondary ui-button-md" id="scanRepoBtn" style="height: 40px;">
-                Scan Repository
-              </button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="scanRepoBtn" style="height: 38px;">Scan Repository</button>
             </div>
           </div>
 
-          <p class="scan-notice" id="scanNotice">Connect GitHub or paste a public URL to auto-detect branch, framework, and entry file.</p>
+          <p class="scan-notice" id="scanNotice">Connect GitHub or paste a public URL to auto-detect branch and entry file.</p>
 
-          <div class="detected-card" id="detectedCard">
+          <div class="detected-card">
             <div class="detected-top">
-              <span class="detected-title">Auto-Detected Settings</span>
+              <strong style="font-size: 13px;">Auto-Detected Settings</strong>
               <span class="runtime-badge" id="runtimeBadge">Node.js</span>
             </div>
             <div class="form-row-2">
-              <label class="form-field">
-                <span>Branch</span>
-                <input type="text" id="branchInput" value="main" placeholder="main" />
-              </label>
-              <label class="form-field">
-                <span>Main File</span>
-                <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
-              </label>
+              <label class="form-field"><span>Branch</span><input type="text" id="branchInput" value="main" /></label>
+              <label class="form-field"><span>Main File</span><input type="text" id="mainFileInput" value="index.js" /></label>
             </div>
           </div>
         </div>
 
-        <!-- TAB 2: Upload Files (.zip) -->
         <div class="source-pane" id="sourceUploadPane">
           <input type="file" id="zipFileInput" accept=".zip,application/zip" hidden />
-          <div class="dropzone" id="zipDropzone" role="button" tabindex="0" aria-label="Upload project .zip file">
-            <div class="dropzone-title">Drop your project .zip here, or click to browse</div>
-            <div class="dropzone-sub">Accepts .zip archives up to 50 MB (HTML5 games, Node.js apps, or Discord bots)</div>
+          <div class="dropzone" id="zipDropzone" role="button" tabindex="0">
+            <strong style="font-size: 14px; display: block; margin-bottom: 4px;">Drop your project .zip here, or click to browse</strong>
+            <span style="font-size: 12.5px; color: var(--gray-500);">Accepts .zip files up to 50 MB</span>
           </div>
-
           <div class="zip-selected-card" id="zipSelectedCard">
-            <div>
-              <strong class="mono" id="zipFileName">project.zip</strong>
-              <span style="color: var(--gray-500); margin-left: 8px;" id="zipFileSize">0 MB</span>
-            </div>
-            <button type="button" class="node-dismiss" id="clearZipBtn">Remove</button>
+            <div><strong class="mono" id="zipFileName">project.zip</strong> <span id="zipFileSize" style="color: var(--gray-500); margin-left: 6px;"></span></div>
+            <button type="button" class="fallback-link-btn" id="clearZipBtn" style="color: #dc2626;">Remove</button>
           </div>
-
-          <label class="form-field">
-            <span>Main File (entry point after unzipping)</span>
-            <input type="text" id="uploadMainFileInput" value="index.js" placeholder="index.js" />
-          </label>
+          <label class="form-field"><span>Main File (after unzipping)</span><input type="text" id="uploadMainFileInput" value="index.js" /></label>
         </div>
 
         <div class="wizard-footer">
@@ -1684,24 +585,14 @@
         </div>
       </div>
 
-      <!-- STEP 2: Configure App & Environment Variables -->
+      <!-- STEP 2 -->
       <div class="wizard-pane" id="step2Pane">
         <div class="form-row-2">
-          <label class="form-field">
-            <span>App Name</span>
-            <input type="text" id="appNameInput" placeholder="My App" required />
-          </label>
+          <label class="form-field"><span>App Name</span><input type="text" id="appNameInput" placeholder="My App" /></label>
           <label class="form-field">
             <span>Subdomain</span>
             <div class="subdomain-wrap">
-              <input
-                type="text"
-                id="subdomainInput"
-                placeholder="my-app"
-                pattern="[a-z0-9-]+"
-                autocomplete="off"
-                required
-              />
+              <input type="text" id="subdomainInput" placeholder="my-app" autocomplete="off" />
               <span class="subdomain-suffix">.lancehost.space</span>
             </div>
           </label>
@@ -1709,13 +600,12 @@
 
         <div class="form-field">
           <span>Plan</span>
-          <div class="plan-picker" id="planPicker">
+          <div class="plan-picker">
             <button type="button" class="plan-opt selected" data-plan="spark">
               <div class="plan-opt-name"><span>Spark</span></div>
               <div class="plan-opt-price">$2.50 / mo</div>
               <div class="plan-opt-spec">256MB RAM · 2GB Disk · 50% CPU</div>
             </button>
-
             <button type="button" class="plan-opt" data-plan="lodge">
               <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
               <div class="plan-opt-price">$3.50 / mo</div>
@@ -1724,24 +614,21 @@
           </div>
         </div>
 
-        <!-- Environment Variables -->
         <div class="env-section">
           <div class="env-head">
-            <span>Environment Variables</span>
-            <div class="env-head-actions">
+            <strong style="font-size: 13px;">Environment Variables</strong>
+            <div style="display: flex; gap: 6px;">
               <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="toggleEnvPasteBtn">Paste .env</button>
               <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="addEnvBtn">+ Add Variable</button>
             </div>
           </div>
-
           <div class="env-paste-box" id="envPasteBox">
-            <textarea id="envPasteArea" placeholder="PORT=3000&#10;API_KEY=your_secret_here"></textarea>
+            <textarea id="envPasteArea" placeholder="PORT=3000&#10;API_KEY=secret"></textarea>
             <div style="display: flex; justify-content: flex-end; gap: 6px;">
               <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="cancelEnvPasteBtn">Close</button>
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="applyEnvPasteBtn">Import lines</button>
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="applyEnvPasteBtn">Import</button>
             </div>
           </div>
-
           <div class="env-rows" id="envRows"></div>
         </div>
 
@@ -1751,1094 +638,39 @@
         </div>
       </div>
 
-      <!-- STEP 3: Review & Beta Access Deploy -->
+      <!-- STEP 3 -->
       <div class="wizard-pane" id="step3Pane">
         <div class="summary-card">
-          <div class="summary-row">
-            <span>Repository &amp; Branch</span>
-            <strong id="sumRepo">—</strong>
-          </div>
-          <div class="summary-row">
-            <span>Main File &amp; Runtime</span>
-            <strong id="sumMain">—</strong>
-          </div>
-          <div class="summary-row">
-            <span>Live URL</span>
-            <strong id="sumUrl">—</strong>
-          </div>
-          <div class="summary-row">
-            <span>Plan &amp; Region</span>
-            <strong id="sumPlan">—</strong>
-          </div>
-          <div class="summary-row">
-            <span>Environment Variables</span>
-            <strong id="sumEnv">0 variables configured</strong>
-          </div>
+          <div class="summary-row"><span>Source</span><strong id="sumRepo">—</strong></div>
+          <div class="summary-row"><span>Main File &amp; Runtime</span><strong id="sumMain">—</strong></div>
+          <div class="summary-row"><span>Live URL</span><strong id="sumUrl">—</strong></div>
+          <div class="summary-row"><span>Plan &amp; Region</span><strong id="sumPlan">—</strong></div>
+          <div class="summary-row"><span>Environment Variables</span><strong id="sumEnv">0 variables configured</strong></div>
         </div>
-
         <div class="beta-gate-box">
-          <label class="form-field">
-            <span>Beta Access Password</span>
-            <input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" required />
-          </label>
-          <span class="beta-gate-hint">Lance is currently in private beta — enter your access password to provision.</span>
+          <label class="form-field"><span>Beta Access Password</span><input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" /></label>
+          <span style="font-size: 12px; color: var(--gray-500);">Lance is currently in private beta — enter your access password to provision.</span>
         </div>
-
         <div class="wizard-footer">
           <button type="button" class="ui-button ui-button-secondary ui-button-md" id="backToStep2Btn">&larr; Back</button>
-          <button type="button" class="ui-button ui-button-accent ui-button-lg" id="submitDeployBtn">
-            Deploy Node
-          </button>
+          <button type="button" class="ui-button ui-button-accent ui-button-lg" id="submitDeployBtn">Deploy Node</button>
         </div>
       </div>
 
-      <!-- SUCCESS CONFIRMATION PANE -->
+      <!-- SUCCESS -->
       <div class="success-pane" id="successPane">
         <div class="success-icon">&#10003;</div>
         <h4 id="successTitle">Deployment started</h4>
-        <p id="successSub">Your container is provisioning in Los Angeles and will appear in your dashboard automatically.</p>
-        <div class="success-note">
-          Heads up: your container installs dependencies and boots right after deploy. If the URL shows 502 while starting, wait 15–30 seconds and refresh.
-        </div>
-        <div class="success-actions">
-          <a href="#" id="successOpenUrl" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-md">
-            Open live URL &#8599;
-          </a>
-          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="returnDashBtn">
-            Return to Dashboard
-          </button>
+        <p id="successSub" style="font-size: 13.5px; color: var(--gray-600);"></p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+          <a href="#" id="successOpenUrl" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-md">Open live URL &#8599;</a>
+          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="returnDashBtn">Return to Dashboard</button>
         </div>
       </div>
     </div>
   </div>
 
   <script src="config.js"></script>
-  <script type="module">
-    import {
-      onAuthChange,
-      signOutUser,
-      connectGitHubAccount,
-      getStoredGitHubToken,
-      deployNode,
-      subscribeServers,
-      clearRecentDeploy,
-      sendServerPower,
-      updateServerEnv,
-      deleteServer,
-      addCustomDomain,
-      removeCustomDomain,
-      redeployServer,
-      fetchServerLogs
-    } from './lance-backend.js';
-
-    const cfg = window.LANCE_CONFIG || { links: {} };
-    document.querySelectorAll('[data-link]').forEach((el) => {
-      const url = cfg.links?.[el.dataset.link];
-      if (url) el.setAttribute('href', url);
-    });
-
-    let currentUser = null;
-    let currentStep = 1;
-    let sourceMode = 'github'; // 'github' | 'upload'
-    let githubToken = getStoredGitHubToken();
-    let ghRepos = [];
-    let selectedGhRepoFull = '';
-    let selectedZipFile = null;
-    let selectedPlan = 'spark';
-    let detectedRuntime = 'Node.js';
-    let unsubscribeServers = null;
-    let latestServers = [];
-    let selectedServerId = null;
-
-    const deployModal = document.getElementById('deployModal');
-    const deployError = document.getElementById('deployError');
-    const repoUrlInput = document.getElementById('repoUrlInput');
-    const branchInput = document.getElementById('branchInput');
-    const mainFileInput = document.getElementById('mainFileInput');
-    const appNameInput = document.getElementById('appNameInput');
-    const subdomainInput = document.getElementById('subdomainInput');
-    const accessPasswordInput = document.getElementById('accessPasswordInput');
-    const scanNotice = document.getElementById('scanNotice');
-    const runtimeBadge = document.getElementById('runtimeBadge');
-
-    function showError(msg) {
-      deployError.textContent = msg;
-      deployError.classList.add('show');
-    }
-
-    function clearError() {
-      deployError.textContent = '';
-      deployError.classList.remove('show');
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    function sanitizeSubdomain(str) {
-      return String(str || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 48);
-    }
-
-    // --- Wizard Navigation ---
-    function goToStep(step) {
-      clearError();
-      currentStep = step;
-      document.getElementById('wizardSteps').style.display = step === 4 ? 'none' : 'grid';
-      document.getElementById('step1Pane').classList.toggle('active', step === 1);
-      document.getElementById('step2Pane').classList.toggle('active', step === 2);
-      document.getElementById('step3Pane').classList.toggle('active', step === 3);
-      document.getElementById('successPane').classList.toggle('active', step === 4);
-
-      document.querySelectorAll('[data-step-ind]').forEach((el) => {
-        const n = Number(el.dataset.stepInd);
-        el.classList.toggle('active', n === step);
-        el.classList.toggle('done', n < step);
-      });
-
-      if (step === 3) populateSummary();
-    }
-
-    function setSourceMode(mode) {
-      clearError();
-      sourceMode = mode;
-      document.querySelectorAll('[data-source-tab]').forEach((tab) => {
-        const isActive = tab.dataset.sourceTab === mode;
-        tab.classList.toggle('active', isActive);
-        tab.setAttribute('aria-selected', String(isActive));
-      });
-      document.getElementById('sourceGithubPane').classList.toggle('active', mode === 'github');
-      document.getElementById('sourceUploadPane').classList.toggle('active', mode === 'upload');
-    }
-
-    document.querySelectorAll('[data-source-tab]').forEach((tab) => {
-      tab.addEventListener('click', () => setSourceMode(tab.dataset.sourceTab));
-    });
-
-    function formatRelativeTime(iso) {
-      if (!iso) return '';
-      const diffMs = Date.now() - Date.parse(iso);
-      const mins = Math.floor(diffMs / 60000);
-      if (mins < 60) return `${Math.max(1, mins)}m ago`;
-      const hrs = Math.floor(mins / 60);
-      if (hrs < 24) return `${hrs}h ago`;
-      const days = Math.floor(hrs / 24);
-      return `${days}d ago`;
-    }
-
-    function renderGhRepoList(filter = '') {
-      const listEl = document.getElementById('ghRepoList');
-      const q = filter.trim().toLowerCase();
-      const filtered = ghRepos.filter((r) =>
-        !q || r.full_name.toLowerCase().includes(q) || (r.language || '').toLowerCase().includes(q)
-      );
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12.5px; color: var(--gray-500);">No matching repositories found.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map((r) => `
-        <div class="gh-repo-row ${selectedGhRepoFull === r.full_name ? 'selected' : ''}">
-          <div class="gh-repo-meta">
-            <div class="gh-repo-name">
-              <span class="mono">${escapeHtml(r.name)}</span>
-              <span class="vis-pill ${r.private ? 'priv' : ''}">${r.private ? 'Private' : 'Public'}</span>
-            </div>
-            <div class="gh-repo-sub">${escapeHtml(r.language || 'Code')} · Updated ${escapeHtml(formatRelativeTime(r.updated_at))}</div>
-          </div>
-          <button type="button" class="ui-button ${selectedGhRepoFull === r.full_name ? 'ui-button-accent' : 'ui-button-secondary'} ui-button-sm" data-pick-repo="${escapeHtml(r.full_name)}">
-            ${selectedGhRepoFull === r.full_name ? 'Selected' : 'Select'}
-          </button>
-        </div>
-      `).join('');
-
-      listEl.querySelectorAll('[data-pick-repo]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const repo = ghRepos.find((r) => r.full_name === btn.dataset.pickRepo);
-          if (!repo) return;
-          selectedGhRepoFull = repo.full_name;
-          repoUrlInput.value = repo.html_url;
-          branchInput.value = repo.default_branch || 'main';
-          appNameInput.value = repo.name;
-          subdomainInput.value = sanitizeSubdomain(repo.name);
-          renderGhRepoList(document.getElementById('ghSearchInput').value);
-          scanRepository(repo.owner.login, repo.name, repo.default_branch || 'main');
-        });
-      });
-    }
-
-    async function loadGitHubRepos() {
-      if (!githubToken) return;
-      document.getElementById('ghConnectCard').style.display = 'none';
-      document.getElementById('ghPickerWrap').classList.add('active');
-      document.getElementById('ghRepoList').innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12.5px; color: var(--gray-500);">Loading your repositories...</div>`;
-
-      try {
-        const res = await fetch('https://api.github.com/user/repos?sort=updated&per_page=100', {
-          headers: { 'Authorization': `Bearer ${githubToken}` }
-        });
-        if (!res.ok) throw new Error(`GitHub returned HTTP ${res.status}`);
-        ghRepos = await res.json();
-        renderGhRepoList(document.getElementById('ghSearchInput').value);
-      } catch (err) {
-        scanNotice.textContent = `Could not load GitHub repos (${err.message}). Try reconnecting or paste a public URL below.`;
-        scanNotice.className = 'scan-notice warn';
-        document.getElementById('ghConnectCard').style.display = 'flex';
-        document.getElementById('ghPickerWrap').classList.remove('active');
-      }
-    }
-
-    document.getElementById('connectGhBtn').addEventListener('click', async () => {
-      clearError();
-      const btn = document.getElementById('connectGhBtn');
-      btn.disabled = true;
-      btn.textContent = 'Connecting GitHub...';
-      try {
-        githubToken = await connectGitHubAccount();
-        await loadGitHubRepos();
-      } catch (err) {
-        showError(err.message || 'Could not connect GitHub account.');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg> Connect GitHub Account`;
-      }
-    });
-
-    document.getElementById('ghSearchInput').addEventListener('input', (e) => renderGhRepoList(e.target.value));
-    document.getElementById('refreshGhReposBtn').addEventListener('click', loadGitHubRepos);
-    document.getElementById('togglePublicUrlBtn').addEventListener('click', () => {
-      document.getElementById('publicUrlBox').classList.toggle('open');
-    });
-
-    // --- Tab 2: .zip Drag-and-Drop ---
-    const zipInput = document.getElementById('zipFileInput');
-    const zipDropzone = document.getElementById('zipDropzone');
-    const zipSelectedCard = document.getElementById('zipSelectedCard');
-
-    function handleZipSelect(file) {
-      clearError();
-      if (!file) return;
-      if (!file.name.toLowerCase().endsWith('.zip')) {
-        showError('Please select a .zip archive.');
-        return;
-      }
-      if (file.size > 50 * 1024 * 1024) {
-        showError('File is larger than the 50 MB upload limit.');
-        return;
-      }
-      selectedZipFile = file;
-      document.getElementById('zipFileName').textContent = file.name;
-      document.getElementById('zipFileSize').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
-      zipSelectedCard.classList.add('show');
-
-      const baseName = file.name.replace(/\.zip$/i, '');
-      if (!appNameInput.value.trim()) appNameInput.value = baseName;
-      if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(baseName);
-    }
-
-    zipDropzone.addEventListener('click', () => zipInput.click());
-    zipDropzone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zipInput.click(); }
-    });
-    zipInput.addEventListener('change', () => handleZipSelect(zipInput.files[0]));
-    zipDropzone.addEventListener('dragover', (e) => { e.preventDefault(); zipDropzone.classList.add('dragover'); });
-    zipDropzone.addEventListener('dragleave', () => zipDropzone.classList.remove('dragover'));
-    zipDropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      zipDropzone.classList.remove('dragover');
-      handleZipSelect(e.dataTransfer.files[0]);
-    });
-    document.getElementById('clearZipBtn').addEventListener('click', () => {
-      selectedZipFile = null;
-      zipInput.value = '';
-      zipSelectedCard.classList.remove('show');
-    });
-
-    function resetWizard() {
-      setSourceMode('github');
-      selectedGhRepoFull = '';
-      selectedZipFile = null;
-      zipInput.value = '';
-      zipSelectedCard.classList.remove('show');
-      document.getElementById('uploadMainFileInput').value = 'index.js';
-      repoUrlInput.value = '';
-      branchInput.value = 'main';
-      mainFileInput.value = 'index.js';
-      appNameInput.value = '';
-      subdomainInput.value = '';
-      accessPasswordInput.value = '';
-      detectedRuntime = 'Node.js';
-      runtimeBadge.textContent = 'Node.js';
-      scanNotice.textContent = 'Connect GitHub or paste a public URL to auto-detect branch, framework, and entry file.';
-      scanNotice.className = 'scan-notice';
-      document.getElementById('envRows').innerHTML = '';
-      document.getElementById('envPasteBox').classList.remove('open');
-      addEnvRow();
-      if (githubToken) loadGitHubRepos();
-      goToStep(1);
-    }
-
-    function openDeployModal(planOverride) {
-      resetWizard();
-      if (planOverride) selectPlan(planOverride);
-      deployModal.classList.add('open');
-      deployModal.setAttribute('aria-hidden', 'false');
-    }
-
-    function closeDeployModal() {
-      deployModal.classList.remove('open');
-      deployModal.setAttribute('aria-hidden', 'true');
-    }
-
-    function selectPlan(planKey) {
-      const norm = String(planKey || '').toLowerCase();
-      if (norm !== 'spark' && norm !== 'lodge') return;
-      selectedPlan = norm;
-      document.querySelectorAll('.plan-opt').forEach((b) => {
-        b.classList.toggle('selected', b.dataset.plan === selectedPlan);
-      });
-    }
-
-    document.querySelectorAll('.plan-opt').forEach((btn) => {
-      btn.addEventListener('click', () => selectPlan(btn.dataset.plan));
-    });
-
-    // --- Step 1: GitHub Auto-Scanner ---
-    function parseGitHubUrl(raw) {
-      const m = raw.trim().match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i);
-      if (!m) return null;
-      return { owner: m[1], repo: m[2] };
-    }
-
-    function decodeBase64Utf8(b64) {
-      const bin = atob(b64.replace(/\s+/g, ''));
-      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
-    }
-
-    async function scanRepository(optOwner, optRepo, optBranch) {
-      clearError();
-      const parsed = (optOwner && optRepo)
-        ? { owner: optOwner, repo: optRepo }
-        : parseGitHubUrl(repoUrlInput.value);
-
-      if (!parsed) {
-        scanNotice.textContent = 'Enter a valid GitHub URL (e.g. https://github.com/owner/repo).';
-        scanNotice.className = 'scan-notice warn';
-        return;
-      }
-
-      const headers = githubToken ? { 'Authorization': `Bearer ${githubToken}` } : {};
-      const scanBtn = document.getElementById('scanRepoBtn');
-      scanBtn.disabled = true;
-      scanBtn.textContent = 'Scanning...';
-      scanNotice.textContent = `Scanning ${parsed.owner}/${parsed.repo}...`;
-      scanNotice.className = 'scan-notice';
-
-      try {
-        let defBranch = optBranch || '';
-        if (!defBranch) {
-          const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
-          if (!repoRes.ok) {
-            throw new Error(
-              repoRes.status === 404
-                ? 'Repository not found or private. Connect GitHub above or configure settings manually below.'
-                : `GitHub API returned HTTP ${repoRes.status}. You can still enter settings manually.`
-            );
-          }
-          const repoData = await repoRes.json();
-          defBranch = repoData.default_branch || 'main';
-          if (!appNameInput.value.trim()) appNameInput.value = repoData.name || parsed.repo;
-          if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(repoData.name || parsed.repo);
-        }
-        branchInput.value = defBranch;
-
-        // Fetch package.json (using GitHub token when connected so private repos work too)
-        let mainFile = 'index.js';
-        let runtime = 'Node.js';
-
-        const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`, { headers });
-        if (pkgRes.ok) {
-          const pkgFile = await pkgRes.json();
-          if (pkgFile.content) {
-            const pkg = JSON.parse(decodeBase64Utf8(pkgFile.content));
-            if (pkg.main && typeof pkg.main === 'string') {
-              mainFile = pkg.main.replace(/^\.\//, '');
-            } else if (pkg.scripts?.start) {
-              const startMatch = pkg.scripts.start.match(/node\s+([^\s&;]+)/);
-              if (startMatch) mainFile = startMatch[1].replace(/^\.\//, '');
-            }
-
-            const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-            if (deps.next) runtime = 'Next.js';
-            else if (deps['discord.js']) runtime = 'Discord.js';
-            else if (deps.express) runtime = 'Express · Node.js';
-            else runtime = 'Node.js';
-          }
-          scanNotice.textContent = `Scanned ${parsed.owner}/${parsed.repo} — detected ${runtime} on "${defBranch}" (${mainFile}).`;
-          scanNotice.className = 'scan-notice ok';
-        } else {
-          runtime = 'Static / Node.js';
-          scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} (no package.json detected — using defaults, editable below).`;
-          scanNotice.className = 'scan-notice ok';
-        }
-
-        detectedRuntime = runtime;
-        runtimeBadge.textContent = runtime;
-        mainFileInput.value = mainFile;
-      } catch (err) {
-        scanNotice.textContent = err.message || 'Could not scan repository. You can still continue manually.';
-        scanNotice.className = 'scan-notice warn';
-        if (!appNameInput.value.trim()) appNameInput.value = parsed.repo;
-        if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(parsed.repo);
-      } finally {
-        scanBtn.disabled = false;
-        scanBtn.textContent = 'Scan Repository';
-      }
-    }
-
-    document.getElementById('scanRepoBtn').addEventListener('click', () => scanRepository());
-    repoUrlInput.addEventListener('paste', () => {
-      setTimeout(() => {
-        if (parseGitHubUrl(repoUrlInput.value)) scanRepository();
-      }, 30);
-    });
-
-    // --- Step 2: Environment Variables ---
-    const envRowsEl = document.getElementById('envRows');
-
-    function addEnvRow(key = '', val = '') {
-      const row = document.createElement('div');
-      row.className = 'env-row';
-      row.innerHTML = `
-        <input type="text" class="env-key" placeholder="KEY" value="${escapeHtml(key)}" autocomplete="off" />
-        <input type="password" class="env-val" placeholder="VALUE" value="${escapeHtml(val)}" autocomplete="off" />
-        <button type="button" class="icon-btn env-eye" title="Show/hide value" aria-label="Show or hide value">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-          </svg>
-        </button>
-        <button type="button" class="icon-btn danger env-del" title="Remove variable" aria-label="Remove variable">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
-          </svg>
-        </button>
-      `;
-
-      row.querySelector('.env-eye').addEventListener('click', () => {
-        const valInput = row.querySelector('.env-val');
-        valInput.type = valInput.type === 'password' ? 'text' : 'password';
-      });
-
-      row.querySelector('.env-del').addEventListener('click', () => {
-        row.remove();
-      });
-
-      envRowsEl.appendChild(row);
-    }
-
-    function collectEnvVars() {
-      const obj = {};
-      envRowsEl.querySelectorAll('.env-row').forEach((row) => {
-        const k = row.querySelector('.env-key').value.trim();
-        const v = row.querySelector('.env-val').value;
-        if (k) obj[k] = v;
-      });
-      return obj;
-    }
-
-    document.getElementById('addEnvBtn').addEventListener('click', () => addEnvRow());
-    document.getElementById('toggleEnvPasteBtn').addEventListener('click', () => {
-      document.getElementById('envPasteBox').classList.toggle('open');
-    });
-    document.getElementById('cancelEnvPasteBtn').addEventListener('click', () => {
-      document.getElementById('envPasteBox').classList.remove('open');
-    });
-    document.getElementById('applyEnvPasteBtn').addEventListener('click', () => {
-      const raw = document.getElementById('envPasteArea').value;
-      const lines = raw.split(/\r?\n/);
-      let added = 0;
-      lines.forEach((line) => {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) return;
-        const eqIdx = trimmed.indexOf('=');
-        if (eqIdx <= 0) return;
-        const k = trimmed.slice(0, eqIdx).trim();
-        let v = trimmed.slice(eqIdx + 1).trim();
-        if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-          v = v.slice(1, -1);
-        }
-        if (k) {
-          // Remove empty blank starter row if present
-          const firstRow = envRowsEl.querySelector('.env-row');
-          if (envRowsEl.children.length === 1 && firstRow && !firstRow.querySelector('.env-key').value.trim() && !firstRow.querySelector('.env-val').value) {
-            firstRow.remove();
-          }
-          addEnvRow(k, v);
-          added++;
-        }
-      });
-      if (added > 0) {
-        document.getElementById('envPasteArea').value = '';
-        document.getElementById('envPasteBox').classList.remove('open');
-      }
-    });
-
-    subdomainInput.addEventListener('input', () => {
-      const cleaned = subdomainInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
-      if (subdomainInput.value !== cleaned) subdomainInput.value = cleaned;
-    });
-
-    // Step 1 -> Step 2
-    document.getElementById('toStep2Btn').addEventListener('click', () => {
-      if (sourceMode === 'upload') {
-        if (!selectedZipFile) {
-          showError('Please upload a .zip project archive to continue.');
-          return;
-        }
-        goToStep(2);
-        return;
-      }
-
-      const repoUrl = repoUrlInput.value.trim();
-      if (!repoUrl) {
-        showError('Please select a GitHub repository or paste a public repo URL.');
-        return;
-      }
-      const parsed = parseGitHubUrl(repoUrl);
-      if (parsed) {
-        if (!appNameInput.value.trim()) appNameInput.value = parsed.repo;
-        if (!subdomainInput.value.trim()) subdomainInput.value = sanitizeSubdomain(parsed.repo);
-      }
-      goToStep(2);
-    });
-
-    // Step 2 -> Step 3
-    document.getElementById('toStep3Btn').addEventListener('click', () => {
-      if (!appNameInput.value.trim()) {
-        showError('Please enter an App Name.');
-        appNameInput.focus();
-        return;
-      }
-      const sub = subdomainInput.value.trim().toLowerCase();
-      if (!sub || !/^[a-z0-9-]+$/.test(sub)) {
-        showError('Subdomain must use lowercase letters, numbers, and hyphens only.');
-        subdomainInput.focus();
-        return;
-      }
-      goToStep(3);
-    });
-
-    document.getElementById('backToStep1Btn').addEventListener('click', () => goToStep(1));
-    document.getElementById('backToStep2Btn').addEventListener('click', () => goToStep(2));
-
-    function populateSummary() {
-      const sub = subdomainInput.value.trim().toLowerCase();
-      const envCount = Object.keys(collectEnvVars()).length;
-      const planText = selectedPlan === 'lodge' ? 'Lodge ($3.50/mo) · Los Angeles' : 'Spark ($2.50/mo) · Los Angeles';
-
-      if (sourceMode === 'upload') {
-        const upMain = document.getElementById('uploadMainFileInput').value.trim() || 'index.js';
-        const mb = selectedZipFile ? `${(selectedZipFile.size / (1024 * 1024)).toFixed(2)} MB` : '';
-        document.getElementById('sumRepo').textContent = `Upload: ${selectedZipFile?.name || 'archive.zip'} (${mb})`;
-        document.getElementById('sumMain').textContent = `${upMain} · Zip Bundle`;
-      } else {
-        const repo = repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '');
-        const branch = branchInput.value.trim() || 'main';
-        const mainFile = mainFileInput.value.trim() || 'index.js';
-        document.getElementById('sumRepo').textContent = `${repo} (${branch})`;
-        document.getElementById('sumMain').textContent = `${mainFile} · ${detectedRuntime}`;
-      }
-
-      document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
-      document.getElementById('sumPlan').textContent = planText;
-      document.getElementById('sumEnv').textContent =
-        envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
-    }
-
-    // Step 3: Deploy Submit (GitHub or Upload .zip)
-    document.getElementById('submitDeployBtn').addEventListener('click', async () => {
-      clearError();
-      const accessPassword = accessPasswordInput.value;
-      if (!accessPassword) {
-        showError('Please enter the beta access password.');
-        accessPasswordInput.focus();
-        return;
-      }
-
-      const btn = document.getElementById('submitDeployBtn');
-      btn.disabled = true;
-      btn.textContent = 'Provisioning container...';
-
-      try {
-        const isUpload = sourceMode === 'upload';
-        const chosenMainFile = isUpload
-          ? (document.getElementById('uploadMainFileInput').value.trim() || 'index.js')
-          : (mainFileInput.value.trim() || 'index.js');
-
-        const result = await deployNode({
-          sourceType: sourceMode,
-          name: appNameInput.value.trim(),
-          subdomain: subdomainInput.value.trim().toLowerCase(),
-          repoUrl: isUpload ? '' : repoUrlInput.value.trim(),
-          branch: branchInput.value.trim() || 'main',
-          mainFile: chosenMainFile,
-          plan: selectedPlan,
-          envVars: collectEnvVars(),
-          githubToken: isUpload ? '' : githubToken,
-          zipFile: isUpload ? selectedZipFile : null,
-          accessPassword,
-          onProgress: (label) => {
-            btn.textContent = label;
-          }
-        });
-
-        const liveUrl = result.url || `https://${subdomainInput.value.trim().toLowerCase()}.lancehost.space`;
-        document.getElementById('successTitle').textContent = `${appNameInput.value.trim()} is deploying`;
-        document.getElementById('successSub').textContent =
-          `Your ${selectedPlan === 'lodge' ? 'Lodge' : 'Spark'} container is provisioning in Los Angeles and is now tracked in your dashboard.`;
-        document.getElementById('successOpenUrl').href = liveUrl;
-        goToStep(4);
-      } catch (err) {
-        showError(err.message || 'Deployment failed. Please try again.');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Deploy Node';
-      }
-    });
-
-    // Modal Open/Close Triggers
-    document.getElementById('openDeployBtn').addEventListener('click', () => openDeployModal());
-    document.getElementById('navDeployBtn').addEventListener('click', () => openDeployModal());
-    document.getElementById('closeDeployModal').addEventListener('click', closeDeployModal);
-    document.getElementById('cancelStep1').addEventListener('click', closeDeployModal);
-    document.getElementById('returnDashBtn').addEventListener('click', closeDeployModal);
-    deployModal.addEventListener('click', (e) => {
-      if (e.target === deployModal) closeDeployModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && deployModal.classList.contains('open')) closeDeployModal();
-    });
-
-    // --- Live Firestore Servers Rendering + Click-to-Open Node Detail ---
-    function showDetailFeedback(msg, isError = false) {
-      const el = document.getElementById('detailFeedback');
-      el.textContent = msg;
-      el.className = `detail-feedback ${isError ? 'err' : 'ok'}`;
-    }
-
-    function clearDetailFeedback() {
-      const el = document.getElementById('detailFeedback');
-      el.textContent = '';
-      el.className = 'detail-feedback';
-    }
-
-    function addDetailEnvRow(key = '', val = '') {
-      const container = document.getElementById('detailEnvRows');
-      const row = document.createElement('div');
-      row.className = 'env-row';
-      row.innerHTML = `
-        <input type="text" class="env-key" placeholder="KEY" value="${escapeHtml(key)}" autocomplete="off" />
-        <input type="password" class="env-val" placeholder="VALUE" value="${escapeHtml(val)}" autocomplete="off" />
-        <button type="button" class="icon-btn env-eye" title="Show/hide value" aria-label="Show or hide value">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-          </svg>
-        </button>
-        <button type="button" class="icon-btn danger env-del" title="Remove variable" aria-label="Remove variable">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
-          </svg>
-        </button>
-      `;
-      row.querySelector('.env-eye').addEventListener('click', () => {
-        const inp = row.querySelector('.env-val');
-        inp.type = inp.type === 'password' ? 'text' : 'password';
-      });
-      row.querySelector('.env-del').addEventListener('click', () => row.remove());
-      container.appendChild(row);
-    }
-
-    function collectDetailEnvVars() {
-      const obj = {};
-      document.querySelectorAll('#detailEnvRows .env-row').forEach((row) => {
-        const k = row.querySelector('.env-key').value.trim();
-        const v = row.querySelector('.env-val').value;
-        if (k) obj[k] = v;
-      });
-      return obj;
-    }
-
-    function openNodeDetail(serverId, populateEnv = true) {
-      const server = latestServers.find((s) => s.id === serverId);
-      if (!server) return;
-      selectedServerId = server.id;
-
-      const statusRaw = String(server.status || 'provisioning').toLowerCase();
-      const isOnline = statusRaw === 'online' || statusRaw === 'running' || statusRaw === 'active';
-      const isErr = statusRaw === 'error' || statusRaw === 'failed' || statusRaw === 'stopped';
-      const statusClass = isOnline ? 'online' : (isErr ? 'error' : 'provisioning');
-      const liveUrl = server.url || (server.subdomain ? `https://${server.subdomain}.lancehost.space` : '');
-      const planRaw = String(server.plan || 'spark').toLowerCase();
-
-      document.getElementById('detailName').textContent = server.name || server.subdomain || 'Node';
-      document.getElementById('detailPlan').textContent = planRaw;
-      const badge = document.getElementById('detailStatusBadge');
-      badge.className = `status-badge ${statusClass}`;
-      document.getElementById('detailStatusDot').className = isOnline ? 'dot-emerald' : 'dot-amber';
-      document.getElementById('detailStatusText').textContent = statusRaw;
-      document.getElementById('detailSub').textContent = liveUrl || 'Provisioning URL...';
-
-      const visitBtn = document.getElementById('detailVisitBtn');
-      visitBtn.href = liveUrl || '#';
-      visitBtn.style.display = liveUrl ? 'inline-flex' : 'none';
-
-      document.getElementById('healthStatusVal').textContent = isOnline ? 'Healthy · Online' : (statusRaw === 'stopped' ? 'Stopped' : 'Provisioning');
-      document.getElementById('healthPlanSpec').textContent = planRaw === 'lodge' ? '512MB RAM · 5GB Disk' : '256MB RAM · 2GB Disk';
-      document.getElementById('healthEntry').textContent = `${server.branch || 'main'} · ${server.mainFile || 'index.js'}`;
-
-      const urlLink = document.getElementById('detailUrlLink');
-      urlLink.textContent = liveUrl || 'Pending';
-      urlLink.href = liveUrl || '#';
-
-      const repoLink = document.getElementById('detailRepoLink');
-      repoLink.textContent = server.repoUrl ? server.repoUrl.replace(/^https?:\/\//, '') : '—';
-      repoLink.href = server.repoUrl || '#';
-
-      // Networking & Custom Domains
-      const subHost = server.subdomain ? `${server.subdomain}.lancehost.space` : 'subdomain.lancehost.space';
-      document.getElementById('dnsTargetHint').textContent = subHost;
-      document.getElementById('netEndpoint').textContent = liveUrl || 'Pending';
-      document.getElementById('netPort').textContent = `${server.port || 3000} (HTTP → HTTPS)`;
-
-      const domainListEl = document.getElementById('detailDomainList');
-      const customDomains = Array.isArray(server.customDomains) ? server.customDomains : [];
-      domainListEl.innerHTML = `
-        <div class="domain-row">
-          <div><span class="mono" style="font-weight: 500;">${escapeHtml(subHost)}</span> <span style="color: var(--gray-500); margin-left: 6px;">Primary</span></div>
-          <span class="status-badge online"><span class="dot-emerald"></span>Active</span>
-        </div>
-        ${customDomains.map((d) => `
-          <div class="domain-row">
-            <span class="mono">${escapeHtml(d)}</span>
-            <button type="button" class="node-dismiss" data-remove-domain="${escapeHtml(d)}">Remove</button>
-          </div>
-        `).join('')}
-      `;
-
-      domainListEl.querySelectorAll('[data-remove-domain]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          clearDetailFeedback();
-          try {
-            await removeCustomDomain(server.id, btn.dataset.removeDomain, server.subdomain);
-            showDetailFeedback(`Removed domain ${btn.dataset.removeDomain}.`);
-          } catch (err) {
-            showDetailFeedback(err.message || 'Could not remove domain.', true);
-          }
-        });
-      });
-
-      if (populateEnv) {
-        const envBox = document.getElementById('detailEnvRows');
-        envBox.innerHTML = '';
-        const entries = Object.entries(server.envVars || {});
-        if (entries.length === 0) {
-          addDetailEnvRow();
-        } else {
-          entries.forEach(([k, v]) => addDetailEnvRow(k, v));
-        }
-      }
-
-      document.getElementById('overviewView').style.display = 'none';
-      document.getElementById('nodeDetailView').classList.add('active');
-    }
-
-    function closeNodeDetail() {
-      selectedServerId = null;
-      clearDetailFeedback();
-      document.getElementById('nodeDetailView').classList.remove('active');
-      document.getElementById('overviewView').style.display = 'block';
-    }
-
-    document.getElementById('backToOverviewBtn').addEventListener('click', closeNodeDetail);
-    document.getElementById('detailAddEnvBtn').addEventListener('click', () => addDetailEnvRow());
-
-    document.querySelectorAll('[data-power-action]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const server = latestServers.find((s) => s.id === selectedServerId);
-        if (!server) return;
-        const action = btn.dataset.powerAction;
-        clearDetailFeedback();
-        btn.disabled = true;
-        const orig = btn.textContent;
-        btn.textContent = `${orig}...`;
-        try {
-          await sendServerPower(server.id, action, server.subdomain);
-          showDetailFeedback(`Sent "${action}" signal to ${server.name || server.subdomain}.`);
-        } catch (err) {
-          showDetailFeedback(err.message || `Could not ${action} node.`, true);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = orig;
-        }
-      });
-    });
-
-    document.getElementById('checkHealthBtn').addEventListener('click', async () => {
-      const server = latestServers.find((s) => s.id === selectedServerId);
-      if (!server) return;
-      const liveUrl = server.url || (server.subdomain ? `https://${server.subdomain}.lancehost.space` : '');
-      if (!liveUrl) return;
-      const valEl = document.getElementById('healthStatusVal');
-      valEl.textContent = 'Pinging...';
-      const t0 = performance.now();
-      try {
-        await fetch(liveUrl, { mode: 'no-cors' });
-        const ms = Math.max(1, Math.round(performance.now() - t0));
-        valEl.textContent = `Reachable · ${ms}ms`;
-      } catch {
-        valEl.textContent = 'Unreachable / Booting';
-      }
-    });
-
-    document.getElementById('saveDetailEnvBtn').addEventListener('click', async () => {
-      const server = latestServers.find((s) => s.id === selectedServerId);
-      if (!server) return;
-      clearDetailFeedback();
-      const btn = document.getElementById('saveDetailEnvBtn');
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-      try {
-        await updateServerEnv(server.id, collectDetailEnvVars(), server.subdomain);
-        showDetailFeedback('Environment variables saved and container restarting.');
-      } catch (err) {
-        showDetailFeedback(err.message || 'Could not update environment variables.', true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save Variables';
-      }
-    });
-
-    document.getElementById('addDomainBtn').addEventListener('click', async () => {
-      const server = latestServers.find((s) => s.id === selectedServerId);
-      const input = document.getElementById('newDomainInput');
-      const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-      if (!server || !domain) return;
-      clearDetailFeedback();
-      const btn = document.getElementById('addDomainBtn');
-      btn.disabled = true;
-      btn.textContent = 'Adding...';
-      try {
-        await addCustomDomain(server.id, domain, server.subdomain);
-        input.value = '';
-        showDetailFeedback(`Added custom domain ${domain}. Point its CNAME to ${server.subdomain}.lancehost.space.`);
-      } catch (err) {
-        showDetailFeedback(err.message || 'Could not add custom domain.', true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Add domain';
-      }
-    });
-
-    document.getElementById('copySftpDetailBtn').addEventListener('click', (e) => {
-      navigator.clipboard?.writeText('sftp://sftp.lancehost.space:2022');
-      e.target.textContent = 'Copied';
-      setTimeout(() => { e.target.textContent = 'Copy SFTP host'; }, 1500);
-    });
-
-    document.getElementById('redeployNodeBtn').addEventListener('click', async () => {
-      const server = latestServers.find((s) => s.id === selectedServerId);
-      if (!server) return;
-      clearDetailFeedback();
-      const btn = document.getElementById('redeployNodeBtn');
-      btn.disabled = true;
-      btn.textContent = 'Redeploying...';
-      try {
-        await redeployServer(server.id, server.subdomain);
-        showDetailFeedback(`Redeploy triggered for ${server.name || server.subdomain} (${server.branch || 'main'}).`);
-      } catch (err) {
-        showDetailFeedback(err.message || 'Could not trigger redeploy.', true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Redeploy';
-      }
-    });
-
-    document.getElementById('refreshLogsBtn').addEventListener('click', async () => {
-      const server = latestServers.find((s) => s.id === selectedServerId);
-      if (!server) return;
-      const pre = document.getElementById('detailLogsPre');
-      pre.textContent = 'Loading logs...';
-      try {
-        const res = await fetchServerLogs(server.id);
-        const lines = Array.isArray(res.logs) ? res.logs.join('\n') : (res.logs || 'No log output yet.');
-        pre.textContent = lines;
-      } catch (err) {
-        pre.textContent = `Could not fetch logs: ${err.message}`;
-      }
-    });
-
-    document.getElementById('deleteNodeBtn').addEventListener('click', async () => {
-      const server = latestServers.find((s) => s.id === selectedServerId);
-      if (!server) return;
-      const label = server.name || server.subdomain || server.id;
-      const confirmed = window.confirm(`Permanently delete "${label}"? This stops the container and removes its storage.`);
-      if (!confirmed) return;
-
-      clearDetailFeedback();
-      const btn = document.getElementById('deleteNodeBtn');
-      btn.disabled = true;
-      btn.textContent = 'Deleting...';
-      try {
-        await deleteServer(server.id, server.subdomain);
-        closeNodeDetail();
-      } catch (err) {
-        showDetailFeedback(err.message || 'Could not delete node.', true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Delete node';
-      }
-    });
-
-    function renderServers(servers) {
-      latestServers = servers;
-      const count = servers.length;
-      document.getElementById('serverCount').textContent = String(count);
-      document.getElementById('serverCountLabel').textContent =
-        count === 1 ? 'server provisioned' : 'servers provisioned';
-      document.getElementById('nodesMeta').textContent = `${count} total`;
-
-      if (selectedServerId) {
-        const stillExists = servers.find((s) => s.id === selectedServerId);
-        if (stillExists) openNodeDetail(selectedServerId, false);
-      }
-
-      const container = document.getElementById('nodesContainer');
-      if (count === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            No servers provisioned yet. Click <strong>+ Deploy a node</strong> above to launch your first container in Los Angeles.
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = `<div class="nodes-grid">${servers.map((server) => {
-        const statusRaw = String(server.status || 'provisioning').toLowerCase();
-        const isOnline = statusRaw === 'online' || statusRaw === 'running' || statusRaw === 'active';
-        const isErr = statusRaw === 'error' || statusRaw === 'failed' || statusRaw === 'stopped';
-        const statusClass = isOnline ? 'online' : (isErr ? 'error' : 'provisioning');
-        const dotClass = isOnline ? 'dot-emerald' : 'dot-amber';
-        const displayName = server.name || server.subdomain || 'Unnamed Server';
-        const planLabel = server.plan || 'spark';
-        const liveUrl = server.url || (server.subdomain ? `https://${server.subdomain}.lancehost.space` : '');
-        const repoUrl = server.repoUrl || '';
-        const branch = server.branch || 'main';
-        const mainFile = server.mainFile || 'index.js';
-
-        return `
-          <article class="ui-sheet node-card" data-open-node="${escapeHtml(server.id)}">
-            <div class="node-card-top">
-              <div class="node-title-group">
-                <span class="node-title">${escapeHtml(displayName)}</span>
-                <span class="plan-pill">${escapeHtml(planLabel)}</span>
-              </div>
-              <span class="status-badge ${statusClass}">
-                <span class="${dotClass}"></span>
-                ${escapeHtml(statusRaw)}
-              </span>
-            </div>
-
-            <div class="node-links">
-              <div class="node-link-row">
-                <span>Live URL</span>
-                ${liveUrl
-                  ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener">${escapeHtml(liveUrl)} &#8599;</a>`
-                  : `<span class="mono">Pending</span>`}
-              </div>
-              <div class="node-link-row">
-                <span>GitHub Repo</span>
-                ${repoUrl
-                  ? `<a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener">${escapeHtml(repoUrl.replace(/^https?:\/\//, ''))} &#8599;</a>`
-                  : `<span class="mono">—</span>`}
-              </div>
-            </div>
-
-            <div class="node-card-foot">
-              <span class="mono">${escapeHtml(branch)} · ${escapeHtml(mainFile)}</span>
-              ${server.localPending
-                ? `<button type="button" class="node-dismiss" data-dismiss-sub="${escapeHtml(server.subdomain)}">Dismiss pending</button>`
-                : `<span style="color: var(--orange-700); font-weight: 500;">Manage &rarr;</span>`}
-            </div>
-          </article>
-        `;
-      }).join('')}</div>`;
-
-      container.querySelectorAll('[data-open-node]').forEach((card) => {
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('a, button')) return;
-          clearDetailFeedback();
-          openNodeDetail(card.dataset.openNode, true);
-        });
-      });
-
-      container.querySelectorAll('[data-dismiss-sub]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!currentUser) return;
-          clearRecentDeploy(currentUser.uid, btn.dataset.dismissSub);
-          renderServers(servers.filter((s) => s.subdomain !== btn.dataset.dismissSub));
-        });
-      });
-    }
-
-    document.getElementById('signOutBtn').addEventListener('click', async () => {
-      if (unsubscribeServers) unsubscribeServers();
-      await signOutUser();
-      window.location.href = 'login.html';
-    });
-
-    onAuthChange((user) => {
-      if (!user) {
-        if (unsubscribeServers) unsubscribeServers();
-        const q = window.location.search || '';
-        window.location.href = `login.html${q}`;
-        return;
-      }
-
-      currentUser = user;
-      document.getElementById('topWorkspace').textContent = `${user.displayName}'s workspace`;
-      document.getElementById('userNameChip').textContent = user.displayName;
-      document.getElementById('userAvatar').textContent = (user.displayName || 'L')[0].toUpperCase();
-      document.getElementById('dashGreeting').textContent = `Hello again, ${user.displayName}`;
-      document.getElementById('dashEmailSub').textContent = `${user.email || 'Signed in'} · Los Angeles, CA · 10 Gbps Uplink`;
-      document.getElementById('dashRoot').style.opacity = '1';
-
-      if (unsubscribeServers) unsubscribeServers();
-      const warnEl = document.getElementById('firestoreWarn');
-      unsubscribeServers = subscribeServers(
-        user.uid,
-        (servers) => {
-          warnEl.classList.remove('show');
-          renderServers(servers);
-        },
-        (err) => {
-          warnEl.textContent = `Firestore live sync notice: ${err.message}. Check your Firestore security rules for the "servers" collection.`;
-          warnEl.classList.add('show');
-        }
-      );
-
-      const params = new URLSearchParams(window.location.search);
-      const planParam = params.get('plan');
-      if (planParam && ['spark', 'lodge'].includes(planParam.toLowerCase())) {
-        openDeployModal(planParam.toLowerCase());
-      }
-    });
-  </script>
+  <script type="module" src="dashboard.js"></script>
 </body>
 </html>
