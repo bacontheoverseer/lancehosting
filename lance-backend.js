@@ -311,6 +311,44 @@ export async function updateServerEnv(serverId, envVars, subdomain) {
   });
 }
 
+export async function deleteServer(serverId, subdomain) {
+  const res = await apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ subdomain })
+  });
+  if (auth?.currentUser?.uid && subdomain) {
+    clearRecentDeploy(auth.currentUser.uid, subdomain);
+  }
+  return res;
+}
+
+export async function addCustomDomain(serverId, domain, subdomain) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/domains`, {
+    method: 'POST',
+    body: JSON.stringify({ domain: domain.trim().toLowerCase(), subdomain })
+  });
+}
+
+export async function removeCustomDomain(serverId, domain, subdomain) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/domains/${encodeURIComponent(domain)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ subdomain })
+  });
+}
+
+export async function redeployServer(serverId, subdomain) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/redeploy`, {
+    method: 'POST',
+    body: JSON.stringify({ subdomain })
+  });
+}
+
+export async function fetchServerLogs(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/logs`, {
+    method: 'GET'
+  });
+}
+
 function readRecentDeploys(uid) {
   if (!uid) return [];
   try {

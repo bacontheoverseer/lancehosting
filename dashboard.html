@@ -317,6 +317,109 @@
       color: #b91c1c;
     }
 
+    .domain-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .domain-add-row input {
+      flex: 1;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--gray-950);
+      outline: none;
+    }
+
+    .domain-add-row input:focus {
+      border-color: var(--accent-to);
+    }
+
+    .domain-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .domain-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      font-size: 12.5px;
+    }
+
+    .dns-hint-box {
+      padding: 11px 13px;
+      border-radius: 7px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      font-size: 12.5px;
+      color: #0c4a6e;
+    }
+
+    .net-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .net-item {
+      padding: 12px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .net-item span {
+      font-size: 11.5px;
+      color: var(--gray-500);
+    }
+
+    .net-item strong {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--gray-950);
+      word-break: break-all;
+    }
+
+    .detail-logs-pre {
+      background: #0e1613;
+      color: #d6e8e2;
+      border-radius: 7px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      max-height: 220px;
+      overflow: auto;
+      margin: 0;
+    }
+
+    .danger-zone {
+      border-color: #fecaca;
+      background: #fffafa;
+    }
+
+    .danger-zone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
     .node-card-top {
       display: flex;
       align-items: center;
@@ -981,8 +1084,11 @@
     .dash-footer a:hover { color: var(--gray-950); }
 
     @media (max-width: 760px) {
-      .nodes-grid, .plan-picker, .wizard-steps, .health-grid {
+      .nodes-grid, .plan-picker, .wizard-steps, .health-grid, .net-grid {
         grid-template-columns: 1fr;
+      }
+      .domain-add-row {
+        flex-direction: column;
       }
       .splash-mascot { display: none; }
       .env-row {
@@ -1101,6 +1207,7 @@
             <div class="power-controls">
               <button type="button" class="ui-button ui-button-accent ui-button-sm" data-power-action="start">Start</button>
               <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-power-action="restart">Restart</button>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="redeployNodeBtn">Redeploy</button>
               <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-power-action="stop">Stop</button>
             </div>
           </div>
@@ -1143,6 +1250,50 @@
             </div>
           </div>
 
+          <!-- Custom Domains & Cloudflare DNS -->
+          <div class="ui-sheet detail-panel">
+            <div class="detail-panel-head">
+              <div>
+                <h3>Custom Domains</h3>
+                <p style="font-size: 12.5px; color: var(--gray-500); margin-top: 2px;">Connect custom domains or Cloudflare-proxied subdomains to this container.</p>
+              </div>
+            </div>
+            <div class="domain-add-row">
+              <input type="text" id="newDomainInput" placeholder="e.g. play.yourdomain.org" autocomplete="off" />
+              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="addDomainBtn" style="height: 36px;">Add domain</button>
+            </div>
+            <div class="domain-list" id="detailDomainList"></div>
+            <div class="dns-hint-box">
+              <strong>Cloudflare DNS Setup:</strong> Add a <span class="mono">CNAME</span> record pointing your domain to <span class="mono" id="dnsTargetHint">subdomain.lancehost.space</span> with Proxy enabled (orange cloud) for global caching and SSL.
+            </div>
+          </div>
+
+          <!-- Networking & SFTP Access -->
+          <div class="ui-sheet detail-panel">
+            <div class="detail-panel-head">
+              <h3>Networking &amp; SFTP</h3>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="copySftpDetailBtn">Copy SFTP host</button>
+            </div>
+            <div class="net-grid">
+              <div class="net-item">
+                <span>Public HTTPS Endpoint</span>
+                <strong id="netEndpoint">—</strong>
+              </div>
+              <div class="net-item">
+                <span>Container Port</span>
+                <strong id="netPort">3000 (HTTP → HTTPS)</strong>
+              </div>
+              <div class="net-item">
+                <span>SFTP Host &amp; Port</span>
+                <strong>sftp://sftp.lancehost.space:2022</strong>
+              </div>
+              <div class="net-item">
+                <span>Network &amp; DDoS Shield</span>
+                <strong>Los Angeles · 10 Gbps · SSL Active</strong>
+              </div>
+            </div>
+          </div>
+
           <!-- Environment Variables Editor -->
           <div class="ui-sheet detail-panel">
             <div class="detail-panel-head">
@@ -1156,6 +1307,26 @@
               </div>
             </div>
             <div class="env-rows" id="detailEnvRows"></div>
+          </div>
+
+          <!-- Container Logs -->
+          <div class="ui-sheet detail-panel">
+            <div class="detail-panel-head">
+              <h3>Container Logs</h3>
+              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshLogsBtn">Refresh logs</button>
+            </div>
+            <pre class="detail-logs-pre" id="detailLogsPre">Click "Refresh logs" to load recent container output.</pre>
+          </div>
+
+          <!-- Danger Zone: Delete Node -->
+          <div class="ui-sheet detail-panel danger-zone">
+            <div class="danger-zone-row">
+              <div>
+                <h3 style="font-size: 15px; font-weight: 600; color: #991b1b;">Delete node</h3>
+                <p style="font-size: 13px; color: var(--gray-600); margin-top: 2px;">Permanently stops and removes this container, its subdomain routing, and its disk storage.</p>
+              </div>
+              <button type="button" class="ui-button btn-danger-outline ui-button-md" id="deleteNodeBtn">Delete node</button>
+            </div>
           </div>
         </section>
       </div>
@@ -1375,7 +1546,12 @@
       subscribeServers,
       clearRecentDeploy,
       sendServerPower,
-      updateServerEnv
+      updateServerEnv,
+      deleteServer,
+      addCustomDomain,
+      removeCustomDomain,
+      redeployServer,
+      fetchServerLogs
     } from './lance-backend.js';
 
     const cfg = window.LANCE_CONFIG || { links: {} };
@@ -1857,6 +2033,39 @@
       repoLink.textContent = server.repoUrl ? server.repoUrl.replace(/^https?:\/\//, '') : '—';
       repoLink.href = server.repoUrl || '#';
 
+      // Networking & Custom Domains
+      const subHost = server.subdomain ? `${server.subdomain}.lancehost.space` : 'subdomain.lancehost.space';
+      document.getElementById('dnsTargetHint').textContent = subHost;
+      document.getElementById('netEndpoint').textContent = liveUrl || 'Pending';
+      document.getElementById('netPort').textContent = `${server.port || 3000} (HTTP → HTTPS)`;
+
+      const domainListEl = document.getElementById('detailDomainList');
+      const customDomains = Array.isArray(server.customDomains) ? server.customDomains : [];
+      domainListEl.innerHTML = `
+        <div class="domain-row">
+          <div><span class="mono" style="font-weight: 500;">${escapeHtml(subHost)}</span> <span style="color: var(--gray-500); margin-left: 6px;">Primary</span></div>
+          <span class="status-badge online"><span class="dot-emerald"></span>Active</span>
+        </div>
+        ${customDomains.map((d) => `
+          <div class="domain-row">
+            <span class="mono">${escapeHtml(d)}</span>
+            <button type="button" class="node-dismiss" data-remove-domain="${escapeHtml(d)}">Remove</button>
+          </div>
+        `).join('')}
+      `;
+
+      domainListEl.querySelectorAll('[data-remove-domain]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          clearDetailFeedback();
+          try {
+            await removeCustomDomain(server.id, btn.dataset.removeDomain, server.subdomain);
+            showDetailFeedback(`Removed domain ${btn.dataset.removeDomain}.`);
+          } catch (err) {
+            showDetailFeedback(err.message || 'Could not remove domain.', true);
+          }
+        });
+      });
+
       if (populateEnv) {
         const envBox = document.getElementById('detailEnvRows');
         envBox.innerHTML = '';
@@ -1935,6 +2144,87 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Variables';
+      }
+    });
+
+    document.getElementById('addDomainBtn').addEventListener('click', async () => {
+      const server = latestServers.find((s) => s.id === selectedServerId);
+      const input = document.getElementById('newDomainInput');
+      const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      if (!server || !domain) return;
+      clearDetailFeedback();
+      const btn = document.getElementById('addDomainBtn');
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+      try {
+        await addCustomDomain(server.id, domain, server.subdomain);
+        input.value = '';
+        showDetailFeedback(`Added custom domain ${domain}. Point its CNAME to ${server.subdomain}.lancehost.space.`);
+      } catch (err) {
+        showDetailFeedback(err.message || 'Could not add custom domain.', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Add domain';
+      }
+    });
+
+    document.getElementById('copySftpDetailBtn').addEventListener('click', (e) => {
+      navigator.clipboard?.writeText('sftp://sftp.lancehost.space:2022');
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy SFTP host'; }, 1500);
+    });
+
+    document.getElementById('redeployNodeBtn').addEventListener('click', async () => {
+      const server = latestServers.find((s) => s.id === selectedServerId);
+      if (!server) return;
+      clearDetailFeedback();
+      const btn = document.getElementById('redeployNodeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Redeploying...';
+      try {
+        await redeployServer(server.id, server.subdomain);
+        showDetailFeedback(`Redeploy triggered for ${server.name || server.subdomain} (${server.branch || 'main'}).`);
+      } catch (err) {
+        showDetailFeedback(err.message || 'Could not trigger redeploy.', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Redeploy';
+      }
+    });
+
+    document.getElementById('refreshLogsBtn').addEventListener('click', async () => {
+      const server = latestServers.find((s) => s.id === selectedServerId);
+      if (!server) return;
+      const pre = document.getElementById('detailLogsPre');
+      pre.textContent = 'Loading logs...';
+      try {
+        const res = await fetchServerLogs(server.id);
+        const lines = Array.isArray(res.logs) ? res.logs.join('\n') : (res.logs || 'No log output yet.');
+        pre.textContent = lines;
+      } catch (err) {
+        pre.textContent = `Could not fetch logs: ${err.message}`;
+      }
+    });
+
+    document.getElementById('deleteNodeBtn').addEventListener('click', async () => {
+      const server = latestServers.find((s) => s.id === selectedServerId);
+      if (!server) return;
+      const label = server.name || server.subdomain || server.id;
+      const confirmed = window.confirm(`Permanently delete "${label}"? This stops the container and removes its storage.`);
+      if (!confirmed) return;
+
+      clearDetailFeedback();
+      const btn = document.getElementById('deleteNodeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      try {
+        await deleteServer(server.id, server.subdomain);
+        closeNodeDetail();
+      } catch (err) {
+        showDetailFeedback(err.message || 'Could not delete node.', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Delete node';
       }
     });
 
