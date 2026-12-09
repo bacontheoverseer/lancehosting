@@ -630,7 +630,7 @@
           </label>
         </div>
 
-        <!-- 4-Option App Type Selector -->
+        <!-- 5-Option App Type Selector -->
         <div class="form-field">
           <span>App Type</span>
           <div class="apptype-grid" id="appTypePicker">
@@ -650,6 +650,10 @@
               <strong>Next.js</strong>
               <span>Builds and runs npm start</span>
             </button>
+            <button type="button" class="apptype-opt" data-apptype="dockerfile" style="grid-column: span 2;">
+              <strong>Dockerfile</strong>
+              <span>Build and run a custom container from your repo's Dockerfile</span>
+            </button>
           </div>
         </div>
 
@@ -657,6 +661,12 @@
         <label class="form-field" id="mainFileFieldWrap">
           <span>Main File</span>
           <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
+        </label>
+
+        <!-- Container Port input (shown only for Dockerfile) -->
+        <label class="form-field" id="containerPortFieldWrap" style="display: none;">
+          <span>Container Port</span>
+          <input type="number" id="containerPortInput" value="3000" min="1" max="65535" placeholder="3000" style="height: 38px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--gray-200); font-family: var(--font-mono); font-size: 13px;" />
         </label>
 
         <div class="form-field">

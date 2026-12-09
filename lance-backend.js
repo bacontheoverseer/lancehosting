@@ -376,9 +376,28 @@ export async function deleteServer(serverId, subdomain) {
     }
     return { ok: true, localOnly: true };
   }
-  const res = await apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}`, {
-    method: 'DELETE'
-  });
+
+  let res = {};
+  try {
+    res = await apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}`, {
+      method: 'DELETE'
+    });
+  } catch (err) {
+    // If backend says 404 (already removed on VPS), still clean up the Firestore doc & local cache
+    if (!String(err?.message || '').includes('404')) {
+      throw err;
+    }
+  }
+
+  // Also ensure the Firestore doc is removed if client rules allow it (silently ignored if Admin SDK already deleted it)
+  if (isFirebaseLive && db && serverId) {
+    try {
+      await deleteDoc(doc(db, 'servers', serverId));
+    } catch {
+      // Backend Admin SDK handles Firestore deletion when client delete is restricted
+    }
+  }
+
   if (auth?.currentUser?.uid && subdomain) {
     clearRecentDeploy(auth.currentUser.uid, subdomain);
   }
@@ -486,6 +505,7 @@ export function clearRecentDeploy(uid, subdomain) {
 export async function deployNode({
   sourceType = 'github',
   appType = 'node',
+  containerPort = 3000,
   name,
   subdomain,
   repoUrl = '',
@@ -507,15 +527,21 @@ export async function deployNode({
   const cleanName = name.trim();
   const cleanRepo = repoUrl.trim();
   const cleanBranch = (branch || 'main').trim();
-  const cleanAppType = ['static', 'node', 'vite', 'nextjs'].includes(appType) ? appType : 'node';
+  const cleanAppType = ['static', 'node', 'vite', 'nextjs', 'dockerfile'].includes(appType) ? appType : 'node';
   const cleanMain = cleanAppType === 'static' ? 'index.html' : (mainFile || 'index.js').trim();
   const cleanPlan = (plan || 'spark').toLowerCase();
+  const cleanPort = Number(containerPort) || 3000;
   const token = await auth.currentUser.getIdToken();
+
+  const dockerFields = cleanAppType === 'dockerfile'
+    ? { runtime: 'dockerfile', containerPort: cleanPort }
+    : {};
 
   const bodyPayload = sourceType === 'upload'
     ? {
         sourceType: 'upload',
         appType: cleanAppType,
+        ...dockerFields,
         name: cleanName,
         subdomain: cleanSubdomain,
         mainFile: cleanMain,
@@ -526,6 +552,7 @@ export async function deployNode({
     : {
         sourceType: 'github',
         appType: cleanAppType,
+        ...dockerFields,
         name: cleanName,
         subdomain: cleanSubdomain,
         repoUrl: cleanRepo,

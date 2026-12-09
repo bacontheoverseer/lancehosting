@@ -36,7 +36,7 @@ let cachedTraces = [];
 // Wizard State
 let wizardStep = 1;
 let sourceMode = 'github';
-let selectedAppType = 'node'; // 'static' | 'node' | 'vite' | 'nextjs'
+let selectedAppType = 'node'; // 'static' | 'node' | 'vite' | 'nextjs' | 'dockerfile'
 let githubToken = getStoredGitHubToken();
 let ghRepos = [];
 let selectedGhRepoFull = '';
@@ -48,11 +48,12 @@ const APP_TYPE_LABELS = {
   static: 'Static Site',
   node: 'Node.js / Bot',
   vite: 'Vite / React',
-  nextjs: 'Next.js'
+  nextjs: 'Next.js',
+  dockerfile: 'Dockerfile'
 };
 
 function selectAppType(type) {
-  const valid = ['static', 'node', 'vite', 'nextjs'].includes(type) ? type : 'node';
+  const valid = ['static', 'node', 'vite', 'nextjs', 'dockerfile'].includes(type) ? type : 'node';
   selectedAppType = valid;
   detectedRuntime = APP_TYPE_LABELS[valid];
   const badge = document.getElementById('runtimeBadge');
@@ -64,11 +65,18 @@ function selectAppType(type) {
 
   const mainWrap = document.getElementById('mainFileFieldWrap');
   const mainInp = document.getElementById('mainFileInput');
+  const portWrap = document.getElementById('containerPortFieldWrap');
+
   if (valid === 'node') {
     if (mainWrap) mainWrap.style.display = 'flex';
+    if (portWrap) portWrap.style.display = 'none';
     if (mainInp && mainInp.value === 'index.html') mainInp.value = 'index.js';
+  } else if (valid === 'dockerfile') {
+    if (mainWrap) mainWrap.style.display = 'none';
+    if (portWrap) portWrap.style.display = 'flex';
   } else {
     if (mainWrap) mainWrap.style.display = 'none';
+    if (portWrap) portWrap.style.display = 'none';
     if (valid === 'static' && mainInp) mainInp.value = 'index.html';
   }
 }
@@ -489,8 +497,11 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', async () =
   btn.textContent = 'Deleting...';
   try {
     await deleteServer(proj.id, proj.subdomain);
+    // Immediately remove from local UI state so it vanishes right away
+    allServers = allServers.filter((s) => s.id !== proj.id);
     closeDeleteModal();
     navigateToOverview();
+    renderOverview();
   } catch (err) {
     closeDeleteModal();
     showPanelFeedback(err.message || 'Could not delete project.', true);
@@ -587,13 +598,29 @@ function setWsStatus(state) {
 async function connectLiveLogs(proj) {
   stopLiveStreams();
   const term = document.getElementById('liveTerminal');
-  term.textContent = '[lance] Fetching WebSocket console credentials...\n';
+  term.textContent = '[lance] Fetching container logs...\n';
   setWsStatus('connecting');
 
   try {
     const creds = await fetchServerLogs(proj.id);
+
+    // Plain-text / Dockerfile logs response: { logs: "..." }
+    if (creds && creds.logs !== undefined) {
+      const raw = Array.isArray(creds.logs) ? creds.logs.join('\n') : String(creds.logs || '');
+      const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+      term.textContent = clean.trim() ? clean : '[lance] No log output yet.\n';
+      term.scrollTop = term.scrollHeight;
+      const text = document.getElementById('wsStatusText');
+      const dot = document.getElementById('wsStatusDot');
+      const badge = document.getElementById('wsStatusBadge');
+      text.textContent = 'Docker Logs';
+      dot.className = 'dot-emerald';
+      badge.className = 'status-badge online';
+      return;
+    }
+
     if (!creds.socket || !creds.token) {
-      term.textContent += `[lance] Backend did not return socket credentials.\n`;
+      term.textContent += `[lance] Backend did not return logs or socket credentials.\n`;
       setWsStatus('disconnected');
       return;
     }
@@ -1075,8 +1102,15 @@ async function scanRepo(optOwner, optRepo, optBranch) {
       scanNotice.textContent = `Detected ${APP_TYPE_LABELS[autoType]} on "${defBranch}"${autoType === 'node' ? ` (${mainFile})` : ''}.`;
       scanNotice.className = 'scan-notice ok';
     } else {
-      selectAppType('static');
-      scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} — no package.json detected, auto-selected Static Site.`;
+      // Check if a Dockerfile exists before falling back to Static Site
+      const dfRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/Dockerfile`, { headers });
+      if (dfRes.ok) {
+        selectAppType('dockerfile');
+        scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} — detected Dockerfile.`;
+      } else {
+        selectAppType('static');
+        scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} — no package.json detected, auto-selected Static Site.`;
+      }
       scanNotice.className = 'scan-notice ok';
     }
   } catch (err) {
@@ -1219,9 +1253,14 @@ document.getElementById('backToStep2Btn').addEventListener('click', () => goToWi
 function populateWizSummary() {
   const sub = subdomainInput.value.trim().toLowerCase();
   const envCount = Object.keys(collectEnvFrom(envRowsEl)).length;
+  const portVal = Number(document.getElementById('containerPortInput')?.value) || 3000;
   const effectiveMain = selectedAppType === 'static'
     ? 'index.html'
-    : (selectedAppType === 'node' ? (mainFileInput.value.trim() || 'index.js') : (selectedAppType === 'vite' ? '/dist' : 'npm start'));
+    : (selectedAppType === 'node'
+      ? (mainFileInput.value.trim() || 'index.js')
+      : (selectedAppType === 'dockerfile'
+        ? `Port ${portVal}`
+        : (selectedAppType === 'vite' ? '/dist' : 'npm start')));
 
   if (sourceMode === 'upload') {
     document.getElementById('sumRepo').textContent = `Upload: ${selectedZipFile?.name || 'archive.zip'}`;
@@ -1243,9 +1282,11 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
   try {
     const isUp = sourceMode === 'upload';
     const effectiveMain = selectedAppType === 'static' ? 'index.html' : (mainFileInput.value.trim() || 'index.js');
+    const containerPort = Number(document.getElementById('containerPortInput')?.value) || 3000;
     const res = await deployNode({
       sourceType: sourceMode,
       appType: selectedAppType,
+      containerPort,
       name: appNameInput.value.trim(),
       subdomain: subdomainInput.value.trim().toLowerCase(),
       repoUrl: isUp ? '' : repoUrlInput.value.trim(),
