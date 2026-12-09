@@ -344,9 +344,26 @@ async function apiAuthedFetch(path, options = {}) {
   }
 
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || `Request failed (HTTP ${res.status}).`);
+    const err = new Error(data?.error || data?.message || `Request failed (HTTP ${res.status}).`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
   return data || {};
+}
+
+export async function getBillingStatus() {
+  return apiAuthedFetch('/api/billing/status', {
+    method: 'GET'
+  });
+}
+
+export async function createBillingCheckout(plan) {
+  const cleanPlan = String(plan || 'spark').trim().toLowerCase();
+  return apiAuthedFetch('/api/billing/checkout', {
+    method: 'POST',
+    body: JSON.stringify({ plan: cleanPlan })
+  });
 }
 
 export async function sendServerPower(serverId, signal) {
@@ -611,7 +628,10 @@ export async function deployNode({
         'The backend may still be building your container or momentarily restarting—check your dashboard list or retry in a few seconds.'
       );
     }
-    throw new Error(data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`);
+    const err = new Error(data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
 
   const serverId = data?.id || data?.serverId;

@@ -34,6 +34,10 @@
         </div>
 
         <div class="topbar-right">
+          <div class="billing-topbar-group" id="billingTopbarGroup" style="display: none;">
+            <span class="billing-badge" id="topbarBillingBadge">Free</span>
+            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="openUpgradeBtn" style="display: none;">Upgrade</button>
+          </div>
           <button type="button" class="ui-button ui-button-accent ui-button-sm" id="openDeployBtn">+ Deploy a Node</button>
           <div class="user-chip">
             <span class="user-avatar" id="userAvatar">L</span>
@@ -56,9 +60,12 @@
           <small id="sumOnlineNodes">0 online</small>
         </div>
         <div class="ui-sheet summary-stat">
-          <span>Active Plans</span>
-          <strong id="sumActivePlans">None</strong>
-          <small>Spark ($2.50) · Lodge ($3.50)</small>
+          <div class="summary-stat-head">
+            <span>Billing &amp; Plan</span>
+            <button type="button" class="summary-upgrade-link" id="summaryUpgradeBtn" style="display: none;">Upgrade &rarr;</button>
+          </div>
+          <strong id="sumBillingPlan">Loading...</strong>
+          <small id="sumBillingMeta">Checking subscription status</small>
         </div>
         <div class="ui-sheet summary-stat">
           <span>Infrastructure</span>
@@ -520,6 +527,73 @@
     </div>
   </div>
 
+  <!-- UPGRADE / BILLING PLAN MODAL (Polar.sh Checkout) -->
+  <div class="modal-backdrop" id="upgradeModal" aria-hidden="true">
+    <div class="ui-sheet upgrade-dialog" role="dialog" aria-modal="true" aria-labelledby="upgradeModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" style="margin-bottom: 4px;">Billing &amp; Plans</p>
+          <h3 id="upgradeModalTitle">Upgrade your plan</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeUpgradeModal" aria-label="Close">&times;</button>
+      </div>
+
+      <p class="upgrade-sub" id="upgradeModalSub">
+        Choose a plan below to continue to secure checkout via Polar.sh. Cancel anytime, no hidden fees.
+      </p>
+
+      <div class="deploy-error" id="upgradeError" style="margin-bottom: 14px;"></div>
+
+      <div class="upgrade-plans-grid">
+        <div class="upgrade-plan-card" data-upgrade-card="spark">
+          <div class="upgrade-plan-top">
+            <h4>Spark</h4>
+            <span class="upgrade-current-tag" style="display: none;">Current</span>
+          </div>
+          <div class="upgrade-plan-price">$2.50<span>/mo</span></div>
+          <p class="upgrade-plan-desc">Static HTML5 game sites &amp; lightweight portals.</p>
+          <ul class="upgrade-plan-specs">
+            <li>256 MB RAM · 50% vCPU</li>
+            <li>2 GB NVMe SSD</li>
+            <li>Always-On · Custom Domains</li>
+          </ul>
+          <button type="button" class="ui-button ui-button-secondary ui-button-md upgrade-checkout-btn" data-checkout-plan="spark">Choose Spark</button>
+        </div>
+
+        <div class="upgrade-plan-card popular" data-upgrade-card="lodge">
+          <div class="upgrade-plan-top">
+            <h4>Lodge</h4>
+            <span class="upgrade-pop-tag">Popular</span>
+            <span class="upgrade-current-tag" style="display: none;">Current</span>
+          </div>
+          <div class="upgrade-plan-price">$3.50<span>/mo</span></div>
+          <p class="upgrade-plan-desc">Node.js backends, live chat, accounts &amp; bots.</p>
+          <ul class="upgrade-plan-specs">
+            <li>512 MB RAM · 100% vCPU</li>
+            <li>5 GB NVMe SSD</li>
+            <li>Always-On · Priority Discord Support</li>
+          </ul>
+          <button type="button" class="ui-button ui-button-accent ui-button-md upgrade-checkout-btn" data-checkout-plan="lodge">Choose Lodge</button>
+        </div>
+
+        <div class="upgrade-plan-card" data-upgrade-card="peak">
+          <div class="upgrade-plan-top">
+            <h4>Peak</h4>
+            <span class="upgrade-current-tag" style="display: none;">Current</span>
+          </div>
+          <div class="upgrade-plan-price">$6.00<span>/mo</span></div>
+          <p class="upgrade-plan-desc">High-traffic portals, heavier APIs &amp; Docker apps.</p>
+          <ul class="upgrade-plan-specs">
+            <li>1 GB RAM · 150% vCPU</li>
+            <li>10 GB NVMe SSD</li>
+            <li>Always-On · Priority Discord Support</li>
+          </ul>
+          <button type="button" class="ui-button ui-button-secondary ui-button-md upgrade-checkout-btn" data-checkout-plan="peak">Choose Peak</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- DELETE PROJECT CONFIRMATION MODAL -->
   <div class="modal-backdrop" id="deleteModal" aria-hidden="true">
     <div class="ui-sheet modal-dialog" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
@@ -677,7 +751,7 @@
 
         <div class="form-field">
           <span>Plan</span>
-          <div class="plan-picker">
+          <div class="plan-picker plan-picker-3">
             <button type="button" class="plan-opt selected" data-plan="spark">
               <div class="plan-opt-name"><span>Spark</span></div>
               <div class="plan-opt-price">$2.50 / mo</div>
@@ -687,6 +761,11 @@
               <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
               <div class="plan-opt-price">$3.50 / mo</div>
               <div class="plan-opt-spec">512MB RAM · 5GB Disk · 100% CPU</div>
+            </button>
+            <button type="button" class="plan-opt" data-plan="peak">
+              <div class="plan-opt-name"><span>Peak</span></div>
+              <div class="plan-opt-price">$6.00 / mo</div>
+              <div class="plan-opt-spec">1GB RAM · 10GB Disk · 150% CPU</div>
             </button>
           </div>
         </div>
@@ -724,9 +803,16 @@
           <div class="summary-row"><span>Plan &amp; Region</span><strong id="sumPlan">—</strong></div>
           <div class="summary-row"><span>Environment Variables</span><strong id="sumEnv">0 variables configured</strong></div>
         </div>
-        <div class="beta-gate-box">
-          <label class="form-field"><span>Beta Access Password</span><input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" /></label>
-          <span style="font-size: 12px; color: var(--gray-500);">Lance is currently in private beta — enter your access password to provision.</span>
+        <div class="beta-gate-box" id="betaGateBox">
+          <label class="form-field"><span>Beta Access Password <span style="font-weight: 400; color: var(--gray-400);">(optional with active plan)</span></span><input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" /></label>
+          <span style="font-size: 12px; color: var(--gray-500);">Have a beta password? Enter it above, or deploy with an active Spark, Lodge, or Peak subscription.</span>
+        </div>
+        <div class="payment-required-box" id="deployPaymentBox" role="alert">
+          <div class="payment-required-copy">
+            <strong>Upgrade required to deploy</strong>
+            <p id="deployPaymentMsg">An active subscription is required to deploy this node.</p>
+          </div>
+          <button type="button" class="ui-button ui-button-accent ui-button-md" id="deployUpgradeBtn">Upgrade Plan</button>
         </div>
         <div class="wizard-footer">
           <button type="button" class="ui-button ui-button-secondary ui-button-md" id="backToStep2Btn">&larr; Back</button>

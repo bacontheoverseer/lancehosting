@@ -20,7 +20,9 @@ import {
   getServerEnv,
   updateServerEnv,
   addCustomDomain,
-  removeCustomDomain
+  removeCustomDomain,
+  getBillingStatus,
+  createBillingCheckout
 } from './lance-backend.js';
 
 // --- Global State ---
@@ -32,6 +34,13 @@ let unsubscribeServers = null;
 let obsInterval = null;
 let activeLogSocket = null;
 let cachedTraces = [];
+let billingState = { plan: 'free', status: 'inactive', isAdmin: false, loaded: false };
+
+const PLAN_META = {
+  spark: { label: 'Spark', price: '$2.50/mo', ramMb: 256, diskMb: 2048, specs: 'Spark · 256MB RAM · 2GB Disk · US Cloud' },
+  lodge: { label: 'Lodge', price: '$3.50/mo', ramMb: 512, diskMb: 5120, specs: 'Lodge · 512MB RAM · 5GB Disk · US Cloud' },
+  peak: { label: 'Peak', price: '$6.00/mo', ramMb: 1024, diskMb: 10240, specs: 'Peak · 1GB RAM · 10GB Disk · US Cloud' }
+};
 
 // Wizard State
 let wizardStep = 1;
@@ -242,15 +251,9 @@ function renderOverview() {
   // Summary bar
   const total = allServers.length;
   const onlineCount = allServers.filter((s) => ['online', 'running', 'active'].includes(String(s.status || '').toLowerCase())).length;
-  const sparkCount = allServers.filter((s) => String(s.plan || 'spark').toLowerCase() === 'spark').length;
-  const lodgeCount = allServers.filter((s) => String(s.plan || '').toLowerCase() === 'lodge').length;
 
   document.getElementById('sumTotalNodes').textContent = String(total);
   document.getElementById('sumOnlineNodes').textContent = `${onlineCount} online`;
-  const planParts = [];
-  if (sparkCount) planParts.push(`${sparkCount} Spark`);
-  if (lodgeCount) planParts.push(`${lodgeCount} Lodge`);
-  document.getElementById('sumActivePlans').textContent = planParts.length ? planParts.join(' · ') : 'None yet';
   document.getElementById('projectsCountMeta').textContent = `${filtered.length} ${filtered.length === 1 ? 'project' : 'projects'}`;
 
   const grid = document.getElementById('projectsGridContainer');
@@ -396,9 +399,7 @@ async function loadOverviewTab(proj) {
   }
 
   document.getElementById('ovEntry').textContent = `${proj.branch || 'main'} · ${proj.mainFile || 'index.js'}`;
-  document.getElementById('ovSpecs').textContent = plan === 'lodge'
-    ? 'Lodge · 512MB RAM · 5GB Disk · US Cloud'
-    : 'Spark · 256MB RAM · 2GB Disk · US Cloud';
+  document.getElementById('ovSpecs').textContent = (PLAN_META[plan] || PLAN_META.spark).specs;
 
   // Fetch mini Observability + Analytics in parallel
   document.getElementById('miniCpu').textContent = '—';
@@ -793,8 +794,9 @@ document.getElementById('refreshSpeedBtn').addEventListener('click', () => {
 // --- TAB 8: OBSERVABILITY (5s polling) ---
 async function pollResourcesOnce(proj) {
   const plan = String(proj.plan || 'spark').toLowerCase();
-  const ramLimitMb = plan === 'lodge' ? 512 : 256;
-  const diskLimitMb = plan === 'lodge' ? 5120 : 2048;
+  const planInfo = PLAN_META[plan] || PLAN_META.spark;
+  const ramLimitMb = planInfo.ramMb;
+  const diskLimitMb = planInfo.diskMb;
   try {
     const raw = await getResources(proj.id);
     const m = extractResources(raw);
@@ -1022,8 +1024,140 @@ const scanNotice = document.getElementById('scanNotice');
 const runtimeBadge = document.getElementById('runtimeBadge');
 const envRowsEl = document.getElementById('envRows');
 
+const deployPaymentBox = document.getElementById('deployPaymentBox');
+const deployPaymentMsg = document.getElementById('deployPaymentMsg');
+const deployUpgradeBtn = document.getElementById('deployUpgradeBtn');
+const upgradeModal = document.getElementById('upgradeModal');
+const upgradeError = document.getElementById('upgradeError');
+
 function showWizError(msg) { deployError.textContent = msg; deployError.classList.add('show'); }
-function clearWizError() { deployError.textContent = ''; deployError.classList.remove('show'); }
+function clearWizError() {
+  deployError.textContent = '';
+  deployError.classList.remove('show');
+  deployPaymentBox.classList.remove('show');
+}
+
+function formatPlanName(plan) {
+  const key = String(plan || 'free').trim().toLowerCase();
+  if (PLAN_META[key]) return PLAN_META[key].label;
+  if (!key || key === 'none' || key === 'free') return 'Free';
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+function renderBillingUI() {
+  const group = document.getElementById('billingTopbarGroup');
+  const topBadge = document.getElementById('topbarBillingBadge');
+  const topUpgradeBtn = document.getElementById('openUpgradeBtn');
+  const sumPlan = document.getElementById('sumBillingPlan');
+  const sumMeta = document.getElementById('sumBillingMeta');
+  const sumUpgradeBtn = document.getElementById('summaryUpgradeBtn');
+  const betaGateBox = document.getElementById('betaGateBox');
+
+  group.style.display = 'inline-flex';
+
+  if (billingState.isAdmin) {
+    topBadge.textContent = 'Admin (Unlimited)';
+    topBadge.className = 'billing-badge admin';
+    topUpgradeBtn.style.display = 'none';
+    sumPlan.textContent = 'Admin (Unlimited)';
+    sumMeta.textContent = 'Unlimited deployments · No billing limits';
+    sumUpgradeBtn.style.display = 'none';
+    if (betaGateBox) betaGateBox.style.display = 'none';
+  } else {
+    const planKey = String(billingState.plan || 'free').toLowerCase();
+    const planName = formatPlanName(planKey);
+    const statusText = String(billingState.status || '').toLowerCase();
+    const isPaid = Boolean(PLAN_META[planKey] && (statusText === 'active' || statusText === 'trialing' || statusText === 'paid'));
+
+    topBadge.textContent = isPaid ? `${planName} Plan` : 'Free Plan';
+    topBadge.className = isPaid ? 'billing-badge active-plan' : 'billing-badge';
+    topUpgradeBtn.style.display = '';
+    sumPlan.textContent = isPaid ? `${planName} (${PLAN_META[planKey].price})` : 'Free Plan';
+    sumMeta.textContent = isPaid
+      ? `Status: ${statusText} · Manage or upgrade anytime`
+      : 'Upgrade to Spark, Lodge, or Peak to deploy';
+    sumUpgradeBtn.style.display = '';
+    if (betaGateBox) betaGateBox.style.display = 'flex';
+  }
+
+  document.querySelectorAll('[data-upgrade-card]').forEach((card) => {
+    const cardPlan = card.dataset.upgradeCard;
+    const isCurrent = !billingState.isAdmin && String(billingState.plan || '').toLowerCase() === cardPlan && String(billingState.status || '').toLowerCase() === 'active';
+    const curTag = card.querySelector('.upgrade-current-tag');
+    if (curTag) curTag.style.display = isCurrent ? 'inline-flex' : 'none';
+  });
+}
+
+async function loadBillingStatus() {
+  try {
+    const data = await getBillingStatus();
+    billingState = {
+      plan: data?.plan || 'free',
+      status: data?.status || 'inactive',
+      isAdmin: Boolean(data?.isAdmin),
+      loaded: true
+    };
+  } catch {
+    billingState = { plan: 'free', status: 'inactive', isAdmin: false, loaded: true };
+  }
+  renderBillingUI();
+}
+
+async function startPolarCheckout(plan, triggerBtn, errEl) {
+  const cleanPlan = String(plan || 'spark').toLowerCase();
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.remove('show');
+  }
+  const origText = triggerBtn ? triggerBtn.textContent : '';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = 'Redirecting...';
+  }
+  try {
+    const res = await createBillingCheckout(cleanPlan);
+    if (!res?.url) {
+      throw new Error('Checkout URL was not returned by the billing server.');
+    }
+    window.location.href = res.url;
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = err.message || 'Could not start checkout. Please try again.';
+      errEl.classList.add('show');
+    }
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = origText;
+    }
+  }
+}
+
+function openUpgradeModal() {
+  upgradeError.textContent = '';
+  upgradeError.classList.remove('show');
+  upgradeModal.classList.add('open');
+  upgradeModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeUpgradeModal() {
+  upgradeModal.classList.remove('open');
+  upgradeModal.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('openUpgradeBtn').addEventListener('click', openUpgradeModal);
+document.getElementById('summaryUpgradeBtn').addEventListener('click', openUpgradeModal);
+document.getElementById('closeUpgradeModal').addEventListener('click', closeUpgradeModal);
+upgradeModal.addEventListener('click', (e) => {
+  if (e.target === upgradeModal) closeUpgradeModal();
+});
+document.querySelectorAll('[data-checkout-plan]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    startPolarCheckout(btn.dataset.checkoutPlan, btn, upgradeError);
+  });
+});
+deployUpgradeBtn.addEventListener('click', () => {
+  startPolarCheckout(selectedPlan, deployUpgradeBtn, deployError);
+});
 
 function goToWizStep(step) {
   clearWizError();
@@ -1270,14 +1404,14 @@ function populateWizSummary() {
   }
   document.getElementById('sumMain').textContent = `${APP_TYPE_LABELS[selectedAppType]} · ${effectiveMain}`;
   document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
-  document.getElementById('sumPlan').textContent = `${selectedPlan === 'lodge' ? 'Lodge ($3.50/mo)' : 'Spark ($2.50/mo)'} · US Cloud`;
+  const planInfo = PLAN_META[selectedPlan] || PLAN_META.spark;
+  document.getElementById('sumPlan').textContent = `${planInfo.label} (${planInfo.price}) · US Cloud`;
   document.getElementById('sumEnv').textContent = envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
 }
 
 document.getElementById('submitDeployBtn').addEventListener('click', async () => {
   clearWizError();
   const pw = accessPasswordInput.value;
-  if (!pw) return showWizError('Enter the beta access password.');
   const btn = document.getElementById('submitDeployBtn');
   btn.disabled = true;
   try {
@@ -1307,7 +1441,14 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
     document.getElementById('successOpenUrl').href = res.url;
     goToWizStep(4);
   } catch (err) {
-    showWizError(err.message || 'Deployment failed.');
+    if (err?.status === 402 && !billingState.isAdmin) {
+      const planInfo = PLAN_META[selectedPlan] || PLAN_META.spark;
+      deployPaymentMsg.textContent = err.message || `An active ${planInfo.label} (${planInfo.price}) subscription is required to deploy this node.`;
+      deployUpgradeBtn.textContent = `Upgrade Plan (${planInfo.label})`;
+      deployPaymentBox.classList.add('show');
+    } else {
+      showWizError(err.message || 'Deployment failed.');
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = 'Deploy Node';
@@ -1329,7 +1470,7 @@ function openDeployModal(planOverride) {
   accessPasswordInput.value = '';
   envRowsEl.innerHTML = '';
   appendEnvRow(envRowsEl);
-  if (planOverride && ['spark', 'lodge'].includes(planOverride.toLowerCase())) {
+  if (planOverride && ['spark', 'lodge', 'peak'].includes(planOverride.toLowerCase())) {
     selectedPlan = planOverride.toLowerCase();
     document.querySelectorAll('.plan-opt').forEach((b) => b.classList.toggle('selected', b.dataset.plan === selectedPlan));
   }
@@ -1355,6 +1496,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (deployModal.classList.contains('open')) closeDeployModal();
     if (deleteModal.classList.contains('open')) closeDeleteModal();
+    if (upgradeModal.classList.contains('open')) closeUpgradeModal();
   }
 });
 
@@ -1378,6 +1520,8 @@ onAuthChange((user) => {
   document.getElementById('userNameChip').textContent = user.displayName;
   document.getElementById('userAvatar').textContent = (user.displayName || 'L')[0].toUpperCase();
   document.getElementById('dashRoot').style.opacity = '1';
+
+  loadBillingStatus();
 
   if (unsubscribeServers) unsubscribeServers();
   const warnEl = document.getElementById('firestoreWarn');
@@ -1410,7 +1554,7 @@ onAuthChange((user) => {
 
   const params = new URLSearchParams(window.location.search);
   const planParam = params.get('plan');
-  if (planParam && ['spark', 'lodge'].includes(planParam.toLowerCase())) {
+  if (planParam && ['spark', 'lodge', 'peak'].includes(planParam.toLowerCase())) {
     openDeployModal(planParam.toLowerCase());
   }
 });
