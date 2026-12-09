@@ -36,15 +36,15 @@ applyPeakAvailability();
 
 // Realistic Lance Panel Preview Data (strictly Lance's real features)
 const CONTAINERS = {
-  'ug-portal': {
-    name: 'ug-portal',
+  'web-app': {
+    name: 'web-app',
     subtitle: 'Static HTML5 · Docker · US Cloud',
-    domain: 'math-notes-hq.org',
+    domain: 'studio-docs.dev',
     domainCount: 'Domains (2)',
     statusTime: 'Live · 14d uptime',
     sftp: 'sftp://sftp.lancehost.space:2022',
     plan: 'Spark · $2.50/mo',
-    runtime: 'Static HTML5 · nginx',
+    runtime: 'Static Site · nginx',
     region: 'US Cloud (10 Gbps)',
     memNow: '68.4 MiB / 256 MiB',
     memPath: 'M0,58 L35,57 L70,58 L105,54 L140,56 L175,55 L210,49 L245,55 L280,56 L315,55 L350,56 L385,55 L420,55',
@@ -52,13 +52,13 @@ const CONTAINERS = {
     logs: [
       '[16:02:11] container online · isolated Docker runtime',
       '[16:02:12] serving /public over 10 Gbps uplink',
-      '[16:04:38] cloudflare proxy verified for math-notes-hq.org'
+      '[16:04:38] cloudflare proxy verified for studio-docs.dev'
     ]
   },
   'portal-api': {
     name: 'portal-api',
     subtitle: 'Node.js 22 · Docker · US Cloud',
-    domain: 'play.study-deck.net',
+    domain: 'api.acme-app.dev',
     domainCount: 'Domains (3)',
     statusTime: 'Live · 9d uptime',
     sftp: 'sftp://sftp.lancehost.space:2022',

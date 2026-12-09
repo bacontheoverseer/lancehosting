@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>lance — Hosting for unblocked games portals &amp; Discord bots</title>
-  <meta name="description" content="Lance offers fast, isolated always-on Docker cloud hosting on a 10 Gbps US network for HTML5 game portals, Node.js backends, and Discord bots. Starting at $2.50/mo." />
+  <title>lance — Unmetered Cloud Hosting for Web Apps &amp; Discord Bots</title>
+  <meta name="description" content="Lance offers fast, isolated always-on Docker cloud hosting on a 10 Gbps US network for static sites, Node.js backends, Docker apps, and Discord bots. Starting at $2.50/mo." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -73,7 +73,7 @@
             Unmetered Hosting for<br />the Open Web.
           </h1>
           <p class="hero-sub">
-            Always-on Docker containers for HTML5 game portals, Node.js backends, and Discord bots. Managed through the Lance Panel with SFTP, Cloudflare-ready custom domains, and flat monthly pricing from $2.50/mo.
+            Always-on Docker containers for static web apps, Node.js backends, custom Dockerfiles, and Discord bots. Managed through the Lance Panel with SFTP, Cloudflare-ready custom domains, and flat monthly pricing from $2.50/mo.
           </p>
 
           <div class="hero-actions" id="waitlist">
@@ -116,7 +116,7 @@
                 <div class="lp-chrome-right">
                   <div class="lp-switcher" role="group" aria-label="Switch container preview">
                     <button type="button" class="lp-switch-btn active" data-lp-app="portal-api">portal-api</button>
-                    <button type="button" class="lp-switch-btn" data-lp-app="ug-portal">ug-portal</button>
+                    <button type="button" class="lp-switch-btn" data-lp-app="web-app">web-app</button>
                     <button type="button" class="lp-switch-btn" data-lp-app="discord-bot">discord-bot</button>
                   </div>
                 </div>
@@ -276,7 +276,7 @@
                     <span>US Cloud</span>
                   </div>
                   <div class="lp-act-row"><span><strong>portal-api</strong> · Restarted via Lance Panel</span><span>2h ago</span></div>
-                  <div class="lp-act-row"><span><strong>ug-portal</strong> · Custom domain proxied through Cloudflare</span><span>1d ago</span></div>
+                  <div class="lp-act-row"><span><strong>web-app</strong> · Custom domain proxied through Cloudflare</span><span>1d ago</span></div>
                 </div>
               </div>
             </div>
@@ -314,11 +314,11 @@
     <!-- Muted Workload Strip -->
     <section class="workload-strip">
       <div class="container strip-inner">
-        <span class="strip-label">Built for UG portals &amp; bots</span>
+        <span class="strip-label">Built for web apps &amp; bots</span>
         <div class="strip-items">
-          <span>HTML5 Games</span>
-          <span>Unity WebGL</span>
-          <span>Ruffle / Flash</span>
+          <span>Static Sites</span>
+          <span>Vite &amp; React</span>
+          <span>Next.js</span>
           <span>Node.js Backends</span>
           <span>Docker Containers</span>
           <span>Discord.js</span>
@@ -335,7 +335,7 @@
           <div>
             <p class="eyebrow">Infrastructure</p>
             <h2 class="section-title">Fast containers, clean IPs, no surprises.</h2>
-            <p class="section-sub">Run static HTML5 portals, Node.js servers, and Discord bots without hitting serverless bandwidth walls or cold-start delays.</p>
+            <p class="section-sub">Run static sites, full-stack Node.js apps, Docker containers, and Discord bots without hitting serverless bandwidth walls or cold-start delays.</p>
           </div>
           <div class="spot-art-wrap" aria-hidden="true">
             <img src="mascot-lodge.png" alt="" class="spot-art" width="144" height="144" />
@@ -354,7 +354,7 @@
             </div>
             <div class="feature-body">
               <h3>10 Gbps Uplink, Zero Overages</h3>
-              <p>Serve heavy HTML5, Unity, and WebGL game assets without hitting Vercel or Netlify egress limits or surprise bills.</p>
+              <p>Serve heavy static assets, interactive apps, and API traffic without hitting Vercel or Netlify egress limits or surprise bills.</p>
             </div>
           </article>
 
@@ -362,7 +362,7 @@
           <article class="ui-sheet feature-card">
             <div class="kit-tile kit-fade-b feature-tile">
               <div class="mini-window ui-sheet">
-                <div class="mini-row"><span class="dot-emerald"></span><span class="mono">ug-portal</span><span class="mini-meta">Docker · 24/7</span></div>
+                <div class="mini-row"><span class="dot-emerald"></span><span class="mono">web-app</span><span class="mini-meta">Docker · 24/7</span></div>
                 <div class="mini-row"><span class="dot-emerald"></span><span class="mono">discord-bot</span><span class="mini-meta">0 cold starts</span></div>
                 <div class="mini-row"><span class="dot-emerald"></span><span class="mono">auto_sleep</span><span class="mini-meta">disabled</span></div>
               </div>
@@ -442,8 +442,8 @@
         <div class="section-head split">
           <div>
             <p class="eyebrow">Why Lance</p>
-            <h2 class="section-title">Built by people who know how game portals work.</h2>
-            <p class="section-sub">Most hosts either throttle heavy WebGL traffic or charge enterprise rates for basic containers. We keep things simple, fast, and affordable.</p>
+            <h2 class="section-title">Built by developers who care about fast, simple hosting.</h2>
+            <p class="section-sub">Most hosts either throttle heavy traffic or charge enterprise rates for basic containers. We keep things simple, fast, and affordable.</p>
           </div>
         </div>
 
@@ -451,13 +451,13 @@
           <article class="ui-sheet why-card">
             <span class="why-num">01</span>
             <h3>Support from real humans on Discord</h3>
-            <p>Need help pointing a Cloudflare CNAME, uploading a Unity build over SFTP, or starting a Node.js process? Talk directly to us on Discord instead of waiting days on ticket bots.</p>
+            <p>Need help pointing a Cloudflare CNAME, deploying a Dockerfile, or starting a Node.js process? Talk directly to us on Discord instead of waiting days on ticket bots.</p>
           </article>
 
           <article class="ui-sheet why-card">
             <span class="why-num">02</span>
             <h3>Flat monthly pricing</h3>
-            <p>Plans start at $2.50/mo with no metered bandwidth traps. Your monthly bill stays predictable even when your site gets shared around during school hours.</p>
+            <p>Plans start at $2.50/mo with no metered bandwidth traps. Your monthly bill stays predictable even when your site sees sudden traffic spikes.</p>
           </article>
 
           <article class="ui-sheet why-card">
@@ -471,7 +471,7 @@
         <div class="compare-wrap ui-sheet">
           <div class="compare-head">
             <h3>How lance compares</h3>
-            <span>Built specifically for game portals &amp; 24/7 bots</span>
+            <span>Built specifically for always-on web apps &amp; 24/7 bots</span>
           </div>
           <div class="compare-scroll">
             <table class="compare-table">
@@ -535,7 +535,7 @@
             <p class="eyebrow eyebrow-dark">High-performance US infrastructure</p>
             <h2 class="section-title">Isolated Docker nodes. Clean IPs. Zero proxies.</h2>
             <p class="section-sub">
-              We strictly prohibit open web proxies and crypto miners so our cloud IPs stay clean, fast, and unflagged for real game portals and Discord bots.
+              We strictly prohibit open web proxies and crypto miners so our cloud IPs stay clean, fast, and unflagged for legitimate web apps and Discord bots.
             </p>
 
             <ul class="dark-list">
@@ -564,7 +564,7 @@
                     <span class="mono">portal-backend / server.js</span>
                     <span class="mono dim">Docker · US Cloud</span>
                   </div>
-                  <pre class="dark-code"><code>// Game portal accounts, chat &amp; leaderboards
+                  <pre class="dark-code"><code>// Express API, live chat &amp; realtime endpoints
 app.get('/api/health', (req, res) =&gt; {
   res.json({
     uptime: '24/7',
@@ -618,7 +618,7 @@ app.get('/api/health', (req, res) =&gt; {
           <div class="ui-sheet price-card">
             <div class="price-top">
               <h3>Spark</h3>
-              <p>Static HTML5 game sites &amp; lightweight portals</p>
+              <p>Static sites, landing pages &amp; lightweight apps</p>
               <div class="price-fig">
                 <span class="price-num">$2.50</span>
                 <span class="price-per">/ month</span>
@@ -721,7 +721,7 @@ app.get('/api/health', (req, res) =&gt; {
           </details>
           <details class="faq-row">
             <summary>Do you allow web proxies (Ultraviolet, Rammerhead, etc.)?</summary>
-            <p>No. Open web proxies and crypto miners are strictly prohibited so we can keep our server IPs clean, fast, and unflagged for game portals.</p>
+            <p>No. Open web proxies and crypto miners are strictly prohibited so we can keep our server IPs clean, fast, and unflagged for legitimate web apps and bots.</p>
           </details>
           <details class="faq-row">
             <summary>Can I use Cloudflare with my domain?</summary>
@@ -762,7 +762,7 @@ app.get('/api/health', (req, res) =&gt; {
             </svg>
             <span class="brand-name">lance</span>
           </a>
-          <p class="footer-desc">Fast 10 Gbps Docker cloud hosting for HTML5 game portals, Node.js backends, and Discord bots.</p>
+          <p class="footer-desc">Fast 10 Gbps Docker cloud hosting for static web apps, Node.js backends, and Discord bots.</p>
           <span class="status-pill">
             <span class="dot-emerald"></span>
             All systems operational
