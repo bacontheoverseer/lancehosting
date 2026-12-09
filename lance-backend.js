@@ -253,7 +253,7 @@ export async function createReservation(user, formData) {
     useCloudflare: Boolean(formData.useCloudflare),
     discordHandle: formData.discordHandle.trim(),
     notes: formData.notes.trim(),
-    region: 'Los Angeles (US West)',
+    region: 'US Cloud',
     status: 'reserved',
     createdAtMs: Date.now()
   };

@@ -105,15 +105,34 @@ function fmtBytes(bytes) {
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-function fmtUptime(sec) {
-  const s = Number(sec || 0);
-  if (!s) return '—';
+function fmtUptime(raw) {
+  let s = Number(raw || 0);
+  if (!s || s <= 0) return '0s';
+  // Pterodactyl/Wings returns uptime in milliseconds; convert ms -> seconds
+  if (s >= 1000) s = Math.floor(s / 1000);
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
+  const sec = Math.floor(s % 60);
   if (d > 0) return `${d}d ${h}h ${m}m`;
   if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
+
+function extractResources(data) {
+  const src = (data && typeof data.resources === 'object' && data.resources) ? data.resources : (data || {});
+  const cpu = Number(src.cpu_absolute ?? data?.cpu_absolute ?? src.cpuPercent ?? src.cpu ?? 0);
+  const memBytes = Number(src.memory_bytes ?? data?.memory_bytes ?? src.memoryBytes ?? (src.memoryMb ? src.memoryMb * 1024 * 1024 : 0));
+  const diskBytes = Number(src.disk_bytes ?? data?.disk_bytes ?? src.diskBytes ?? (src.diskMb ? src.diskMb * 1024 * 1024 : 0));
+  const rxBytes = Number(src.network_rx_bytes ?? data?.network_rx_bytes ?? src.networkRxBytes ?? src.rxBytes ?? 0);
+  const txBytes = Number(src.network_tx_bytes ?? data?.network_tx_bytes ?? src.networkTxBytes ?? src.txBytes ?? 0);
+  const uptime = Number(src.uptime ?? data?.uptime ?? src.uptimeSeconds ?? 0);
+  let state = String(data?.current_state ?? src.current_state ?? 'running').toLowerCase();
+  if (state === 'starting' && (uptime > 0 || memBytes > 0)) {
+    state = 'running';
+  }
+  return { state, cpu, memBytes, diskBytes, rxBytes, txBytes, uptime };
 }
 
 function statusMeta(raw) {
@@ -229,7 +248,7 @@ function renderOverview() {
   const grid = document.getElementById('projectsGridContainer');
   if (filtered.length === 0) {
     grid.innerHTML = total === 0
-      ? `<div class="empty-state">No projects deployed yet. Click <strong>+ Deploy a Node</strong> in the top bar to launch your first container in Los Angeles.</div>`
+      ? `<div class="empty-state">No projects deployed yet. Click <strong>+ Deploy a Node</strong> in the top bar to launch your first container.</div>`
       : `<div class="empty-state">No projects match "${esc(filter)}".</div>`;
     return;
   }
@@ -365,8 +384,8 @@ async function loadOverviewTab(proj) {
 
   document.getElementById('ovEntry').textContent = `${proj.branch || 'main'} · ${proj.mainFile || 'index.js'}`;
   document.getElementById('ovSpecs').textContent = plan === 'lodge'
-    ? 'Lodge · 512MB RAM · 5GB Disk · Los Angeles'
-    : 'Spark · 256MB RAM · 2GB Disk · Los Angeles';
+    ? 'Lodge · 512MB RAM · 5GB Disk · US Cloud'
+    : 'Spark · 256MB RAM · 2GB Disk · US Cloud';
 
   // Fetch mini Observability + Analytics in parallel
   document.getElementById('miniCpu').textContent = '—';
@@ -374,11 +393,10 @@ async function loadOverviewTab(proj) {
   document.getElementById('miniReqs').textContent = '—';
   document.getElementById('miniVisitors').textContent = '—';
 
-  getResources(proj.id).then((r) => {
-    const cpu = r.cpuPercent ?? r.cpu ?? 0;
-    const ramMb = r.memoryMb ?? (r.memoryBytes ? r.memoryBytes / (1024 * 1024) : 0);
-    document.getElementById('miniCpu').textContent = `${Number(cpu).toFixed(1)}%`;
-    document.getElementById('miniRam').textContent = `${Number(ramMb).toFixed(1)} MB`;
+  getResources(proj.id).then((raw) => {
+    const m = extractResources(raw);
+    document.getElementById('miniCpu').textContent = `${m.cpu.toFixed(1)}%`;
+    document.getElementById('miniRam').textContent = fmtBytes(m.memBytes);
   }).catch(() => {});
 
   getAnalytics(proj.id).then((a) => {
@@ -704,10 +722,22 @@ document.getElementById('refreshAnalyticsBtn').addEventListener('click', () => {
 async function loadSpeedTab(proj) {
   try {
     const s = await getSpeedInsights(proj.id);
-    document.getElementById('spdAvg').textContent = `${Math.round(s.avg ?? s.average ?? 0)} ms`;
-    document.getElementById('spdP50').textContent = `${Math.round(s.p50 ?? s.median ?? 0)} ms`;
-    document.getElementById('spdP95').textContent = `${Math.round(s.p95 ?? 0)} ms`;
-    document.getElementById('spdSamples').textContent = String(s.samples ?? s.count ?? 0);
+    const samples = Number(s?.samples ?? s?.count ?? 0);
+    const avg = Number(s?.avgMs ?? s?.avg ?? s?.average ?? 0);
+    const p50 = Number(s?.p50Ms ?? s?.p50 ?? s?.median ?? 0);
+    const p95 = Number(s?.p95Ms ?? s?.p95 ?? 0);
+
+    if (samples > 0) {
+      document.getElementById('spdAvg').textContent = `${Math.round(avg)} ms`;
+      document.getElementById('spdP50').textContent = `${Math.round(p50)} ms`;
+      document.getElementById('spdP95').textContent = `${Math.round(p95)} ms`;
+      document.getElementById('spdSamples').textContent = samples.toLocaleString();
+    } else {
+      document.getElementById('spdAvg').textContent = '0 ms';
+      document.getElementById('spdP50').textContent = '0 ms';
+      document.getElementById('spdP95').textContent = '0 ms';
+      document.getElementById('spdSamples').textContent = '0 (no traffic yet)';
+    }
   } catch (err) {
     showPanelFeedback(`Could not load speed insights: ${err.message}`, true);
   }
@@ -722,25 +752,28 @@ async function pollResourcesOnce(proj) {
   const ramLimitMb = plan === 'lodge' ? 512 : 256;
   const diskLimitMb = plan === 'lodge' ? 5120 : 2048;
   try {
-    const r = await getResources(proj.id);
-    const cpu = Number(r.cpuPercent ?? r.cpu ?? 0);
-    const ramMb = Number(r.memoryMb ?? (r.memoryBytes ? r.memoryBytes / (1024 * 1024) : 0));
-    const diskMb = Number(r.diskMb ?? (r.diskBytes ? r.diskBytes / (1024 * 1024) : 0));
-    const rx = r.networkRxBytes ?? r.rxBytes ?? 0;
-    const tx = r.networkTxBytes ?? r.txBytes ?? 0;
-    const uptime = r.uptimeSeconds ?? r.uptime ?? 0;
+    const raw = await getResources(proj.id);
+    const m = extractResources(raw);
+    const ramMb = m.memBytes / (1024 * 1024);
+    const diskMb = m.diskBytes / (1024 * 1024);
 
-    document.getElementById('obsCpuText').textContent = `${cpu.toFixed(1)}%`;
-    document.getElementById('obsCpuBar').style.width = `${Math.min(100, Math.max(0, cpu))}%`;
+    const statePill = document.getElementById('obsStatePill');
+    if (statePill) {
+      const isUp = m.state === 'running';
+      statePill.innerHTML = `<span class="${isUp ? 'dot-emerald' : 'dot-amber'}"></span>${esc(m.state)} · Polling 5s`;
+    }
 
-    document.getElementById('obsRamText').textContent = `${ramMb.toFixed(1)} / ${ramLimitMb} MB`;
-    document.getElementById('obsRamBar').style.width = `${Math.min(100, (ramMb / ramLimitMb) * 100)}%`;
+    document.getElementById('obsCpuText').textContent = `${m.cpu.toFixed(1)}%`;
+    document.getElementById('obsCpuBar').style.width = `${Math.min(100, Math.max(0, m.cpu))}%`;
 
-    document.getElementById('obsDiskText').textContent = `${diskMb.toFixed(1)} / ${diskLimitMb} MB`;
-    document.getElementById('obsDiskBar').style.width = `${Math.min(100, (diskMb / diskLimitMb) * 100)}%`;
+    document.getElementById('obsRamText').textContent = `${fmtBytes(m.memBytes)} / ${ramLimitMb} MB`;
+    document.getElementById('obsRamBar').style.width = `${Math.min(100, Math.max(0, (ramMb / ramLimitMb) * 100))}%`;
 
-    document.getElementById('obsNetText').textContent = `${fmtBytes(rx)} ↓ / ${fmtBytes(tx)} ↑`;
-    document.getElementById('obsUptimeText').textContent = fmtUptime(uptime);
+    document.getElementById('obsDiskText').textContent = `${fmtBytes(m.diskBytes)} / ${diskLimitMb} MB`;
+    document.getElementById('obsDiskBar').style.width = `${Math.min(100, Math.max(0, (diskMb / diskLimitMb) * 100))}%`;
+
+    document.getElementById('obsNetText').textContent = `${fmtBytes(m.rxBytes)} ↓ / ${fmtBytes(m.txBytes)} ↑`;
+    document.getElementById('obsUptimeText').textContent = fmtUptime(m.uptime);
   } catch (err) {
     document.getElementById('obsCpuText').textContent = 'Unavailable';
   }
@@ -1180,7 +1213,7 @@ function populateWizSummary() {
   }
   document.getElementById('sumMain').textContent = `${APP_TYPE_LABELS[selectedAppType]} · ${effectiveMain}`;
   document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
-  document.getElementById('sumPlan').textContent = `${selectedPlan === 'lodge' ? 'Lodge ($3.50/mo)' : 'Spark ($2.50/mo)'} · Los Angeles`;
+  document.getElementById('sumPlan').textContent = `${selectedPlan === 'lodge' ? 'Lodge ($3.50/mo)' : 'Spark ($2.50/mo)'} · US Cloud`;
   document.getElementById('sumEnv').textContent = envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
 }
 
@@ -1209,7 +1242,7 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
       onProgress: (label) => { btn.textContent = label; }
     });
     document.getElementById('successTitle').textContent = `${appNameInput.value.trim()} is deploying`;
-    document.getElementById('successSub').textContent = `Your container is provisioning in Los Angeles and will update live in your dashboard.`;
+    document.getElementById('successSub').textContent = `Your container is provisioning on our US cloud and will update live in your dashboard.`;
     document.getElementById('successOpenUrl').href = res.url;
     goToWizStep(4);
   } catch (err) {
