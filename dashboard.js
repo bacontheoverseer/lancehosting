@@ -36,12 +36,42 @@ let cachedTraces = [];
 // Wizard State
 let wizardStep = 1;
 let sourceMode = 'github';
+let selectedAppType = 'node'; // 'static' | 'node' | 'vite' | 'nextjs'
 let githubToken = getStoredGitHubToken();
 let ghRepos = [];
 let selectedGhRepoFull = '';
 let selectedZipFile = null;
 let selectedPlan = 'spark';
 let detectedRuntime = 'Node.js';
+
+const APP_TYPE_LABELS = {
+  static: 'Static Site',
+  node: 'Node.js / Bot',
+  vite: 'Vite / React',
+  nextjs: 'Next.js'
+};
+
+function selectAppType(type) {
+  const valid = ['static', 'node', 'vite', 'nextjs'].includes(type) ? type : 'node';
+  selectedAppType = valid;
+  detectedRuntime = APP_TYPE_LABELS[valid];
+  const badge = document.getElementById('runtimeBadge');
+  if (badge) badge.textContent = detectedRuntime;
+
+  document.querySelectorAll('.apptype-opt').forEach((btn) => {
+    btn.classList.toggle('selected', btn.dataset.apptype === valid);
+  });
+
+  const mainWrap = document.getElementById('mainFileFieldWrap');
+  const mainInp = document.getElementById('mainFileInput');
+  if (valid === 'node') {
+    if (mainWrap) mainWrap.style.display = 'flex';
+    if (mainInp && mainInp.value === 'index.html') mainInp.value = 'index.js';
+  } else {
+    if (mainWrap) mainWrap.style.display = 'none';
+    if (valid === 'static' && mainInp) mainInp.value = 'index.html';
+  }
+}
 
 // --- Helpers ---
 function esc(str) {
@@ -973,7 +1003,8 @@ async function scanRepo(optOwner, optRepo, optBranch) {
     }
     branchInput.value = defBranch;
 
-    let mainFile = 'index.js', runtime = 'Node.js';
+    let mainFile = 'index.js';
+    let autoType = 'node';
     const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`, { headers });
     if (pkgRes.ok) {
       const pf = await pkgRes.json();
@@ -985,20 +1016,19 @@ async function scanRepo(optOwner, optRepo, optBranch) {
           if (sm) mainFile = sm[1].replace(/^\.\//, '');
         }
         const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-        if (deps.next) runtime = 'Next.js';
-        else if (deps['discord.js']) runtime = 'Discord.js';
-        else if (deps.express) runtime = 'Express · Node.js';
+        if (deps.next) autoType = 'nextjs';
+        else if (deps.vite) autoType = 'vite';
+        else autoType = 'node';
       }
-      scanNotice.textContent = `Detected ${runtime} on "${defBranch}" (${mainFile}).`;
+      selectAppType(autoType);
+      if (autoType === 'node') mainFileInput.value = mainFile;
+      scanNotice.textContent = `Detected ${APP_TYPE_LABELS[autoType]} on "${defBranch}"${autoType === 'node' ? ` (${mainFile})` : ''}.`;
       scanNotice.className = 'scan-notice ok';
     } else {
-      runtime = 'Static / Node.js';
-      scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} (no package.json — defaults applied).`;
+      selectAppType('static');
+      scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} — no package.json detected, auto-selected Static Site.`;
       scanNotice.className = 'scan-notice ok';
     }
-    detectedRuntime = runtime;
-    runtimeBadge.textContent = runtime;
-    mainFileInput.value = mainFile;
   } catch (err) {
     scanNotice.textContent = `${err.message}. You can still edit settings manually.`;
     scanNotice.className = 'scan-notice warn';
@@ -1092,6 +1122,10 @@ zipZone.addEventListener('dragleave', () => zipZone.classList.remove('dragover')
 zipZone.addEventListener('drop', (e) => { e.preventDefault(); zipZone.classList.remove('dragover'); handleZip(e.dataTransfer.files[0]); });
 document.getElementById('clearZipBtn').addEventListener('click', () => { selectedZipFile = null; zipInput.value = ''; document.getElementById('zipSelectedCard').classList.remove('show'); });
 
+document.querySelectorAll('.apptype-opt').forEach((btn) => {
+  btn.addEventListener('click', () => selectAppType(btn.dataset.apptype));
+});
+
 document.querySelectorAll('.plan-opt').forEach((btn) => {
   btn.addEventListener('click', () => {
     selectedPlan = btn.dataset.plan;
@@ -1135,13 +1169,16 @@ document.getElementById('backToStep2Btn').addEventListener('click', () => goToWi
 function populateWizSummary() {
   const sub = subdomainInput.value.trim().toLowerCase();
   const envCount = Object.keys(collectEnvFrom(envRowsEl)).length;
+  const effectiveMain = selectedAppType === 'static'
+    ? 'index.html'
+    : (selectedAppType === 'node' ? (mainFileInput.value.trim() || 'index.js') : (selectedAppType === 'vite' ? '/dist' : 'npm start'));
+
   if (sourceMode === 'upload') {
     document.getElementById('sumRepo').textContent = `Upload: ${selectedZipFile?.name || 'archive.zip'}`;
-    document.getElementById('sumMain').textContent = `${document.getElementById('uploadMainFileInput').value.trim() || 'index.js'} · Zip`;
   } else {
     document.getElementById('sumRepo').textContent = `${repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '')} (${branchInput.value.trim() || 'main'})`;
-    document.getElementById('sumMain').textContent = `${mainFileInput.value.trim() || 'index.js'} · ${detectedRuntime}`;
   }
+  document.getElementById('sumMain').textContent = `${APP_TYPE_LABELS[selectedAppType]} · ${effectiveMain}`;
   document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
   document.getElementById('sumPlan').textContent = `${selectedPlan === 'lodge' ? 'Lodge ($3.50/mo)' : 'Spark ($2.50/mo)'} · Los Angeles`;
   document.getElementById('sumEnv').textContent = envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
@@ -1155,13 +1192,15 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
   btn.disabled = true;
   try {
     const isUp = sourceMode === 'upload';
+    const effectiveMain = selectedAppType === 'static' ? 'index.html' : (mainFileInput.value.trim() || 'index.js');
     const res = await deployNode({
       sourceType: sourceMode,
+      appType: selectedAppType,
       name: appNameInput.value.trim(),
       subdomain: subdomainInput.value.trim().toLowerCase(),
       repoUrl: isUp ? '' : repoUrlInput.value.trim(),
       branch: branchInput.value.trim() || 'main',
-      mainFile: isUp ? (document.getElementById('uploadMainFileInput').value.trim() || 'index.js') : (mainFileInput.value.trim() || 'index.js'),
+      mainFile: effectiveMain,
       plan: selectedPlan,
       envVars: collectEnvFrom(envRowsEl),
       githubToken: isUp ? '' : githubToken,
@@ -1183,6 +1222,7 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
 
 function openDeployModal(planOverride) {
   setSourceMode('github');
+  selectAppType('node');
   selectedGhRepoFull = '';
   selectedZipFile = null;
   zipInput.value = '';

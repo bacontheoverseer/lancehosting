@@ -479,6 +479,7 @@ export function clearRecentDeploy(uid, subdomain) {
 
 export async function deployNode({
   sourceType = 'github',
+  appType = 'node',
   name,
   subdomain,
   repoUrl = '',
@@ -500,13 +501,15 @@ export async function deployNode({
   const cleanName = name.trim();
   const cleanRepo = repoUrl.trim();
   const cleanBranch = (branch || 'main').trim();
-  const cleanMain = (mainFile || 'index.js').trim();
+  const cleanAppType = ['static', 'node', 'vite', 'nextjs'].includes(appType) ? appType : 'node';
+  const cleanMain = cleanAppType === 'static' ? 'index.html' : (mainFile || 'index.js').trim();
   const cleanPlan = (plan || 'spark').toLowerCase();
   const token = await auth.currentUser.getIdToken();
 
   const bodyPayload = sourceType === 'upload'
     ? {
         sourceType: 'upload',
+        appType: cleanAppType,
         name: cleanName,
         subdomain: cleanSubdomain,
         mainFile: cleanMain,
@@ -516,6 +519,7 @@ export async function deployNode({
       }
     : {
         sourceType: 'github',
+        appType: cleanAppType,
         name: cleanName,
         subdomain: cleanSubdomain,
         repoUrl: cleanRepo,

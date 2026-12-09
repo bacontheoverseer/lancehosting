@@ -88,22 +88,58 @@
 
         <nav class="sidebar-nav" aria-label="Project sections">
           <div class="sidebar-group-label">Deployment</div>
-          <button type="button" class="side-tab active" data-tab="overview">Overview</button>
-          <button type="button" class="side-tab" data-tab="deployments">Deployments</button>
-          <button type="button" class="side-tab" data-tab="ci">CI (Auto-Deploy)</button>
+          <button type="button" class="side-tab active" data-tab="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Overview
+          </button>
+          <button type="button" class="side-tab" data-tab="deployments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+            Deployments
+          </button>
+          <button type="button" class="side-tab" data-tab="ci">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+            CI (Auto-Deploy)
+          </button>
 
           <div class="sidebar-group-label">Monitor</div>
-          <button type="button" class="side-tab" data-tab="logs">Logs (Live Console)</button>
-          <button type="button" class="side-tab" data-tab="traces">Traces</button>
-          <button type="button" class="side-tab" data-tab="analytics">Analytics</button>
-          <button type="button" class="side-tab" data-tab="speed">Speed Insights</button>
-          <button type="button" class="side-tab" data-tab="observability">Observability</button>
+          <button type="button" class="side-tab" data-tab="logs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Logs (Live Console)
+          </button>
+          <button type="button" class="side-tab" data-tab="traces">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Traces
+          </button>
+          <button type="button" class="side-tab" data-tab="analytics">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Analytics
+          </button>
+          <button type="button" class="side-tab" data-tab="speed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Speed Insights
+          </button>
+          <button type="button" class="side-tab" data-tab="observability">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Observability
+          </button>
 
           <div class="sidebar-group-label">Configuration</div>
-          <button type="button" class="side-tab" data-tab="firewall">Firewall</button>
-          <button type="button" class="side-tab" data-tab="cdn">CDN</button>
-          <button type="button" class="side-tab" data-tab="env">Environment Variables</button>
-          <button type="button" class="side-tab" data-tab="domains">Domains</button>
+          <button type="button" class="side-tab" data-tab="firewall">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Firewall
+          </button>
+          <button type="button" class="side-tab" data-tab="cdn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            CDN
+          </button>
+          <button type="button" class="side-tab" data-tab="env">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Environment Variables
+          </button>
+          <button type="button" class="side-tab" data-tab="domains">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Domains
+          </button>
         </nav>
       </aside>
 
@@ -556,13 +592,10 @@
 
           <div class="detected-card">
             <div class="detected-top">
-              <strong style="font-size: 13px;">Auto-Detected Settings</strong>
+              <strong style="font-size: 13px;">Auto-Detected Repository Settings</strong>
               <span class="runtime-badge" id="runtimeBadge">Node.js</span>
             </div>
-            <div class="form-row-2">
-              <label class="form-field"><span>Branch</span><input type="text" id="branchInput" value="main" /></label>
-              <label class="form-field"><span>Main File</span><input type="text" id="mainFileInput" value="index.js" /></label>
-            </div>
+            <label class="form-field"><span>Branch</span><input type="text" id="branchInput" value="main" /></label>
           </div>
         </div>
 
@@ -576,7 +609,6 @@
             <div><strong class="mono" id="zipFileName">project.zip</strong> <span id="zipFileSize" style="color: var(--gray-500); margin-left: 6px;"></span></div>
             <button type="button" class="fallback-link-btn" id="clearZipBtn" style="color: #dc2626;">Remove</button>
           </div>
-          <label class="form-field"><span>Main File (after unzipping)</span><input type="text" id="uploadMainFileInput" value="index.js" /></label>
         </div>
 
         <div class="wizard-footer">
@@ -597,6 +629,35 @@
             </div>
           </label>
         </div>
+
+        <!-- 4-Option App Type Selector -->
+        <div class="form-field">
+          <span>App Type</span>
+          <div class="apptype-grid" id="appTypePicker">
+            <button type="button" class="apptype-opt" data-apptype="static">
+              <strong>Static Site</strong>
+              <span>HTML, CSS &amp; JS sites</span>
+            </button>
+            <button type="button" class="apptype-opt selected" data-apptype="node">
+              <strong>Node.js / Bot</strong>
+              <span>Express APIs, backends, or Discord bots</span>
+            </button>
+            <button type="button" class="apptype-opt" data-apptype="vite">
+              <strong>Vite / React</strong>
+              <span>Automatically builds and serves /dist</span>
+            </button>
+            <button type="button" class="apptype-opt" data-apptype="nextjs">
+              <strong>Next.js</strong>
+              <span>Builds and runs npm start</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Main File input (shown only for Node.js / Bot) -->
+        <label class="form-field" id="mainFileFieldWrap">
+          <span>Main File</span>
+          <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
+        </label>
 
         <div class="form-field">
           <span>Plan</span>

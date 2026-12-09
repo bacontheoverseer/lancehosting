@@ -1,6 +1,6 @@
-/* Lance Vercel-Style Dashboard & Project Management View */
+/* Lance Vercel-Style Dashboard & Project Management View (Icy Blue Polish) */
 body {
-  background: var(--gray-50);
+  background: #f6fafc;
   color: var(--gray-950);
   min-height: 100vh;
 }
@@ -19,7 +19,7 @@ body {
   height: 60px;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--gray-200);
+  border-bottom: 1px solid #e1ecf2;
 }
 
 .dash-topbar-inner {
@@ -315,12 +315,12 @@ body {
 }
 
 .project-sidebar {
-  background: var(--white);
-  border-right: 1px solid var(--gray-200);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbfd 100%);
+  border-right: 1px solid #e1ecf2;
   padding: 16px 12px 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   position: sticky;
   top: 60px;
   height: calc(100vh - 60px);
@@ -333,9 +333,9 @@ body {
   gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--gray-500);
+  color: #527080;
   text-decoration: none;
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-radius: 6px;
   background: transparent;
   border: none;
@@ -344,28 +344,35 @@ body {
 }
 
 .sidebar-back:hover {
-  color: var(--gray-950);
-  background: var(--gray-100);
+  color: #0369a1;
+  background: #f0f9ff;
 }
 
 .sidebar-switcher {
-  padding: 0 4px 12px;
-  border-bottom: 1px solid var(--gray-200);
+  padding: 0 2px 14px;
+  border-bottom: 1px solid #e1ecf2;
 }
 
 .sidebar-switcher select {
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid var(--gray-200);
-  background: var(--gray-50);
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid #d5e5ee;
+  background: #f4f9fc;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   color: var(--gray-950);
   outline: none;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-switcher select:hover,
+.sidebar-switcher select:focus {
+  border-color: #38bdf8;
+  background: #ffffff;
 }
 
 .sidebar-nav {
@@ -375,40 +382,59 @@ body {
 }
 
 .sidebar-group-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--gray-400);
-  padding: 10px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #829ba8;
+  padding: 12px 10px 4px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .side-tab {
   width: 100%;
   text-align: left;
   border: none;
+  border-left: 2.5px solid transparent;
   background: transparent;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: 7px;
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--gray-600);
+  color: #4b616e;
   cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  transition: background 0.12s ease, color 0.12s ease;
+  gap: 9px;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.side-tab svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #7c95a3;
+  transition: color 0.14s ease;
 }
 
 .side-tab:hover {
-  background: var(--gray-100);
-  color: var(--gray-950);
+  background: #eff7fb;
+  color: #0c4a6e;
+}
+
+.side-tab:hover svg {
+  color: #0284c7;
 }
 
 .side-tab.active {
-  background: #f0f9ff;
-  color: var(--orange-700);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.15) 0%, rgba(224, 242, 254, 0.45) 100%);
+  border-left-color: #0284c7;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+.side-tab.active svg {
+  color: #0284c7;
 }
 
 .project-main {
@@ -521,68 +547,125 @@ body {
 .kpi-box strong { font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--gray-950); }
 .kpi-box small { font-size: 12px; color: var(--gray-500); }
 
-/* Production Preview Grid */
+/* Production Preview Grid — Fixed 16:10 Compact Thumbnail (Fixes iframe height stretch bug!) */
 .prod-grid {
   display: grid;
   grid-template-columns: 280px 1fr;
   gap: 20px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .preview-frame-box {
-  border: 1px solid var(--gray-200);
-  border-radius: 8px;
+  border: 1px solid #d7e7f0;
+  border-radius: 9px;
   overflow: hidden;
-  background: var(--gray-50);
+  background: #f4f9fc;
   display: flex;
   flex-direction: column;
-  min-height: 170px;
+  width: 280px;
+  height: 196px;
+  flex-shrink: 0;
 }
 
 .preview-frame-bar {
-  height: 26px;
+  height: 28px;
   padding: 0 10px;
-  background: var(--white);
-  border-bottom: 1px solid var(--gray-200);
+  background: #ffffff;
+  border-bottom: 1px solid #e1ecf2;
   display: flex;
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--gray-500);
+  color: #5c7585;
+  flex-shrink: 0;
+}
+
+.preview-frame-bar span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .preview-iframe-wrap {
   position: relative;
-  flex: 1;
+  width: 280px;
+  height: 168px;
   overflow: hidden;
-  background: var(--white);
+  background: linear-gradient(135deg, #f0f9ff 0%, #e6f4fa 100%);
 }
 
 .preview-iframe-wrap iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 1280px;
-  height: 760px;
+  height: 768px;
   border: 0;
-  transform: scale(0.22);
+  transform: scale(0.21875);
   transform-origin: top left;
   pointer-events: none;
+  background: #ffffff;
 }
 
 .kv-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
+  align-content: start;
 }
 
 .kv-cell {
-  padding: 12px 14px;
-  border-radius: 7px;
-  border: 1px solid var(--gray-200);
-  background: var(--gray-50);
+  padding: 13px 15px;
+  border-radius: 8px;
+  border: 1px solid #e1ecf2;
+  background: #f9fcfe;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
+}
+
+/* 4-Option App Type Selector in Step 2 */
+.apptype-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.apptype-opt {
+  border: 1px solid #dce8ef;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.apptype-opt:hover {
+  border-color: #7dd3fc;
+  background: #f7fcff;
+}
+
+.apptype-opt.selected {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 1px #0284c7;
+  background: #f0f9ff;
+}
+
+.apptype-opt strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-950);
+}
+
+.apptype-opt span {
+  font-size: 11.5px;
+  color: var(--gray-500);
 }
 
 .kv-cell span { font-size: 11.5px; color: var(--gray-500); }
@@ -957,7 +1040,10 @@ body {
   }
   .project-sidebar.mobile-open { transform: translateX(0); }
   .project-main { padding: 20px 18px 60px; }
-  .summary-bar, .projects-grid, .grid-2, .grid-3, .kv-grid, .plan-picker, .wizard-steps {
+  .summary-bar, .projects-grid, .grid-2, .grid-3, .kv-grid, .plan-picker, .wizard-steps, .apptype-grid {
     grid-template-columns: 1fr;
+  }
+  .preview-frame-box {
+    width: 100%;
   }
 }
