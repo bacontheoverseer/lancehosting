@@ -370,6 +370,12 @@ export async function updateServerEnv(serverId, envVars) {
 }
 
 export async function deleteServer(serverId, subdomain) {
+  if (String(serverId || '').startsWith('pending_') || String(serverId || '').startsWith('recent_')) {
+    if (auth?.currentUser?.uid && subdomain) {
+      clearRecentDeploy(auth.currentUser.uid, subdomain);
+    }
+    return { ok: true, localOnly: true };
+  }
   const res = await apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}`, {
     method: 'DELETE'
   });
@@ -619,20 +625,8 @@ export async function deployNode({
 
   onProgress?.('Live!');
 
-  saveRecentDeploy(uid, {
-    id: serverId || 'recent_' + cleanSubdomain,
-    userId: uid,
-    name: cleanName,
-    subdomain: cleanSubdomain,
-    url: deployedUrl,
-    repoUrl: sourceType === 'upload' ? (zipFile?.name || 'Uploaded .zip') : cleanRepo,
-    branch: sourceType === 'upload' ? 'zip-upload' : cleanBranch,
-    mainFile: cleanMain,
-    plan: cleanPlan,
-    status: data?.status || 'provisioning',
-    createdAtMs: Date.now(),
-    localPending: true
-  });
+  // Clean up any stale pending entry for this subdomain now that the live deploy succeeded
+  clearRecentDeploy(uid, cleanSubdomain);
 
   return {
     ...(data || {}),
@@ -642,6 +636,18 @@ export async function deployNode({
   };
 }
 
+function extractSubKey(item) {
+  if (item?.subdomain) return String(item.subdomain).trim().toLowerCase();
+  if (item?.url) {
+    try {
+      return new URL(item.url).hostname.split('.')[0].toLowerCase();
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
 export function subscribeServers(uid, onUpdate, onError) {
   if (!uid || !isFirebaseLive || !db) {
     onUpdate([]);
@@ -649,18 +655,34 @@ export function subscribeServers(uid, onUpdate, onError) {
   }
 
   function mergeWithRecent(firestoreItems) {
-    const knownSubdomains = new Set(
-      firestoreItems.map((s) => (s.subdomain || '').toLowerCase()).filter(Boolean)
-    );
-    const recent = readRecentDeploys(uid);
+    // 1. Deduplicate Firestore docs themselves by id and subdomain/url
+    const seenIds = new Set();
+    const seenSubs = new Set();
+    const dedupedFirestore = [];
 
-    // Clean up local pending entries once Firestore has the authoritative doc
-    const stillPending = recent.filter((r) => !knownSubdomains.has((r.subdomain || '').toLowerCase()));
+    for (const item of firestoreItems) {
+      const sub = extractSubKey(item);
+      if (item.id && seenIds.has(item.id)) continue;
+      if (sub && seenSubs.has(sub)) continue;
+      if (item.id) seenIds.add(item.id);
+      if (sub) seenSubs.add(sub);
+      dedupedFirestore.push(item);
+    }
+
+    // 2. Only keep local 502-fallback entries that are < 2 minutes old and not already in Firestore
+    const now = Date.now();
+    const recent = readRecentDeploys(uid);
+    const stillPending = recent.filter((r) => {
+      const sub = extractSubKey(r);
+      const isFresh = (now - (r.createdAtMs || 0)) < 120000;
+      return isFresh && !seenIds.has(r.id) && (!sub || !seenSubs.has(sub));
+    });
+
     if (stillPending.length !== recent.length) {
       localStorage.setItem(RECENT_DEPLOYS_PREFIX + uid, JSON.stringify(stillPending));
     }
 
-    const merged = [...firestoreItems, ...stillPending];
+    const merged = [...dedupedFirestore, ...stillPending];
     merged.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
     return merged;
   }

@@ -364,9 +364,14 @@ async function loadOverviewTab(proj) {
   document.getElementById('ovFrameUrl').textContent = (liveUrl || '').replace(/^https?:\/\//, '');
 
   const iframe = document.getElementById('ovPreviewIframe');
-  if (liveUrl && iframe.dataset.loadedUrl !== liveUrl) {
-    iframe.src = liveUrl;
-    iframe.dataset.loadedUrl = liveUrl;
+  if (liveUrl) {
+    if (iframe.dataset.loadedUrl !== liveUrl) {
+      iframe.src = liveUrl;
+      iframe.dataset.loadedUrl = liveUrl;
+    }
+  } else {
+    iframe.removeAttribute('src');
+    delete iframe.dataset.loadedUrl;
   }
 
   const domLink = document.getElementById('ovDomainLink');
@@ -393,13 +398,21 @@ async function loadOverviewTab(proj) {
   document.getElementById('miniReqs').textContent = '—';
   document.getElementById('miniVisitors').textContent = '—';
 
+  const reqProjId = proj.id;
   getResources(proj.id).then((raw) => {
+    if (activeProjectId !== reqProjId) return;
     const m = extractResources(raw);
     document.getElementById('miniCpu').textContent = `${m.cpu.toFixed(1)}%`;
     document.getElementById('miniRam').textContent = fmtBytes(m.memBytes);
+    if (m.state === 'running') {
+      document.getElementById('ovStatusBadge').className = 'status-badge online';
+      document.getElementById('ovStatusDot').className = 'dot-emerald';
+      document.getElementById('ovStatusText').textContent = 'online';
+    }
   }).catch(() => {});
 
   getAnalytics(proj.id).then((a) => {
+    if (activeProjectId !== reqProjId) return;
     document.getElementById('miniReqs').textContent = String(a.totalRequests ?? a.requests ?? 0);
     document.getElementById('miniVisitors').textContent = String(a.uniqueVisitors ?? a.visitors ?? 0);
   }).catch(() => {});
@@ -464,9 +477,13 @@ function closeDeleteModal() {
 }
 document.getElementById('closeDeleteModal').addEventListener('click', closeDeleteModal);
 document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+deleteModal.addEventListener('click', (e) => {
+  if (e.target === deleteModal) closeDeleteModal();
+});
 document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
   const proj = getActiveProject();
   if (!proj) return;
+  stopLiveStreams();
   const btn = document.getElementById('confirmDeleteBtn');
   btn.disabled = true;
   btn.textContent = 'Deleting...';
@@ -1287,6 +1304,15 @@ document.getElementById('openDeployBtn').addEventListener('click', () => openDep
 document.getElementById('closeDeployModal').addEventListener('click', closeDeployModal);
 document.getElementById('cancelStep1').addEventListener('click', closeDeployModal);
 document.getElementById('returnDashBtn').addEventListener('click', closeDeployModal);
+deployModal.addEventListener('click', (e) => {
+  if (e.target === deployModal) closeDeployModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (deployModal.classList.contains('open')) closeDeployModal();
+    if (deleteModal.classList.contains('open')) closeDeleteModal();
+  }
+});
 
 // --- Auth Lifecycle ---
 document.getElementById('signOutBtn').addEventListener('click', async () => {
