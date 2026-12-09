@@ -166,6 +166,14 @@
                 </span>
               </div>
               <p class="mono" style="font-size: 12.5px; color: var(--gray-500);" id="ovSub">https://...</p>
+              <div class="commit-badge" id="ovCommitBadge" style="display: none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"/><line x1="1.05" y1="12" x2="7" y2="12"/><line x1="17.01" y1="12" x2="22.96" y2="12"/>
+                </svg>
+                <code class="commit-sha" id="ovCommitSha"></code>
+                <span class="commit-msg" id="ovCommitMsg"></span>
+                <span class="commit-author" id="ovCommitAuthor"></span>
+              </div>
             </div>
 
             <div class="proj-header-actions">
@@ -215,6 +223,21 @@
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- Live Deploy Status & Build Logs Panel -->
+          <div class="ui-sheet card-box" id="deployStatusCard">
+            <div class="card-box-head">
+              <div>
+                <h3>Live Deploy Status &amp; Build Logs</h3>
+                <p>Real-time git clone, build, and container startup output.</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="deploy-status-pill ds-idle" id="deployStatusPill">Checking...</span>
+                <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshDeployStatusBtn">Refresh</button>
+              </div>
+            </div>
+            <pre class="build-logs-terminal" id="deployLogsTerminal">Fetching latest build logs...</pre>
           </div>
 
           <!-- Quick Mini-Cards: Observability + Analytics -->

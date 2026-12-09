@@ -446,6 +446,12 @@ export async function getDeployments(serverId) {
   });
 }
 
+export async function getDeployStatus(serverId) {
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/deploy-status`, {
+    method: 'GET'
+  });
+}
+
 export async function rollbackDeployment(serverId, commitSha) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/rollback`, {
     method: 'POST',

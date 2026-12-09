@@ -9,6 +9,7 @@ import {
   redeployServer,
   deleteServer,
   getDeployments,
+  getDeployStatus,
   rollbackDeployment,
   fetchServerLogs,
   getTraces,
@@ -32,6 +33,8 @@ let activeProjectId = null;
 let activeTab = 'overview';
 let unsubscribeServers = null;
 let obsInterval = null;
+let deployStatusTimer = null;
+let deployStatusProjId = null;
 let activeLogSocket = null;
 let cachedTraces = [];
 let billingState = { plan: 'free', status: 'inactive', isAdmin: false, loaded: false };
@@ -184,6 +187,11 @@ function stopLiveStreams() {
     clearInterval(obsInterval);
     obsInterval = null;
   }
+  if (deployStatusTimer) {
+    clearTimeout(deployStatusTimer);
+    deployStatusTimer = null;
+  }
+  deployStatusProjId = null;
   if (activeLogSocket) {
     try { activeLogSocket.close(); } catch {}
     activeLogSocket = null;
@@ -360,6 +368,124 @@ document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
 });
 
 // --- TAB 1: OVERVIEW ---
+function renderRunningCommit(commit) {
+  const badge = document.getElementById('ovCommitBadge');
+  const shaEl = document.getElementById('ovCommitSha');
+  const msgEl = document.getElementById('ovCommitMsg');
+  const authorEl = document.getElementById('ovCommitAuthor');
+  if (!badge) return;
+
+  if (commit && commit.sha) {
+    const shortSha = String(commit.sha).trim().slice(0, 7);
+    shaEl.textContent = shortSha;
+    shaEl.title = String(commit.sha);
+    msgEl.textContent = commit.message ? String(commit.message).split('\n')[0] : '';
+    msgEl.title = commit.message ? String(commit.message) : '';
+    authorEl.textContent = commit.author ? `· ${commit.author}` : '';
+    badge.style.display = 'inline-flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function renderDeployStatus(data) {
+  const pill = document.getElementById('deployStatusPill');
+  const term = document.getElementById('deployLogsTerminal');
+  const st = String(data?.status || '').trim().toLowerCase();
+
+  if (pill) {
+    if (['cloning', 'scanning', 'building', 'starting'].includes(st)) {
+      pill.className = 'deploy-status-pill ds-building';
+      pill.innerHTML = `<span class="deploy-spinner"></span><span>${esc(st)}</span>`;
+    } else if (st === 'ready') {
+      pill.className = 'deploy-status-pill ds-ready';
+      pill.innerHTML = `<span class="dot-emerald"></span><span>ready</span>`;
+    } else if (st === 'failed') {
+      pill.className = 'deploy-status-pill ds-failed';
+      pill.innerHTML = `<span class="dot-red"></span><span>failed</span>`;
+    } else {
+      pill.className = 'deploy-status-pill ds-idle';
+      pill.textContent = st || 'idle';
+    }
+  }
+
+  if (data?.commit?.sha) {
+    renderRunningCommit(data.commit);
+  }
+
+  if (term) {
+    const rawLogs = Array.isArray(data?.logs) ? data.logs.join('\n') : String(data?.logs ?? '');
+    const cleanLogs = rawLogs.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+    const isNearBottom = (term.scrollHeight - term.scrollTop - term.clientHeight) < 48;
+    const prevText = term.textContent;
+    const nextText = cleanLogs.trim() ? cleanLogs : (
+      ['cloning', 'scanning', 'building', 'starting'].includes(st)
+        ? `[lance] Status: ${st}... waiting for build output...\n`
+        : '[lance] No build logs available yet.\n'
+    );
+    if (prevText !== nextText) {
+      term.textContent = nextText;
+      if (isNearBottom || prevText.startsWith('Fetching latest build logs')) {
+        term.scrollTop = term.scrollHeight;
+      }
+    }
+  }
+}
+
+async function pollDeployStatusOnce(proj) {
+  const reqId = proj.id;
+  try {
+    const data = await getDeployStatus(reqId);
+    if (activeProjectId !== reqId || activeTab !== 'overview') return;
+    renderDeployStatus(data);
+
+    const st = String(data?.status || '').trim().toLowerCase();
+    if (st && st !== 'ready' && st !== 'failed') {
+      deployStatusTimer = setTimeout(() => {
+        const cur = getActiveProject();
+        if (cur && cur.id === reqId && activeTab === 'overview') {
+          pollDeployStatusOnce(cur);
+        }
+      }, 2000);
+    }
+  } catch (err) {
+    if (activeProjectId !== reqId || activeTab !== 'overview') return;
+    const pill = document.getElementById('deployStatusPill');
+    const term = document.getElementById('deployLogsTerminal');
+    if (pill) {
+      pill.className = 'deploy-status-pill ds-idle';
+      pill.textContent = 'unavailable';
+    }
+    if (term && term.textContent.startsWith('Fetching latest build logs')) {
+      term.textContent = `[lance] Could not load deploy status: ${err.message}\n`;
+    }
+  }
+}
+
+function startDeployStatusPolling(proj, forceReset = false) {
+  if (!forceReset && deployStatusProjId === proj.id) return;
+  if (deployStatusTimer) {
+    clearTimeout(deployStatusTimer);
+    deployStatusTimer = null;
+  }
+  deployStatusProjId = proj.id;
+  const pill = document.getElementById('deployStatusPill');
+  const term = document.getElementById('deployLogsTerminal');
+  if (pill) {
+    pill.className = 'deploy-status-pill ds-idle';
+    pill.textContent = 'Checking...';
+  }
+  if (term) {
+    term.textContent = 'Fetching latest build logs...';
+  }
+  pollDeployStatusOnce(proj);
+}
+
+document.getElementById('refreshDeployStatusBtn').addEventListener('click', () => {
+  const p = getActiveProject();
+  if (p) startDeployStatusPolling(p, true);
+});
+
 async function loadOverviewTab(proj) {
   const st = statusMeta(proj.status);
   const liveUrl = proj.url || (proj.subdomain ? `https://${proj.subdomain}.lancehost.space` : '');
@@ -373,6 +499,13 @@ async function loadOverviewTab(proj) {
   document.getElementById('ovSub').textContent = liveUrl || 'Provisioning...';
   document.getElementById('ovVisitBtn').href = liveUrl || '#';
   document.getElementById('ovFrameUrl').textContent = (liveUrl || '').replace(/^https?:\/\//, '');
+
+  if (proj.currentCommit?.sha) {
+    renderRunningCommit(proj.currentCommit);
+  } else if (deployStatusProjId !== proj.id) {
+    renderRunningCommit(null);
+  }
+  startDeployStatusPolling(proj, false);
 
   const iframe = document.getElementById('ovPreviewIframe');
   if (liveUrl) {
@@ -460,6 +593,7 @@ async function triggerRedeploy(btn) {
     await redeployServer(proj.id);
     showPanelFeedback(`Redeploy triggered for ${proj.name || proj.subdomain}.`);
     if (activeTab === 'deployments') loadDeploymentsTab(proj);
+    if (activeTab === 'overview') startDeployStatusPolling(proj, true);
   } catch (err) {
     showPanelFeedback(err.message || 'Redeploy failed.', true);
   } finally {
