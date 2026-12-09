@@ -506,6 +506,7 @@ export async function deployNode({
   sourceType = 'github',
   appType = 'node',
   containerPort = 3000,
+  dockerfilePath = 'Dockerfile',
   name,
   subdomain,
   repoUrl = '',
@@ -531,10 +532,11 @@ export async function deployNode({
   const cleanMain = cleanAppType === 'static' ? 'index.html' : (mainFile || 'index.js').trim();
   const cleanPlan = (plan || 'spark').toLowerCase();
   const cleanPort = Number(containerPort) || 3000;
+  const cleanDockerfilePath = (dockerfilePath || 'Dockerfile').trim();
   const token = await auth.currentUser.getIdToken();
 
   const dockerFields = cleanAppType === 'dockerfile'
-    ? { runtime: 'dockerfile', containerPort: cleanPort }
+    ? { runtime: 'dockerfile', containerPort: cleanPort, dockerfilePath: cleanDockerfilePath }
     : {};
 
   const bodyPayload = sourceType === 'upload'

@@ -663,11 +663,17 @@
           <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
         </label>
 
-        <!-- Container Port input (shown only for Dockerfile) -->
-        <label class="form-field" id="containerPortFieldWrap" style="display: none;">
-          <span>Container Port</span>
-          <input type="number" id="containerPortInput" value="3000" min="1" max="65535" placeholder="3000" style="height: 38px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--gray-200); font-family: var(--font-mono); font-size: 13px;" />
-        </label>
+        <!-- Container Port & Dockerfile Path (shown only for Dockerfile) -->
+        <div class="form-row-2" id="containerPortFieldWrap" style="display: none;">
+          <label class="form-field">
+            <span>Dockerfile Path</span>
+            <input type="text" id="dockerfilePathInput" value="Dockerfile" placeholder="e.g. Dockerfile or docker/Dockerfile.prod" />
+          </label>
+          <label class="form-field">
+            <span>Container Port</span>
+            <input type="number" id="containerPortInput" value="3000" min="1" max="65535" placeholder="3000" style="height: 38px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--gray-200); font-family: var(--font-mono); font-size: 13px;" />
+          </label>
+        </div>
 
         <div class="form-field">
           <span>Plan</span>

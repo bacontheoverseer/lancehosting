@@ -73,7 +73,7 @@ function selectAppType(type) {
     if (mainInp && mainInp.value === 'index.html') mainInp.value = 'index.js';
   } else if (valid === 'dockerfile') {
     if (mainWrap) mainWrap.style.display = 'none';
-    if (portWrap) portWrap.style.display = 'flex';
+    if (portWrap) portWrap.style.display = 'grid';
   } else {
     if (mainWrap) mainWrap.style.display = 'none';
     if (portWrap) portWrap.style.display = 'none';
@@ -1254,12 +1254,13 @@ function populateWizSummary() {
   const sub = subdomainInput.value.trim().toLowerCase();
   const envCount = Object.keys(collectEnvFrom(envRowsEl)).length;
   const portVal = Number(document.getElementById('containerPortInput')?.value) || 3000;
+  const dfPath = (document.getElementById('dockerfilePathInput')?.value || 'Dockerfile').trim();
   const effectiveMain = selectedAppType === 'static'
     ? 'index.html'
     : (selectedAppType === 'node'
       ? (mainFileInput.value.trim() || 'index.js')
       : (selectedAppType === 'dockerfile'
-        ? `Port ${portVal}`
+        ? `${dfPath} · Port ${portVal}`
         : (selectedAppType === 'vite' ? '/dist' : 'npm start')));
 
   if (sourceMode === 'upload') {
@@ -1283,10 +1284,12 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
     const isUp = sourceMode === 'upload';
     const effectiveMain = selectedAppType === 'static' ? 'index.html' : (mainFileInput.value.trim() || 'index.js');
     const containerPort = Number(document.getElementById('containerPortInput')?.value) || 3000;
+    const dockerfilePath = (document.getElementById('dockerfilePathInput')?.value || 'Dockerfile').trim();
     const res = await deployNode({
       sourceType: sourceMode,
       appType: selectedAppType,
       containerPort,
+      dockerfilePath,
       name: appNameInput.value.trim(),
       subdomain: subdomainInput.value.trim().toLowerCase(),
       repoUrl: isUp ? '' : repoUrlInput.value.trim(),
