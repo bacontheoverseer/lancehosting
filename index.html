@@ -1,150 +1,1666 @@
-<!DOCTYPE html>
+: <!DOCTYPE html>
+
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>lance — hosting that feels like you're dreaming</title>
-  <meta name="description" content="Lance offers fast, isolated always-on Docker cloud hosting on a 10 Gbps US network for static sites, Node.js backends, Docker apps, and Discord bots. Starting at $2.50/mo." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      /* Icy Blue Antarctic Altare Palette (Swap --bg/#09090b & --accent/#f97316 for classic Altare orange) */
-      --bg: #07111f;
-      --bg-elevated: #0a1628;
-      --surface: #0d1b2e;
-      --surface-hover: #13253e;
-      --surface-active: #162c48;
-      --terminal: #050c17;
-      --border: #1b314d;
-      --border-strong: #28476e;
-      --text: #f0f7ff;
-      --text-secondary: #94b0cf;
-      --text-muted: #5e7a99;
-      --accent: #22b8cf;
-      --accent-hover: #0ea5e9;
-      --accent-text: #04101c;
-      --live-bg: rgba(34, 211, 238, 0.14);
-      --live-text: #38bdf8;
-      --live-border: rgba(34, 211, 238, 0.28);
-      --emerald: #2dd4bf;
-      --radius-sm: 4px;
-      --radius-md: 6px;
-      --radius-lg: 8px;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-      line-height: 1.55;
-      overflow-x: hidden;
-    }
-    a { color: inherit; text-decoration: none; }
-    button { font-family: inherit; cursor: pointer; }
-    .mono { font-family: var(--font-mono); }
+<meta charset="UTF-8" />
 
-    .container {
-      width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    /* Buttons */
-    .ui-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      border-radius: var(--radius-md);
-      font-weight: 500;
-      border: 1px solid transparent;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-      white-space: nowrap;
-    }
-    .ui-button-sm { height: 32px; padding: 0 12px; font-size: 13px; }
-    .ui-button-md { height: 38px; padding: 0 16px; font-size: 14px; }
-    .ui-button-lg { height: 42px; padding: 0 18px; font-size: 14px; }
-    .btn-full { width: 100%; }
+<title>lance — hosting that feels like you're dreaming</title>
 
-    .ui-button-accent {
-      background: var(--accent);
-      color: var(--accent-text);
-      font-weight: 600;
-    }
-    .ui-button-accent:hover { background: var(--accent-hover); }
+<meta name="description" content="Lance offers fast, isolated always-on Docker cloud hosting on a 10 Gbps US network for static sites, Node.js backends, Docker apps, and Discord bots. Starting at $2.50/mo." />
 
-    .ui-button-secondary, .ui-button-dark {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--border-strong);
-    }
-    .ui-button-secondary:hover, .ui-button-dark:hover {
-      background: var(--surface-hover);
-      border-color: #3a6091;
-    }
+<link rel="preconnect" href="https://fonts.googleapis.com" />
 
-    /* Status Dots & Pills */
-    .dot-emerald {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      display: inline-block;
-      flex-shrink: 0;
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-secondary);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: var(--radius-md);
-    }
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    /* Navbar (Altare Sticky Top Chrome) */
-    .navbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(10, 22, 40, 0.92);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-inner {
-      height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .nav-left, .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-weight: 600;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 4px;
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="styles.css" />
+
+</head>
+
+<body>
+
+<!-- Sticky Top Navbar -->
+
+<header class="navbar">
+
+<div class="container nav-inner">
+
+<div class="nav-left">
+
+<a href="#" class="brand">
+
+<svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+
+<rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
+
+<path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>
+
+<span class="brand-name">lance</span>
+
+</a>
+
+
+
+<nav class="nav-links" aria-label="Primary">
+
+<a href="#features">features</a>
+
+<a href="#why-us">why choose us?</a>
+
+<a href="#panel">panel</a>
+
+<a href="#pricing">pricing</a>
+
+<a href="#faq">FAQ</a>
+
+</nav>
+
+</div>
+
+
+
+<div class="nav-right">
+
+<span class="status-pill" title="All cloud systems operational">
+
+<span class="dot-emerald"></span>
+
+serving from USA
+
+</span>
+
+<a href="login.html" id="navLoginBtn" class="ui-button ui-button-secondary ui-button-sm">Log in</a>
+
+<a href="signup.html" id="navSignupBtn" class="ui-button ui-button-accent ui-button-sm">Sign up</a>
+
+<a href="dashboard.html" id="navDashboardBtn" class="ui-button ui-button-accent ui-button-sm" style="display: none;">Dashboard</a>
+
+</div>
+
+</div>
+
+</header>
+
+
+
+<main>
+
+<!-- Hero Section with Flanking Dot Rails -->
+
+<section class="hero-band">
+
+<div class="hero-dots" aria-hidden="true"></div>
+
+<div class="hero-column">
+
+<!-- Fly.io-style Floating Storybook Illustrations (Above the Fold) -->
+
+<img
+
+src="mascot-glider.png"
+
+alt=""
+
+class="hero-art hero-art-glider"
+
+width="196"
+
+height="196"
+
+aria-hidden="true"
+
+/>
+
+<img
+
+src="mascot-balloon.png"
+
+alt=""
+
+class="hero-art hero-art-balloon"
+
+width="216"
+
+height="216"
+
+aria-hidden="true"
+
+/>
+
+
+
+<div class="hero-content">
+
+<p class="hero-eyebrow">Small Project Hosting · College Student Hosting · American Hosting</p>
+
+<h1 class="hero-title">
+
+Hosting that runs<br />on dreams.
+
+</h1>
+
+<p class="hero-sub">
+
+Hosting gets complicated, fast. Not with lance! Easy hosting for static apps, node.js apps, custom dockerfiles, and discord bots.
+
+</p>
+
+
+
+<div class="hero-actions" id="waitlist">
+
+<a href="signup.html" class="ui-button ui-button-accent ui-button-lg">
+
+Get Started &mdash; from $2.50/mo
+
+</a>
+
+<a href="login.html" class="ui-button ui-button-secondary ui-button-lg">Log in to dashboard</a>
+
+</div>
+
+<p class="waitlist-feedback" id="waitlistFeedback">
+
+monthly billing. cancel anytime! we won't trap you.
+
+</p>
+
+</div>
+
+
+
+<!-- Realistic Lance Panel Preview (Modeled after Altare Panel, Icy Blue & Pine Theme) -->
+
+<div class="hero-stage-wrap">
+
+<img
+
+src="mascot-lodge.png"
+
+alt=""
+
+class="hero-art-lodge"
+
+width="148"
+
+height="148"
+
+aria-hidden="true"
+
+/>
+
+<div class="hero-stage">
+
+<div class="lp-shell">
+
+<!-- Top Chrome Row 1 -->
+
+<div class="lp-chrome-top">
+
+<div class="lp-chrome-left">
+
+<span class="lp-logo-box" aria-hidden="true">
+
+<svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+
+<path d="M5.5 14.5L14.5 5.5M14.5 5.5H8M14.5 5.5V12" stroke="#f0f9ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>
+
+</span>
+
+<span class="lp-slash">/</span>
+
+<span class="lp-team">Personal</span>
+
+<span class="lp-slash">/</span>
+
+<span class="lp-app-pill" id="lpTopApp">portal-api</span>
+
+</div>
+
+
+
+<div class="lp-chrome-right">
+
+<div class="lp-switcher" role="group" aria-label="Switch container preview">
+
+<button type="button" class="lp-switch-btn active" data-lp-app="portal-api">portal-api</button>
+
+<button type="button" class="lp-switch-btn" data-lp-app="web-app">web-app</button>
+
+<button type="button" class="lp-switch-btn" data-lp-app="discord-bot">discord-bot</button>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- Top Chrome Row 2: Horizontal Navigation (Strictly Lance's Real Features) -->
+
+<div class="lp-chrome-tabs">
+
+<button type="button" class="lp-tab" data-lp-view="home">Home</button>
+
+<button type="button" class="lp-tab active" data-lp-view="app">Containers</button>
+
+<span class="lp-tab-static">Files &amp; SFTP</span>
+
+<span class="lp-tab-static">Domains</span>
+
+<span class="lp-tab-static">Billing</span>
+
+</div>
+
+
+
+<!-- VIEW 1: Container Overview (Default) -->
+
+<div class="lp-view-app" id="lpViewApp">
+
+<aside class="lp-subnav">
+
+<div class="lp-subnav-title" id="lpSideTitle">portal-api</div>
+
+<div class="lp-subnav-item active">Overview</div>
+
+<div class="lp-subnav-item">Console &amp; Logs</div>
+
+<div class="lp-subnav-item">Files &amp; SFTP</div>
+
+<div class="lp-subnav-item">Domains</div>
+
+<div class="lp-subnav-item">Resources</div>
+
+</aside>
+
+
+
+<div class="lp-content">
+
+<div class="lp-breadcrumbs">
+
+<span>Personal</span>
+
+<span>/</span>
+
+<span id="lpBreadApp">portal-api</span>
+
+<span>/</span>
+
+<strong>Overview</strong>
+
+</div>
+
+
+
+<div class="lp-app-header">
+
+<div>
+
+<div class="lp-app-title-row">
+
+<span class="lp-live-sq"></span>
+
+<h3 id="lpAppTitle">portal-api</h3>
+
+</div>
+
+<p class="lp-app-meta" id="lpAppSub">Node.js 22 · Docker · US Cloud</p>
+
+</div>
+
+<div class="lp-header-btns">
+
+<a href="dashboard.html" class="lp-btn">Full preview &#8599;</a>
+
+<button type="button" class="lp-btn" id="lpPowerBtn">&#9211; Restart</button>
+
+</div>
+
+</div>
+
+
+
+<div class="lp-section-bar">
+
+<div>
+
+<h4>Production</h4>
+
+<p>What visitors get right now.</p>
+
+</div>
+
+</div>
+
+
+
+<!-- 3x2 Metadata Grid (Exact Altare Panel Structure, Lance Features Only) -->
+
+<div class="lp-meta-grid">
+
+<div class="lp-meta-cell">
+
+<span class="lp-meta-label" id="lpDomainLabel">Domains (3)</span>
+
+<span class="lp-meta-val" id="lpDomainVal">play.study-deck.net</span>
+
+</div>
+
+<div class="lp-meta-cell">
+
+<span class="lp-meta-label">Status</span>
+
+<span class="lp-meta-val"><span class="lp-badge-live">Live</span> <span class="lp-dim" id="lpStatusTime">Live · 9d uptime</span></span>
+
+</div>
+
+<div class="lp-meta-cell">
+
+<span class="lp-meta-label">SFTP Access</span>
+
+<span class="lp-meta-val mono" id="lpSftpVal">sftp://sftp.lancehost.space:2022</span>
+
+</div>
+
+<div class="lp-meta-cell">
+
+<span class="lp-meta-label">Plan</span>
+
+<span class="lp-meta-val" id="lpPlanVal">Lodge · $3.50/mo</span>
+
+</div>
+
+<div class="lp-meta-cell">
+
+<span class="lp-meta-label">Runtime</span>
+
+<span class="lp-meta-val" id="lpRuntimeVal">Node.js 22 · Express</span>
+
+</div>
+
+<div class="lp-meta-cell">
+
+<span class="lp-meta-label">Network</span>
+
+<span class="lp-meta-val" id="lpRegionVal">US Cloud (10 Gbps)</span>
+
+</div>
+
+</div>
+
+
+
+<!-- Bottom Telemetry Row: Memory Sparkline + Live Console -->
+
+<div class="lp-telemetry-grid">
+
+<div class="lp-tele-card">
+
+<div class="lp-tele-head">
+
+<span>Memory</span>
+
+<span class="mono" id="lpMemNow">Now 249.4 MiB / 512 MiB</span>
+
+</div>
+
+<svg class="lp-chart" viewBox="0 0 420 76" preserveAspectRatio="none" aria-hidden="true">
+
+<defs>
+
+<linearGradient id="lpIceGrad" x1="0" y1="0" x2="0" y2="1">
+
+<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+
+<stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+
+</linearGradient>
+
+</defs>
+
+<path id="lpMemArea" d="M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40 L420,76 L0,76 Z" fill="url(#lpIceGrad)"/>
+
+<path id="lpMemPath" d="M0,48 L35,46 L70,22 L105,45 L140,44 L175,38 L210,39 L245,40 L280,37 L315,41 L350,40 L385,39 L420,40" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+
+</svg>
+
+</div>
+
+
+
+<div class="lp-tele-card">
+
+<div class="lp-tele-head">
+
+<span>Live Console</span>
+
+<span class="lp-status-ok">Always-On · 24/7</span>
+
+</div>
+
+<pre class="lp-console" id="lpConsoleOut"></pre>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- VIEW 2: Home Workspace Overview (Click "Home" tab in panel) -->
+
+<div class="lp-view-home" id="lpViewHome" style="display: none;">
+
+<div class="lp-home-top">
+
+<div>
+
+<h3>Hello again</h3>
+
+<p>Personal · 3 containers · US Cloud</p>
+
+</div>
+
+<div class="lp-search-fake">Search containers and files <span>Ctrl K</span></div>
+
+</div>
+
+
+
+<div class="lp-section-bar">
+
+<div>
+
+<h4>Overview</h4>
+
+<p>Live status across your containers.</p>
+
+</div>
+
+</div>
+
+
+
+<div class="lp-stats-strip">
+
+<div class="lp-stat-box">
+
+<span class="lp-stat-k">Running</span>
+
+<span class="lp-stat-v emerald">3</span>
+
+<span class="lp-stat-s">of 3 containers</span>
+
+</div>
+
+<div class="lp-stat-box">
+
+<span class="lp-stat-k">Stopped</span>
+
+<span class="lp-stat-v">0</span>
+
+<span class="lp-stat-s">Nothing is down</span>
+
+</div>
+
+<div class="lp-stat-box">
+
+<span class="lp-stat-k">Uptime</span>
+
+<span class="lp-stat-v">100.00%</span>
+
+<span class="lp-stat-s">No auto-sleep</span>
+
+</div>
+
+<div class="lp-stat-box">
+
+<span class="lp-stat-k">Overage Fees</span>
+
+<span class="lp-stat-v ice">$0.00</span>
+
+<span class="lp-stat-s">10 Gbps uplink</span>
+
+</div>
+
+</div>
+
+
+
+<div class="lp-home-activity">
+
+<div class="lp-tele-head">
+
+<span>Recent activity</span>
+
+<span>US Cloud</span>
+
+</div>
+
+<div class="lp-act-row"><span><strong>portal-api</strong> · Restarted via Lance Panel</span><span>2h ago</span></div>
+
+<div class="lp-act-row"><span><strong>web-app</strong> · Custom domain proxied through Cloudflare</span><span>1d ago</span></div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Trust & Metrics Bar -->
+
+<section class="trust-bar">
+
+<div class="container trust-grid">
+
+<div class="trust-item">
+
+<span class="trust-val">10 Gbps</span>
+
+<span class="trust-label">speedy uplink</span>
+
+</div>
+
+<div class="trust-item">
+
+<span class="trust-val">US Cloud</span>
+
+<span class="trust-label">the cloud closest to your users</span>
+
+</div>
+
+<div class="trust-item">
+
+<span class="trust-val">24/7</span>
+
+<span class="trust-label">except for maintenance</span>
+
+</div>
+
+<div class="trust-item">
+
+<span class="trust-val">Easy</span>
+
+<span class="trust-label">intuitive panel, smart billing</span>
+
+</div>
+
+<div class="trust-item">
+
+<span class="trust-val">Niche</span>
+
+<span class="trust-label">hosting for small projects</span>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Muted Workload Strip -->
+
+<section class="workload-strip">
+
+<div class="container strip-inner">
+
+<span class="strip-label">Made for web apps &amp; bots</span>
+
+<div class="strip-items">
+
+<span>Static Sites</span>
+
+<span>Vite &amp; React</span>
+
+<span>Next.js</span>
+
+<span>Node.js Backends</span>
+
+<span>Docker Containers</span>
+
+<span>Discord.js</span>
+
+<span>Cloudflare Caching</span>
+
+<span>the Lance Panel</span>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Infrastructure & Features Band (#fafafa) -->
+
+<section class="band band-muted" id="features">
+
+<div class="container">
+
+<div class="section-head split">
+
+<div>
+
+<p class="eyebrow">Infrastructure</p>
+
+<h2 class="section-title">Spin up a container fast, tons of hosting options, no surprises.</h2>
+
+<p class="section-sub">Run static sites, full-stack Node.js apps, Docker containers, and Discord bots without those pesky limits.</p>
+
+</div>
+
+<div class="spot-art-wrap" aria-hidden="true">
+
+<img src="mascot-lodge.png" alt="" class="spot-art" width="144" height="144" />
+
+</div>
+
+</div>
+
+
+
+<div class="features-grid">
+
+<!-- Feature 1 -->
+
+<article class="ui-sheet feature-card">
+
+<div class="kit-tile kit-fade-b feature-tile">
+
+<div class="mini-window ui-sheet mono-card">
+
+<div class="mono-line"><span class="k">uplink</span>: <span class="v">10 Gbps</span></div>
+
+<div class="mono-line"><span class="k">overage_fees</span>: <span class="ok">$0.00</span></div>
+
+<div class="mono-line"><span class="k">cloudflare</span>: <span class="v">edge cached</span></div>
+
+</div>
+
+</div>
+
+<div class="feature-body">
+
+<h3>hyperfast 10gbps uplink</h3>
+
+<p>serve heavy static assets, interactive apps, and API traffic without hitting egress limits or surprise bills.</p>
+
+</div>
+
+</article>
+
+
+
+<!-- Feature 2 -->
+
+<article class="ui-sheet feature-card">
+
+<div class="kit-tile kit-fade-b feature-tile">
+
+<div class="mini-window ui-sheet">
+
+<div class="mini-row"><span class="dot-emerald"></span><span class="mono">web-app</span><span class="mini-meta">Docker · 24/7</span></div>
+
+<div class="mini-row"><span class="dot-emerald"></span><span class="mono">discord-bot</span><span class="mini-meta">0 cold starts</span></div>
+
+<div class="mini-row"><span class="dot-emerald"></span><span class="mono">auto_sleep</span><span class="mini-meta">disabled</span></div>
+
+</div>
+
+</div>
+
+<div class="feature-body">
+
+<h3>Isolated Always-On Containers</h3>
+
+<p>every site runs in an isolated, always-on Docker container. no auto sleep or cold starts, except for maintenance!</p>
+
+</div>
+
+</article>
+
+
+
+<!-- Feature 3 -->
+
+<article class="ui-sheet feature-card">
+
+<div class="kit-tile kit-fade-b feature-tile">
+
+<div class="mini-window ui-sheet mono-card">
+
+<div class="mono-line"><span class="ok">✓</span> High-Speed US Cloud</div>
+
+<div class="mono-line"><span class="k">ping</span>: <span class="v">low US latency</span></div>
+
+<div class="mono-line"><span class="k">global</span>: <span class="v">Cloudflare edge</span></div>
+
+</div>
+
+</div>
+
+<div class="feature-body">
+
+<h3>American server locations</h3>
+
+<p>High-performance US cloud infrastructure for low latency, ensuring high speeds at lower costs.</p>
+
+</div>
+
+</article>
+
+
+
+<!-- Feature 4 -->
+
+<article class="ui-sheet feature-card">
+
+<div class="kit-tile kit-fade-b feature-tile">
+
+<div class="mini-window ui-sheet">
+
+<div class="mini-row"><span class="mono">CNAME</span><span class="mono">math-notes.org</span><span class="mini-meta">Proxied</span></div>
+
+<div class="mini-row"><span class="mono">CNAME</span><span class="mono">study-hub.net</span><span class="mini-meta">Proxied</span></div>
+
+<div class="mini-row"><span class="mono">SSL</span><span class="mono">Cloudflare Ready</span><span class="mini-meta">Active</span></div>
+
+</div>
+
+</div>
+
+<div class="feature-body">
+
+<h3>Fast Domain Swapping</h3>
+
+<p>connect and remove custom domains in 5 seconds with one A record.</p>
+
+</div>
+
+</article>
+
+
+
+<!-- Feature 5 -->
+
+<article class="ui-sheet feature-card">
+
+<div class="kit-tile kit-fade-b feature-tile">
+
+<div class="mini-window ui-sheet mono-card">
+
+<div class="mono-line"><span class="ok">✓</span> the Lance Panel</div>
+
+<div class="mono-line"><span class="k">tools</span>: <span class="v">Console &amp; SFTP</span></div>
+
+<div class="mono-line"><span class="k">actions</span>: <span class="v">One-click restart</span></div>
+
+</div>
+
+</div>
+
+<div class="feature-body">
+
+<h3>Powered by the Lance Panel</h3>
+
+<p>a modern dashboard with live logs, github deployment, and analytics.</p>
+
+</div>
+
+</article>
+
+
+
+<!-- Feature 6 -->
+
+<article class="ui-sheet feature-card">
+
+<div class="kit-tile kit-fade-b feature-tile">
+
+<div class="mini-window ui-sheet">
+
+<div class="mini-row"><span class="dot-emerald"></span><span class="mono">billing</span><span class="mini-meta">Monthly flat</span></div>
+
+<div class="mini-row"><span class="dot-emerald"></span><span class="mono">cancel</span><span class="mini-meta">Anytime</span></div>
+
+<div class="mini-row"><span class="mono">support</span><span class="mini-meta">Discord</span></div>
+
+</div>
+
+</div>
+
+<div class="feature-body">
+
+<h3>Simple Billing &amp; Email Support</h3>
+
+<p>Transparent monthly billing—cancel anytime with no hidden fees, backed by direct setup and order support via email.</p>
+
+</div>
+
+</article>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Why Choose Us Band (#ffffff) -->
+
+<section class="band" id="why-us">
+
+<div class="container">
+
+<div class="section-head split">
+
+<div>
+
+<p class="eyebrow">Why Lance</p>
+
+<h2 class="section-title">The first hosting that does it cheap, simple, fast, and reliable.</h2>
+
+<p class="section-sub">Most hosts either throttle heavy traffic or charge enterprise rates for basic containers. We keep things simple, fast, and affordable.</p>
+
+</div>
+
+</div>
+
+
+
+<div class="why-grid">
+
+<article class="ui-sheet why-card">
+
+<span class="why-num">01</span>
+
+<h3>Support from real humans in the same boat</h3>
+
+<p>Need help pointing a domain record, deploying a Dockerfile, or starting a Node.js process? Talk directly to us at email instead of waiting days on ticket bots.</p>
+
+</article>
+
+
+
+<article class="ui-sheet why-card">
+
+<span class="why-num">02</span>
+
+<h3>Flat monthly pricing</h3>
+
+<p>Plans start at $2.50/mo with no metered bandwidth traps. Your monthly bill stays predictable even when your site sees sudden traffic spikes.</p>
+
+</article>
+
+
+
+<article class="ui-sheet why-card">
+
+<span class="why-num">03</span>
+
+<h3>Full control on every tier</h3>
+
+<p>Every plan includes a 10 Gbps uplink, an isolated always-on Docker container, and the lance panel.</p>
+
+</article>
+
+</div>
+
+
+
+<!-- Professional Comparison Table -->
+
+<div class="compare-wrap ui-sheet">
+
+<div class="compare-head">
+
+<h3>How lance compares</h3>
+
+<span>Built specifically for side projects &amp; school projects, but with scaling potential </span>
+
+</div>
+
+<div class="compare-scroll">
+
+<table class="compare-table">
+
+<thead>
+
+<tr>
+
+<th>Feature</th>
+
+<th class="col-lance">lance</th>
+
+<th>Apps Script</th>
+
+<th>Northflank</th>
+
+<th>Vercel / Netlify</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+<tr>
+
+<td>Bandwidth &amp; Egress</td>
+
+<td class="col-lance"><strong>10 Gbps Uplink ($0 overages)</strong></td>
+
+<td>Strict daily quotas</td>
+
+<td>Metered usage billing</td>
+
+<td>100 GB cap ($40+/100 GB)</td>
+
+</tr>
+
+<tr>
+
+<td>24/7 Uptime (No Sleep)</td>
+
+<td class="col-lance"><strong>Always-On 24/7</strong></td>
+
+<td>Timeouts &amp; iframe sandbox</td>
+
+<td>Complex scaling config</td>
+
+<td>Serverless cold starts</td>
+
+</tr>
+
+<tr>
+
+<td>Node.js / Python &amp; Bots</td>
+
+<td class="col-lance"><strong>Native 24/7 Containers</strong></td>
+
+<td>Not supported</td>
+
+<td>Supported (heavy DevOps)</td>
+
+<td>Not supported</td>
+
+</tr>
+
+<tr>
+
+<td>Fast Domain Swapping</td>
+
+<td class="col-lance"><strong>Instant + Cloudflare-ready</strong></td>
+
+<td>Stuck on google.com URL</td>
+
+<td>Manual ingress setup</td>
+
+<td>Manual / per-project</td>
+
+</tr>
+
+<tr>
+
+<td>Starting Price</td>
+
+<td class="col-lance"><strong>$2.50 / mo flat</strong></td>
+
+<td>Free (heavily sandboxed)</td>
+
+<td>Usage-based (ramps fast)</td>
+
+<td>$20.00 / mo (Pro)</td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Single Dark Island Section (#171717) -->
+
+<section class="dark-island-wrap" id="panel">
+
+<div class="dark-island tone-dark">
+
+<div class="container dark-grid">
+
+<div class="dark-left">
+
+<p class="eyebrow eyebrow-dark">A quick few things:</p>
+
+<h2 class="section-title">isolated nodes have rules.</h2>
+
+<p class="section-sub">
+
+We strictly prohibit open web proxies and crypto miners so our cloud IPs stay clean, fast, and unflagged for legitimate web apps and Discord bots.
+
+</p>
+
+
+
+<ul class="dark-list">
+
+<li>
+
+<strong>scaling up is always possible</strong> With our growing network of server locations across the USA.
+
+</li>
+
+<li>
+
+<strong>easiest way to connect custom domains</strong> Sometimes you want to use FreeDNS, so it shouldn't be hard.
+
+</li>
+
+<li>
+
+<strong>we don't do overages</strong> host your full site, ui, and backend on lance without worrying about overage charges.
+
+</li>
+
+</ul>
+
+
+
+<div class="dark-actions">
+
+<a href="signup.html" class="ui-button ui-button-accent ui-button-md">Get started</a>
+
+<a href="dashboard.html" class="ui-button ui-button-dark ui-button-md">Open dashboard</a>
+
+</div>
+
+</div>
+
+
+
+<div class="dark-right">
+
+<div class="dark-mascot-wrap">
+
+<div class="kit-tile kit-tile-dark">
+
+<div class="dark-code-card">
+
+<div class="dark-code-head">
+
+<span class="mono">portal-backend / server.js</span>
+
+<span class="mono dim">Docker · US Cloud</span>
+
+</div>
+
+<pre class="dark-code"><code>// Express API, live chat &amp; realtime endpoints
+
+app.get('/api/health', (req, res) =&gt; {
+
+res.json({
+
+uptime: '24/7',
+
+uplink: '10 Gbps',
+
+network: 'US Cloud',
+
+cloudflare: true
+
+});
+
+});</code></pre>
+
+</div>
+
+
+
+<div class="dark-trace-card">
+
+<div class="trace-row">
+
+<span class="dot-emerald"></span>
+
+<span class="mono">docker.container</span>
+
+<span class="mono dim">isolated · always-on</span>
+
+</div>
+
+<div class="trace-row">
+
+<span class="dot-emerald"></span>
+
+<span class="mono">panel.lance</span>
+
+<span class="mono dim">console + SFTP ready</span>
+
+</div>
+
+<div class="trace-row">
+
+<span class="dot-emerald"></span>
+
+<span class="mono">dns.cloudflare</span>
+
+<span class="mono dim">edge cached · SSL full</span>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Pricing Band (#fafafa) -->
+
+<section class="band band-muted" id="pricing">
+
+<div class="container">
+
+<div class="section-head split">
+
+<div>
+
+<p class="eyebrow">Pricing</p>
+
+<h2 class="section-title">Simple monthly plans.</h2>
+
+<p class="section-sub">Straightforward flat rates. Cancel anytime with no hidden setup or bandwidth fees.</p>
+
+</div>
+
+<div class="spot-art-wrap" id="balloonSpotPricing" aria-hidden="true">
+
+<img src="mascot-glider.png" alt="" class="spot-art spot-art-float" width="140" height="140" />
+
+</div>
+
+</div>
+
+
+
+<div class="pricing-grid">
+
+<!-- Spark -->
+
+<div class="ui-sheet price-card">
+
+<div class="price-top">
+
+<h3>Spark</h3>
+
+<p>Static sites, landing pages &amp; lightweight apps</p>
+
+<div class="price-fig">
+
+<span class="price-num">$2.50</span>
+
+<span class="price-per">/ month</span>
+
+</div>
+
+</div>
+
+<a href="signup.html?plan=Spark" class="ui-button ui-button-accent ui-button-md btn-full">Select Spark ($2.50/mo)</a>
+
+<ul class="price-list">
+
+<li>256 MB RAM</li>
+
+<li>2 GB SSD</li>
+
+<li>Always-On (No Sleep)</li>
+
+<li>Custom Domain Support</li>
+
+<li>SFTP &amp; the Lance Panel</li>
+
+</ul>
+
+</div>
+
+
+
+<!-- Lodge (Most Popular) -->
+
+<div class="ui-sheet price-card price-featured">
+
+<div class="price-top">
+
+<div class="price-title-row">
+
+<h3>Lodge</h3>
+
+<span class="price-tag">Most Popular</span>
+
+</div>
+
+<p>Full web portals with Node.js backends, live chat, or accounts</p>
+
+<div class="price-fig">
+
+<span class="price-num">$3.50</span>
+
+<span class="price-per">/ month</span>
+
+</div>
+
+</div>
+
+<a href="signup.html?plan=Lodge" class="ui-button ui-button-accent ui-button-md btn-full">Select Lodge ($3.50/mo)</a>
+
+<ul class="price-list">
+
+<li>512 MB RAM</li>
+
+<li>5 GB SSD</li>
+
+<li>Always-On (No Sleep)</li>
+
+<li>Node.js &amp; Static Support</li>
+
+<li>Custom Domain + SFTP</li>
+
+<li>Faster Email Support</li>
+
+</ul>
+
+</div>
+
+
+
+<!-- Peak -->
+
+<div class="ui-sheet price-card">
+
+<div class="price-top">
+
+<div class="price-title-row">
+
+<h3>Peak</h3>
+
+<span class="price-tag-muted" id="peakBadge">Coming Soon</span>
+
+</div>
+
+<p>High-traffic portals, heavier APIs, and growing communities</p>
+
+<div class="price-fig">
+
+<span class="price-num">$6.00</span>
+
+<span class="price-per">/ month</span>
+
+</div>
+
+</div>
+
+<button type="button" class="ui-button ui-button-secondary ui-button-md btn-full" id="peakBtn" data-open-discord="Peak">Coming Soon</button>
+
+<ul class="price-list">
+
+<li>1 GB RAM</li>
+
+<li>10 GB SSD</li>
+
+<li>Always-On (No Sleep)</li>
+
+<li>Node.js &amp; Static Support</li>
+
+<li>Custom Domain + SFTP</li>
+
+<li>Faster Email Support</li>
+
+</ul>
+
+</div>
+
+</div>
+
+
+
+<p class="pricing-footnote">
+
+All plans include a 10 Gbps uplink with no surprise overages, isolated always-on Docker containers, our lance panel, and simple monthly billing (cancel anytime).
+
+</p>
+
+
+
+</section>
+
+
+
+<!-- Asymmetric FAQ Band (#ffffff) -->
+
+<section class="band" id="faq">
+
+<div class="container faq-grid">
+
+<div class="faq-left">
+
+<p class="eyebrow">FAQ</p>
+
+<h2 class="section-title">Common questions.</h2>
+
+<p class="section-sub">Details on our infrastructure, allowed workloads, and monthly billing.</p>
+
+</div>
+
+
+
+<div class="faq-right">
+
+<details class="faq-row" open>
+
+<summary>Where are the servers located?</summary>
+
+<p>Our cloud infrastructure runs in high-performance US data centers for low latency, with Cloudflare edge caching recommended for fast global loading.</p>
+
+</details>
+
+<details class="faq-row">
+
+<summary>How do I upload my site?</summary>
+
+<p>Upload your files directly via SFTP, drag-and-drop a .zip archive, or connect GitHub directly in the Lance Panel.</p>
+
+</details>
+
+<details class="faq-row">
+
+<summary>How do payments work?</summary>
+
+<p>Simple monthly billing—cancel anytime with no hidden fees or surprise overage charges. Setup and order support handled through the Panel and email.</p>
+
+</details>
+
+<details class="faq-row">
+
+<summary>Do you allow web proxies (Ultraviolet, Rammerhead, etc.)?</summary>
+
+<p>No. Open web proxies and crypto miners are strictly prohibited so we can keep our server IPs clean, fast, and unflagged for legitimate web apps and bots.</p>
+
+</details>
+
+<details class="faq-row">
+
+<summary>Can I use FreeDNS with my domain?</summary>
+
+<p>Yes! We make it easy by letting you connect with just an A record.</p>
+
+</details>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- Bottom CTA Band with 48px Radial Grid + Floating Mascot -->
+
+<section class="band band-muted cta-band">
+
+<div class="cta-grid-bg" aria-hidden="true"></div>
+
+<div class="container cta-inner">
+
+<div class="cta-left-group">
+
+<img src="mascot-balloon.png" alt="" class="spot-art spot-art-sm spot-art-float" width="112" height="112" aria-hidden="true" />
+
+<div>
+
+<h2 class="cta-title">Get your site online today.</h2>
+
+<p class="section-sub">Simple hosting starting at $2.50/mo.</p>
+
+</div>
+
+</div>
+
+<div class="cta-actions">
+
+<a href="signup.html" class="ui-button ui-button-accent ui-button-lg">Get started</a>
+
+<a href="#pricing" class="ui-button ui-button-secondary ui-button-lg">Compare plans</a>
+
+</div>
+
+</div>
+
+</section>
+
+</main>
+
+
+
+<!-- Footer with Outlined Masked SVG Wordmark -->
+
+<footer class="footer">
+
+<div class="container">
+
+<div class="footer-top">
+
+<div class="footer-brand">
+
+<a href="#" class="brand">
+
+<svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+
+<rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
+
+<path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>
+
+<span class="brand-name">lance</span>
+
+</a>
+
+<p class="footer-desc">hosting that feels like a dream, amazing prices, and no surprises!</p>
+
+<span class="status-pill">
+
+<span class="dot-emerald"></span>
+
+All systems operational
+
+</span>
+
+</div>
+
+
+
+<div class="footer-cols">
+
+<div>
+
+<h4>Platform</h4>
+
+<a href="#features">10 Gbps Uplink</a>
+
+<a href="#features">Docker Containers</a>
+
+<a href="#features">Domain Swapping</a>
+
+<a href="#pricing">Pricing</a>
+
+</div>
+
+<div>
+
+<h4>Infrastructure</h4>
+
+<a href="dashboard.html">the Lance Panel</a>
+
+<a href="#panel">US Cloud Network</a>
+
+<a href="#panel">Cloudflare Caching</a>
+
+</div>
+
+<div>
+
+<h4>Support</h4>
+
+<a href="mailto:ccoderschool@gmail.com" data-link="discordUrl" target="_blank" rel="noopener">Email</a>
+
+<a href="#faq">FAQ</a>
+
+<a href="#pricing">Plans</a>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<div class="footer-meta">
+
+<span>&copy; 2026 lance. All rights reserved.</span>
+
+<span class="footer-note">Open web proxies and crypto miners are strictly prohibited.</span>
+
+</div>
+
+
+
+<!-- Large Outlined Masked Wordmark -->
+
+<div class="footer-wordmark" aria-hidden="true">
+
+<svg viewBox="0 0 900 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+<text
+
+x="50%"
+
+y="175"
+
+text-anchor="middle"
+
+font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+
+font-size="210"
+
+font-weight="600"
+
+letter-spacing="-10"
+
+fill="none"
+
+stroke="#d4d4d4"
+
+stroke-width="1.5"
+
+>lance</text>
+
+</svg>
+
+</div>
+
+</div>
+
+</footer>
+
+
+
+
+
+
+<script src="config.js"></script>
+
+<script src="script.js"></script>
+
+<script type="module">
+
+import { onAuthChange } from './lance-backend.js';
+
+onAuthChange((user) => {
+
+const loginBtn = document.getElementById('navLoginBtn');
+
+const signupBtn = document.getElementById('navSignupBtn');
+
+const dashBtn = document.getElementById('navDashboardBtn');
+
+if (user) {
+
+if (loginBtn) loginBtn.style.display = 'none';
+
+if (signupBtn) signupBtn.style.display = 'none';
+
+if (dashBtn) dashBtn.style.display = 'inline-flex';
+
+} else {
+
+if (loginBtn) loginBtn.style.display = 'inline-flex';
+
+if (signupBtn) signupBtn.style.display = 'inline-flex';
+
+if (dashBtn) dashBtn.style.display = 'none';
+
+}
+
+});
+
+</script>
+
+</body>
+
+</html>
