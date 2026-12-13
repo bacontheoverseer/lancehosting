@@ -38,9 +38,21 @@ let activeDomainsAppId = null;
 let unsubscribeServers = null;
 let deployPollTimer = null;
 let deployPollAppId = null;
+let deployPollAttempts = 0;
+let deployPollConsecutiveErrors = 0;
+let deployWasInProgress = false;
+let isDeployLocked = false;
+let currentPipelineStage = 'Building';
 let pipelineStartMs = null;
 let pipelineTickTimer = null;
 let activeLogSocket = null;
+
+const DEPLOY_POLL_INTERVAL_MS = 4000;
+const DEPLOY_POLL_MAX_ATTEMPTS = 150; // 10 minutes at 4s intervals
+const DEPLOY_POLL_MAX_CONSECUTIVE_ERRORS = 5;
+const IN_PROGRESS_STATUSES = new Set(['cloning', 'scanning', 'building', 'deploying', 'starting', 'queued']);
+const SUCCESS_STATUSES = new Set(['ready', 'running', 'online']);
+const FAILURE_STATUSES = new Set(['failed', 'error']);
 
 let billingState = { plan: null, status: 'none', isAdmin: false, loaded: false };
 let recentActivity = [];
@@ -111,12 +123,19 @@ function fmtMem(mb) {
   return mb >= 1024 ? `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GiB` : `${mb} MiB`;
 }
 
+function fmtElapsed(ms) {
+  const totalSecs = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+}
+
 function normalizeStatus(raw) {
   const s = String(raw || '').trim().toLowerCase();
   if (['live', 'online', 'running', 'ready', 'active', 'up'].includes(s)) {
     return { kind: 'live', label: 'Live', dot: 'live', pill: 'pill-live' };
   }
-  if (['cloning', 'scanning', 'building', 'deploying', 'starting', 'provisioning'].includes(s)) {
+  if (['cloning', 'scanning', 'building', 'deploying', 'starting', 'provisioning', 'queued'].includes(s)) {
     return { kind: 'building', label: s || 'Building', dot: 'building', pill: 'pill-building' };
   }
   if (['failed', 'error', 'stopped', 'offline', 'crashed'].includes(s)) {
@@ -375,6 +394,36 @@ mobileDrawerBtn.addEventListener('click', () => {
 });
 sidebarBackdrop.addEventListener('click', closeMobileDrawer);
 
+function setDeployButtonsLocked(locked, stageLabel = 'Building') {
+  isDeployLocked = Boolean(locked);
+  const mainBtn = document.getElementById('depDeployLatestBtn');
+  const diffBtn = document.getElementById('depDiffDeployBtn');
+  const capStage = stageLabel ? stageLabel.charAt(0).toUpperCase() + stageLabel.slice(1) : 'Building';
+
+  if (isDeployLocked) {
+    if (mainBtn) {
+      mainBtn.disabled = true;
+      mainBtn.textContent = `${capStage}...`;
+    }
+    if (diffBtn) {
+      diffBtn.disabled = true;
+      diffBtn.textContent = `${capStage}...`;
+    }
+  } else {
+    const latestShort = latestCommitsData?.isUpToDate === false && latestCommitsData?.latestCommit?.sha
+      ? String(latestCommitsData.latestCommit.sha).slice(0, 7)
+      : '';
+    if (mainBtn) {
+      mainBtn.disabled = false;
+      mainBtn.textContent = latestShort ? `Deploy latest (${latestShort})` : 'Deploy latest';
+    }
+    if (diffBtn) {
+      diffBtn.disabled = false;
+      diffBtn.textContent = 'Deploy latest';
+    }
+  }
+}
+
 // --- Live Streams Cleanup ---
 function stopLiveStreams() {
   if (deployPollTimer) {
@@ -386,11 +435,18 @@ function stopLiveStreams() {
     pipelineTickTimer = null;
   }
   deployPollAppId = null;
+  deployPollAttempts = 0;
+  deployPollConsecutiveErrors = 0;
+  deployWasInProgress = false;
+  pipelineStartMs = null;
+  setDeployButtonsLocked(false);
   if (activeLogSocket) {
     try { activeLogSocket.close(); } catch {}
     activeLogSocket = null;
   }
 }
+
+window.addEventListener('beforeunload', stopLiveStreams);
 
 // --- Navigation & Hash Routing ---
 function updateSidebarVisibility() {
@@ -978,11 +1034,14 @@ function renderAppChrome() {
 
 function renderPipelineBanner(status) {
   const st = String(status || '').toLowerCase();
-  const activeStates = ['cloning', 'scanning', 'building', 'deploying', 'starting'];
-  const isBuilding = activeStates.includes(st);
+  const isBuilding = IN_PROGRESS_STATUSES.has(st);
+
+  if (isBuilding) {
+    currentPipelineStage = st.charAt(0).toUpperCase() + st.slice(1);
+  }
 
   const steps = ['cloning', 'building', 'deploying', 'ready'];
-  const idxMap = { cloning: 0, scanning: 0, building: 1, deploying: 2, starting: 2, ready: 3 };
+  const idxMap = { queued: 0, cloning: 0, scanning: 0, building: 1, deploying: 2, starting: 2, ready: 3, running: 3, online: 3 };
   const curIdx = idxMap[st] ?? -1;
 
   const html = steps.map((step, idx) => {
@@ -1003,17 +1062,22 @@ function renderPipelineBanner(status) {
     }
   });
 
-  if (isBuilding && !pipelineStartMs) {
-    pipelineStartMs = Date.now();
-    if (pipelineTickTimer) clearInterval(pipelineTickTimer);
-    pipelineTickTimer = setInterval(() => {
-      const secs = Math.floor((Date.now() - pipelineStartMs) / 1000);
-      ['ovPipelineElapsed', 'depPipelineElapsed'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = `${secs}s`;
-      });
-    }, 1000);
-  } else if (!isBuilding) {
+  const updateElapsedText = () => {
+    if (!pipelineStartMs) return;
+    const txt = `${currentPipelineStage}... ${fmtElapsed(Date.now() - pipelineStartMs)}`;
+    ['ovPipelineElapsed', 'depPipelineElapsed'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    });
+  };
+
+  if (isBuilding) {
+    if (!pipelineStartMs) pipelineStartMs = Date.now();
+    updateElapsedText();
+    if (!pipelineTickTimer) {
+      pipelineTickTimer = setInterval(updateElapsedText, 1000);
+    }
+  } else {
     pipelineStartMs = null;
     if (pipelineTickTimer) {
       clearInterval(pipelineTickTimer);
@@ -1066,24 +1130,23 @@ function applyDeployStatusToViews(app, data) {
     rnUp.innerHTML = `<span class="status-dot ${st.kind === 'error' ? 'error' : 'live'}"></span>${st.kind === 'error' ? 'Down' : 'Up'}`;
   }
 
-  // Pipeline Banner
+  // Pipeline Banner & Deploy Button Lock
   renderPipelineBanner(data?.status);
-
-  // Save build failure to 3-day error log
-  if (st.kind === 'error' && data?.status && String(data.status).toLowerCase() === 'failed') {
-    saveErrorRecord({
-      source: 'build',
-      appName: app.name || app.subdomain,
-      message: `Build failed for ${app.name || app.subdomain}`,
-      detail: typeof data.logs === 'string' ? data.logs.slice(-400) : ''
-    });
+  const rawStatusLower = String(data?.status || '').trim().toLowerCase();
+  if (IN_PROGRESS_STATUSES.has(rawStatusLower)) {
+    setDeployButtonsLocked(true, rawStatusLower);
+  } else if (SUCCESS_STATUSES.has(rawStatusLower) || FAILURE_STATUSES.has(rawStatusLower)) {
+    setDeployButtonsLocked(false);
   }
 
   // Build logs ingestion -> populate compact Building Logs panels on Overview & Deployments AND full Logs tab
-  if (data?.logs !== undefined) {
-    const raw = Array.isArray(data.logs) ? data.logs.join('\n') : String(data.logs || '');
+  if (data?.logs !== undefined || data?.error) {
+    const raw = Array.isArray(data?.logs) ? data.logs.join('\n') : String(data?.logs || '');
     const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
     const lines = clean.split('\n').filter((l, i, arr) => l.length > 0 || i < arr.length - 1);
+    if (data?.error && !lines.some((l) => l.includes(data.error))) {
+      lines.push(`[error] ${data.error}`);
+    }
     const ts = fmtClock();
     const parsed = lines.map((line) => ({
       ts,
@@ -1152,22 +1215,84 @@ async function loadFallbackBuildLogsFromLogsApi(app) {
 
 async function pollDeployStatusOnce(app) {
   const reqId = app.id;
+  deployPollAttempts += 1;
+
   try {
     const data = await getDeployStatus(reqId);
     if (activeAppId !== reqId || activeRoute !== 'app') return;
+    deployPollConsecutiveErrors = 0;
+
     applyDeployStatusToViews(app, data);
 
     const st = String(data?.status || '').trim().toLowerCase();
-    const keepPolling = (st && st !== 'ready' && st !== 'failed') || (activeAppTab === 'logs' && logsStreamMode === 'build' && !logsPaused);
-    if (keepPolling) {
+
+    if (IN_PROGRESS_STATUSES.has(st)) {
+      deployWasInProgress = true;
+      if (deployPollAttempts < DEPLOY_POLL_MAX_ATTEMPTS) {
+        deployPollTimer = setTimeout(() => {
+          const cur = getActiveApp();
+          if (cur && cur.id === reqId && activeRoute === 'app') pollDeployStatusOnce(cur);
+        }, DEPLOY_POLL_INTERVAL_MS);
+      } else {
+        deployPollTimer = null;
+        setDeployButtonsLocked(false);
+        showToast('Deploy polling timed out after 10 minutes. Click Refresh to check status.', 'err');
+      }
+      return;
+    }
+
+    if (SUCCESS_STATUSES.has(st)) {
+      deployPollTimer = null;
+      setDeployButtonsLocked(false);
+      if (deployWasInProgress) {
+        deployWasInProgress = false;
+        showToast(`${app.name || app.subdomain} deployed and is live!`, 'ok');
+        recordActivity(app.name || app.subdomain, 'Deployment live');
+        loadServerCommits(app);
+        if (activeAppTab === 'deployments' && activeDepSub === 'history') {
+          loadDeploymentsHistory(app);
+        } else {
+          // Pre-refresh deployments list cleanly in background
+          getDeployments(app.id).catch(() => {});
+        }
+      }
+      return;
+    }
+
+    if (FAILURE_STATUSES.has(st)) {
+      deployPollTimer = null;
+      setDeployButtonsLocked(false);
+      const exactError = data?.error || data?.message || 'Deployment failed on the server.';
+      saveErrorRecord({
+        source: 'build',
+        appName: app.name || app.subdomain,
+        message: exactError,
+        detail: typeof data?.logs === 'string' ? data.logs.slice(-400) : ''
+      });
+      if (deployWasInProgress) {
+        deployWasInProgress = false;
+        showToast(exactError, 'err');
+        recordActivity(app.name || app.subdomain, 'Deployment failed');
+      }
+      return;
+    }
+
+    // Any other non-terminal status when watching build logs live
+    if (activeAppTab === 'logs' && logsStreamMode === 'build' && !logsPaused && deployPollAttempts < DEPLOY_POLL_MAX_ATTEMPTS) {
       deployPollTimer = setTimeout(() => {
         const cur = getActiveApp();
         if (cur && cur.id === reqId && activeRoute === 'app') pollDeployStatusOnce(cur);
-      }, 2000);
+      }, DEPLOY_POLL_INTERVAL_MS);
+    } else {
+      deployPollTimer = null;
     }
   } catch (err) {
-    // If /deploy-status is not yet deployed (404), stop polling and fall back to /resources & /logs
+    if (activeAppId !== reqId || activeRoute !== 'app') return;
+
+    // If /deploy-status is not deployed (404), stop polling and fall back cleanly
     if (err?.status === 404) {
+      deployPollTimer = null;
+      setDeployButtonsLocked(false);
       loadFallbackBuildLogsFromLogsApi(app);
       if (activeAppTab === 'logs' && logsStreamMode === 'build') {
         logsStreamMode = 'live';
@@ -1184,6 +1309,26 @@ async function pollDeployStatusOnce(app) {
           }
         }).catch(() => {});
       }
+      return;
+    }
+
+    // Transient network / 502 / 504 / 524 hiccup: retry up to 5 consecutive times before stopping
+    deployPollConsecutiveErrors += 1;
+    if (deployPollConsecutiveErrors < DEPLOY_POLL_MAX_CONSECUTIVE_ERRORS && deployPollAttempts < DEPLOY_POLL_MAX_ATTEMPTS) {
+      deployPollTimer = setTimeout(() => {
+        const cur = getActiveApp();
+        if (cur && cur.id === reqId && activeRoute === 'app') pollDeployStatusOnce(cur);
+      }, DEPLOY_POLL_INTERVAL_MS);
+    } else {
+      deployPollTimer = null;
+      setDeployButtonsLocked(false);
+      saveErrorRecord({
+        source: 'build',
+        appName: app.name || app.subdomain,
+        status: err?.status || null,
+        message: err?.message || 'Stopped polling deploy status after repeated network errors.'
+      });
+      showToast('Connection interrupted while checking build status. Click Refresh to resume.', 'err');
     }
   }
 }
@@ -1204,6 +1349,8 @@ function startDeployStatusPolling(app, force = false) {
     deployPollTimer = null;
   }
   deployPollAppId = app.id;
+  deployPollAttempts = 0;
+  deployPollConsecutiveErrors = 0;
   pollDeployStatusOnce(app);
 }
 
@@ -1440,32 +1587,53 @@ document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
   if (app) loadDeploymentsHistory(app);
 });
 
-async function triggerDeployLatest(btn) {
+async function triggerDeployLatest() {
   const app = getActiveApp();
-  if (!app) return;
-  const orig = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'Deploying...';
+  if (!app || isDeployLocked) return;
+
+  // Immediately enter building state, lock buttons, and start polling deploy-status
+  setDeployButtonsLocked(true, 'building');
+  deployWasInProgress = true;
+  pipelineStartMs = Date.now();
+  recordActivity(app.name || app.subdomain, 'Started deployment');
+  applyDeployStatusToViews(app, {
+    status: 'building',
+    commit: latestCommitsData?.runningCommit || app.currentCommit,
+    logs: '[lance] Triggering deployment on server...\n'
+  });
+  startDeployStatusPolling(app, true);
+
   try {
     await redeployServer(app.id);
-    showToast(`Triggered deploy for ${app.name || app.subdomain}.`, 'ok');
-    recordActivity(app.name || app.subdomain, 'Deployed latest commit');
-    pipelineStartMs = Date.now();
-    startDeployStatusPolling(app, true);
-    setTimeout(() => {
-      const cur = getActiveApp();
-      if (cur && cur.id === app.id) loadServerCommits(cur);
-    }, 3000);
+    showToast(`Deploy triggered for ${app.name || app.subdomain}. Tracking live build...`, 'ok');
   } catch (err) {
-    showToast(err.message || 'Deploy failed.', 'err');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = orig;
+    const status = Number(err?.status || 0);
+    const isClearFailure = (status >= 400 && status < 500) || (status === 500 && err?.hasExplicitError);
+    if (isClearFailure) {
+      // Explicit 4xx or 500 JSON error: stop polling and report exact error
+      stopLiveStreams();
+      const errMsg = err?.message || 'Deploy failed.';
+      applyDeployStatusToViews(app, {
+        status: 'failed',
+        error: errMsg,
+        commit: latestCommitsData?.runningCommit || app.currentCommit
+      });
+      showToast(errMsg, 'err');
+      saveErrorRecord({
+        source: 'build',
+        appName: app.name || app.subdomain,
+        status,
+        message: errMsg
+      });
+    } else {
+      // Timeout / proxy 502/504/524 / AbortError / Failed to fetch: build is likely still running on VPS!
+      showToast('Build is running in the background — watching live deploy status...', 'ok');
+    }
   }
 }
 
-document.getElementById('depDeployLatestBtn').addEventListener('click', (e) => triggerDeployLatest(e.currentTarget));
-document.getElementById('depDiffDeployBtn').addEventListener('click', (e) => triggerDeployLatest(e.currentTarget));
+document.getElementById('depDeployLatestBtn').addEventListener('click', () => triggerDeployLatest());
+document.getElementById('depDiffDeployBtn').addEventListener('click', () => triggerDeployLatest());
 
 document.getElementById('autoDeployToggle').addEventListener('change', async (e) => {
   const app = getActiveApp();

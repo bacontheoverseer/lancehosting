@@ -328,21 +328,28 @@ async function apiAuthedFetch(path, options = {}) {
   if (!isFirebaseLive || !auth?.currentUser) {
     throw new Error('You must be signed in to manage this node.');
   }
+  const { silentError = false, ...fetchOpts } = options;
   const token = await auth.currentUser.getIdToken();
   let res;
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOpts,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`,
-        ...(options.headers || {})
+        ...(fetchOpts.headers || {})
       }
     });
   } catch (netErr) {
     const msg = 'Could not reach api.lancehost.space. Please try again in a moment.';
-    emitLanceError('api', msg, { detail: `${options.method || 'GET'} ${path} — ${netErr?.message || 'Network error'}` });
-    throw new Error(msg);
+    const err = new Error(msg);
+    err.status = 0;
+    err.isNetworkError = true;
+    err.originalName = netErr?.name || '';
+    if (!silentError) {
+      emitLanceError('api', msg, { detail: `${fetchOpts.method || 'GET'} ${path} — ${netErr?.message || 'Network error'}` });
+    }
+    throw err;
   }
 
   const rawText = await res.text();
@@ -354,12 +361,16 @@ async function apiAuthedFetch(path, options = {}) {
   }
 
   if (!res.ok) {
+    const hasExplicitError = Boolean(data && (data.error || data.message));
     const msg = data?.error || data?.message || `Request failed (HTTP ${res.status}).`;
     const err = new Error(msg);
     err.status = res.status;
     err.data = data;
-    const src = path.includes('/billing') ? 'billing' : (path.includes('/deploy') ? 'build' : 'api');
-    emitLanceError(src, msg, { status: res.status, detail: `${options.method || 'GET'} ${path}` });
+    err.hasExplicitError = hasExplicitError;
+    if (!silentError) {
+      const src = path.includes('/billing') ? 'billing' : (path.includes('/deploy') ? 'build' : 'api');
+      emitLanceError(src, msg, { status: res.status, detail: `${fetchOpts.method || 'GET'} ${path}` });
+    }
     throw err;
   }
   return data || {};
@@ -471,7 +482,8 @@ export async function removeCustomDomain(serverId, domain) {
 export async function redeployServer(serverId) {
   const id = assertLiveServerId(serverId);
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/redeploy`, {
-    method: 'POST'
+    method: 'POST',
+    silentError: true
   });
 }
 
@@ -485,7 +497,8 @@ export async function getDeployments(serverId) {
 export async function getDeployStatus(serverId) {
   const id = assertLiveServerId(serverId);
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/deploy-status`, {
-    method: 'GET'
+    method: 'GET',
+    silentError: true
   });
 }
 
