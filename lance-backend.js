@@ -489,6 +489,22 @@ export async function getDeployStatus(serverId) {
   });
 }
 
+export async function getServerCommits(serverId) {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/commits`, {
+    method: 'GET'
+  });
+}
+
+export async function updateAutoDeploy(serverId, enabled) {
+  const id = assertLiveServerId(serverId);
+  const val = Boolean(enabled);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/auto-deploy`, {
+    method: 'PUT',
+    body: JSON.stringify({ autoDeploy: val, enabled: val })
+  });
+}
+
 export async function rollbackDeployment(serverId, commitSha) {
   const id = assertLiveServerId(serverId);
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/rollback`, {

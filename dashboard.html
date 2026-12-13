@@ -432,6 +432,7 @@
                     <span class="commit-sha-text" id="pmCommitSha">—</span>
                     <span class="commit-msg-clamp" id="pmCommitMsg">No commit metadata yet</span>
                   </div>
+                  <div id="ovCommitSyncRow" style="display: none; margin-top: 4px; align-items: center; gap: 6px; flex-wrap: wrap;"></div>
                 </div>
                 <div class="prod-meta-cell">
                   <span class="prod-meta-label">Author</span>
@@ -493,6 +494,19 @@
             <div class="pipeline-banner" id="depPipelineBanner">
               <div class="pipeline-steps" id="depPipelineSteps"></div>
               <span class="pipe-elapsed" id="depPipelineElapsed">0s</span>
+            </div>
+
+            <!-- GitHub Commit Comparison Banner (shown when new commit is available or GitHub error) -->
+            <div class="commit-diff-banner" id="depCommitDiffBanner">
+              <div class="commit-diff-info">
+                <div class="commit-diff-top">
+                  <span class="pill pill-building" id="depDiffPill">Update available</span>
+                  <a href="#" id="depDiffSha" class="commit-diff-link" target="_blank" rel="noopener">—</a>
+                  <span id="depDiffMsg" style="font-weight: 500;">New commit on branch</span>
+                </div>
+                <div class="commit-diff-meta" id="depDiffMeta"></div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="depDiffDeployBtn">Deploy latest</button>
             </div>
 
             <!-- Sub-view 1: Deployments Overview ("Running now") -->
@@ -561,9 +575,17 @@
             <div id="depSubSettings" style="display: none;">
               <div class="panel">
                 <div class="panel-head">
-                  <span class="panel-head-title">Auto-Deploy Webhook (CI)</span>
+                  <span class="panel-head-title">Auto-Deploy &amp; GitHub Webhook (CI)</span>
+                  <span class="pill pill-muted" id="autoDeployStatusPill">Off</span>
                 </div>
                 <div class="panel-body">
+                  <div class="toggle-switch-row">
+                    <div>
+                      <strong style="display: block; font-size: 13px;">Auto-deploy on push</strong>
+                      <span style="font-size: 12px; color: var(--text-muted);">Automatically rebuild and deploy whenever new commits are pushed to your branch.</span>
+                    </div>
+                    <input type="checkbox" class="ice-switch" id="autoDeployToggle" aria-label="Toggle auto-deploy on push" />
+                  </div>
                   <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
                     Add this webhook URL in GitHub under <strong>Settings &rarr; Webhooks &rarr; Add webhook</strong> (<span class="mono">application/json</span>, "Just the push event").
                   </p>

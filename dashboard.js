@@ -10,6 +10,8 @@ import {
   deleteServer,
   getDeployments,
   getDeployStatus,
+  getServerCommits,
+  updateAutoDeploy,
   rollbackDeployment,
   fetchServerLogs,
   getResources,
@@ -43,6 +45,7 @@ let activeLogSocket = null;
 let billingState = { plan: null, status: 'none', isAdmin: false, loaded: false };
 let recentActivity = [];
 let latestDeployStatus = null; // { status, commit, logs }
+let latestCommitsData = null; // { branch, runningCommit, latestCommit, isUpToDate, autoDeploy, githubError }
 
 // Logs state
 let logEntries = []; // [{ ts, text, stream: 'stdout' | 'stderr' }]
@@ -419,6 +422,7 @@ function navigate(route, opts = {}) {
     if (switchingApp) {
       stopLiveStreams();
       latestDeployStatus = null;
+      latestCommitsData = null;
       logEntries = [];
     }
     activeRoute = 'app';
@@ -1203,6 +1207,109 @@ function startDeployStatusPolling(app, force = false) {
   pollDeployStatusOnce(app);
 }
 
+function applyCommitsDataToViews(app, data) {
+  if (!data) return;
+  latestCommitsData = data;
+
+  const branch = data.branch || app.branch || 'main';
+  const ovBranch = document.getElementById('ovHeroBranch');
+  if (ovBranch) ovBranch.textContent = branch;
+
+  const running = data.runningCommit?.sha ? data.runningCommit : null;
+  if (running) {
+    const shortSha = String(running.sha).slice(0, 7);
+    const msg = running.message ? String(running.message).split('\n')[0] : 'No commit metadata yet';
+    const pmSha = document.getElementById('pmCommitSha');
+    const pmMsg = document.getElementById('pmCommitMsg');
+    const pmAuthor = document.getElementById('pmAuthor');
+    if (pmSha) pmSha.textContent = shortSha;
+    if (pmMsg) pmMsg.textContent = msg;
+    if (pmAuthor && running.author) pmAuthor.textContent = running.author;
+
+    const rnSum = document.getElementById('rnCommitSummary');
+    if (rnSum) {
+      rnSum.textContent = `${msg} · ${shortSha} · ${running.author || '—'} · ${fmtRelative(app.createdAtMs)}`;
+    }
+  }
+
+  // Overview Commit Comparison Pill
+  const ovSyncRow = document.getElementById('ovCommitSyncRow');
+  if (ovSyncRow) {
+    if (data.githubError) {
+      ovSyncRow.style.display = 'flex';
+      ovSyncRow.innerHTML = `<span class="pill pill-muted" title="${esc(data.githubError)}">GitHub notice</span>`;
+    } else if (data.isUpToDate === false && data.latestCommit?.sha) {
+      const latestShort = String(data.latestCommit.sha).slice(0, 7);
+      ovSyncRow.style.display = 'flex';
+      ovSyncRow.innerHTML = `<span class="pill pill-building">Update available (${esc(latestShort)})</span>`;
+    } else if (data.isUpToDate === true) {
+      ovSyncRow.style.display = 'flex';
+      ovSyncRow.innerHTML = `<span class="pill pill-live">Up to date</span>`;
+    } else {
+      ovSyncRow.style.display = 'none';
+    }
+  }
+
+  // Deployments Commit Comparison Banner & CTA label
+  const diffBanner = document.getElementById('depCommitDiffBanner');
+  const diffPill = document.getElementById('depDiffPill');
+  const diffSha = document.getElementById('depDiffSha');
+  const diffMsg = document.getElementById('depDiffMsg');
+  const diffMeta = document.getElementById('depDiffMeta');
+  const diffDeployBtn = document.getElementById('depDiffDeployBtn');
+  const mainDeployBtn = document.getElementById('depDeployLatestBtn');
+
+  if (diffBanner) {
+    if (data.isUpToDate === false && data.latestCommit?.sha) {
+      const lc = data.latestCommit;
+      const latestShort = String(lc.sha).slice(0, 7);
+      diffBanner.classList.add('visible');
+      diffPill.className = 'pill pill-building';
+      diffPill.textContent = 'Update available';
+      diffSha.textContent = latestShort;
+      diffSha.href = lc.url || app.repoUrl || '#';
+      diffSha.style.display = '';
+      diffMsg.textContent = lc.message ? String(lc.message).split('\n')[0] : 'New commit ready to deploy';
+      diffMeta.textContent = `Latest on ${branch}${lc.author ? ` by ${lc.author}` : ''}${lc.date ? ` · ${fmtRelative(lc.date)}` : ''}`;
+      diffDeployBtn.style.display = '';
+      if (mainDeployBtn && !mainDeployBtn.disabled) mainDeployBtn.textContent = `Deploy latest (${latestShort})`;
+    } else if (data.githubError) {
+      diffBanner.classList.add('visible');
+      diffPill.className = 'pill pill-muted';
+      diffPill.textContent = 'GitHub';
+      diffSha.style.display = 'none';
+      diffMsg.textContent = data.githubError;
+      diffMeta.textContent = `Branch: ${branch}`;
+      diffDeployBtn.style.display = 'none';
+      if (mainDeployBtn && !mainDeployBtn.disabled) mainDeployBtn.textContent = 'Deploy latest';
+    } else {
+      diffBanner.classList.remove('visible');
+      if (mainDeployBtn && !mainDeployBtn.disabled) mainDeployBtn.textContent = 'Deploy latest';
+    }
+  }
+
+  // Auto-Deploy Toggle State
+  const toggle = document.getElementById('autoDeployToggle');
+  const statusPill = document.getElementById('autoDeployStatusPill');
+  const enabled = Boolean(data.autoDeploy);
+  if (toggle) toggle.checked = enabled;
+  if (statusPill) {
+    statusPill.textContent = enabled ? 'On' : 'Off';
+    statusPill.className = enabled ? 'pill pill-live' : 'pill pill-muted';
+  }
+}
+
+async function loadServerCommits(app) {
+  const reqId = app.id;
+  try {
+    const data = await getServerCommits(reqId);
+    if (activeAppId !== reqId || activeRoute !== 'app') return;
+    applyCommitsDataToViews(app, data);
+  } catch {
+    // Error is already logged via lance:error; keep existing UI state intact
+  }
+}
+
 // --- LOAD ACTIVE APP TAB ---
 function loadActiveAppTab() {
   const app = getActiveApp();
@@ -1232,7 +1339,9 @@ function loadActiveAppTab() {
     document.getElementById('pmRegion').textContent = 'US-East (New Jersey)';
 
     applyDeployStatusToViews(app, latestDeployStatus || { status: app.status, commit: app.currentCommit });
+    if (latestCommitsData) applyCommitsDataToViews(app, latestCommitsData);
     startDeployStatusPolling(app, false);
+    loadServerCommits(app);
   } else if (activeAppTab === 'deployments') {
     document.getElementById('depCrumbWs').textContent = wsName;
     document.getElementById('depCrumbApp').textContent = name;
@@ -1246,8 +1355,10 @@ function loadActiveAppTab() {
     document.getElementById('depWebhookUrl').value = `https://api.lancehost.space/api/webhooks/github/${app.id}`;
 
     applyDeployStatusToViews(app, latestDeployStatus || { status: app.status, commit: app.currentCommit });
+    if (latestCommitsData) applyCommitsDataToViews(app, latestCommitsData);
     renderDeploymentsSubTab();
     startDeployStatusPolling(app, false);
+    loadServerCommits(app);
   } else if (activeAppTab === 'logs') {
     document.getElementById('logCrumbWs').textContent = wsName;
     document.getElementById('logCrumbApp').textContent = name;
@@ -1329,10 +1440,10 @@ document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
   if (app) loadDeploymentsHistory(app);
 });
 
-document.getElementById('depDeployLatestBtn').addEventListener('click', async (e) => {
+async function triggerDeployLatest(btn) {
   const app = getActiveApp();
   if (!app) return;
-  const btn = e.currentTarget;
+  const orig = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Deploying...';
   try {
@@ -1341,11 +1452,42 @@ document.getElementById('depDeployLatestBtn').addEventListener('click', async (e
     recordActivity(app.name || app.subdomain, 'Deployed latest commit');
     pipelineStartMs = Date.now();
     startDeployStatusPolling(app, true);
+    setTimeout(() => {
+      const cur = getActiveApp();
+      if (cur && cur.id === app.id) loadServerCommits(cur);
+    }, 3000);
   } catch (err) {
     showToast(err.message || 'Deploy failed.', 'err');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Deploy latest';
+    btn.textContent = orig;
+  }
+}
+
+document.getElementById('depDeployLatestBtn').addEventListener('click', (e) => triggerDeployLatest(e.currentTarget));
+document.getElementById('depDiffDeployBtn').addEventListener('click', (e) => triggerDeployLatest(e.currentTarget));
+
+document.getElementById('autoDeployToggle').addEventListener('change', async (e) => {
+  const app = getActiveApp();
+  if (!app) return;
+  const checked = e.target.checked;
+  const pill = document.getElementById('autoDeployStatusPill');
+  if (pill) {
+    pill.textContent = checked ? 'On' : 'Off';
+    pill.className = checked ? 'pill pill-live' : 'pill pill-muted';
+  }
+  try {
+    await updateAutoDeploy(app.id, checked);
+    if (latestCommitsData) latestCommitsData.autoDeploy = checked;
+    showToast(`Auto-deploy ${checked ? 'enabled' : 'disabled'}.`, 'ok');
+    recordActivity(app.name || app.subdomain, `Auto-deploy ${checked ? 'enabled' : 'disabled'}`);
+  } catch (err) {
+    e.target.checked = !checked;
+    if (pill) {
+      pill.textContent = !checked ? 'On' : 'Off';
+      pill.className = !checked ? 'pill pill-live' : 'pill pill-muted';
+    }
+    showToast(err.message || 'Could not update auto-deploy setting.', 'err');
   }
 });
 
