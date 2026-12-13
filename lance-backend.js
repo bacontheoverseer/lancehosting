@@ -366,6 +366,12 @@ export async function createBillingCheckout(plan) {
   });
 }
 
+export async function createBillingPortal() {
+  return apiAuthedFetch('/api/billing/portal', {
+    method: 'POST'
+  });
+}
+
 export async function sendServerPower(serverId, signal) {
   return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/power`, {
     method: 'POST',

@@ -12,10 +12,6 @@ import {
   getDeployStatus,
   rollbackDeployment,
   fetchServerLogs,
-  getTraces,
-  getAnalytics,
-  getSpeedInsights,
-  getResources,
   updateFirewall,
   updateCdn,
   getServerEnv,
@@ -23,77 +19,62 @@ import {
   addCustomDomain,
   removeCustomDomain,
   getBillingStatus,
-  createBillingCheckout
+  createBillingCheckout,
+  createBillingPortal
 } from './lance-backend.js';
 
 // --- Global State ---
 let currentUser = null;
 let allServers = [];
-let activeProjectId = null;
-let activeTab = 'overview';
+let activeRoute = 'home'; // 'home' | 'apps' | 'domains' | 'billing' | 'app'
+let activeAppId = null;
+let activeAppTab = 'overview'; // 'overview' | 'deployments' | 'logs' | 'settings'
+let activeDepSub = 'overview'; // 'overview' | 'history' | 'settings'
+let activeDomainsAppId = null;
+
 let unsubscribeServers = null;
-let obsInterval = null;
-let deployStatusTimer = null;
-let deployStatusProjId = null;
+let deployPollTimer = null;
+let deployPollAppId = null;
+let pipelineStartMs = null;
+let pipelineTickTimer = null;
 let activeLogSocket = null;
-let cachedTraces = [];
-let billingState = { plan: 'free', status: 'inactive', isAdmin: false, loaded: false };
 
-const PLAN_META = {
-  spark: { label: 'Spark', price: '$2.50/mo', ramMb: 256, diskMb: 2048, specs: 'Spark · 256MB RAM · 2GB Disk · US Cloud' },
-  lodge: { label: 'Lodge', price: '$3.50/mo', ramMb: 512, diskMb: 5120, specs: 'Lodge · 512MB RAM · 5GB Disk · US Cloud' },
-  peak: { label: 'Peak', price: '$6.00/mo', ramMb: 1024, diskMb: 10240, specs: 'Peak · 1GB RAM · 10GB Disk · US Cloud' }
-};
+let billingState = { plan: null, status: 'none', isAdmin: false, loaded: false };
+let recentActivity = [];
+let latestDeployStatus = null; // { status, commit, logs }
 
-// Wizard State
-let wizardStep = 1;
+// Logs state
+let logEntries = []; // [{ ts, text, stream: 'stdout' | 'stderr' }]
+let logsPaused = false;
+let logsStreamMode = 'build'; // 'build' | 'live'
+
+// Wizard state
+let wizStep = 1;
 let sourceMode = 'github';
-let selectedAppType = 'node'; // 'static' | 'node' | 'vite' | 'nextjs' | 'dockerfile'
+let selectedAppType = 'node';
+let selectedPlan = 'spark';
 let githubToken = getStoredGitHubToken();
 let ghRepos = [];
 let selectedGhRepoFull = '';
 let selectedZipFile = null;
-let selectedPlan = 'spark';
-let detectedRuntime = 'Node.js';
+
+const PLAN_SPECS = {
+  free:  { label: 'Free',  price: '$0/mo',    ramMb: 256,  cpu: 0.5, diskGb: 2,  slots: 1 },
+  spark: { label: 'Spark', price: '$2.50/mo', ramMb: 256,  cpu: 0.5, diskGb: 2,  slots: 1 },
+  lodge: { label: 'Lodge', price: '$3.50/mo', ramMb: 512,  cpu: 1.0, diskGb: 5,  slots: 3 },
+  peak:  { label: 'Peak',  price: '$6.00/mo', ramMb: 1024, cpu: 1.5, diskGb: 10, slots: 5 },
+  admin: { label: 'Admin', price: 'Unlimited', ramMb: 4096, cpu: 8.0, diskGb: 50, slots: 25 }
+};
 
 const APP_TYPE_LABELS = {
   static: 'Static Site',
-  node: 'Node.js / Bot',
+  node: 'Node.js',
   vite: 'Vite / React',
   nextjs: 'Next.js',
   dockerfile: 'Dockerfile'
 };
 
-function selectAppType(type) {
-  const valid = ['static', 'node', 'vite', 'nextjs', 'dockerfile'].includes(type) ? type : 'node';
-  selectedAppType = valid;
-  detectedRuntime = APP_TYPE_LABELS[valid];
-  const badge = document.getElementById('runtimeBadge');
-  if (badge) badge.textContent = detectedRuntime;
-
-  document.querySelectorAll('.apptype-opt').forEach((btn) => {
-    btn.classList.toggle('selected', btn.dataset.apptype === valid);
-  });
-
-  const mainWrap = document.getElementById('mainFileFieldWrap');
-  const mainInp = document.getElementById('mainFileInput');
-  const portWrap = document.getElementById('containerPortFieldWrap');
-
-  if (valid === 'node') {
-    if (mainWrap) mainWrap.style.display = 'flex';
-    if (portWrap) portWrap.style.display = 'none';
-    if (mainInp && mainInp.value === 'index.html') mainInp.value = 'index.js';
-  } else if (valid === 'dockerfile') {
-    if (mainWrap) mainWrap.style.display = 'none';
-    if (portWrap) portWrap.style.display = 'grid';
-  } else {
-    if (mainWrap) mainWrap.style.display = 'none';
-    if (portWrap) portWrap.style.display = 'none';
-    if (valid === 'static' && mainInp) mainInp.value = 'index.html';
-  }
-}
-
-// --- Helpers ---
+// --- Utilities ---
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, (m) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -108,929 +89,1151 @@ function fmtRelative(ts) {
   if (!ts) return '—';
   const ms = typeof ts === 'number' ? ts : Date.parse(ts);
   if (!ms || Number.isNaN(ms)) return String(ts);
-  const diff = Date.now() - ms;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'Just now';
+  const diff = Math.max(0, Date.now() - ms);
+  const secs = Math.floor(diff / 1000);
+  if (secs < 60) return `${secs}s ago`;
+  const mins = Math.floor(secs / 60);
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-function fmtBytes(bytes) {
-  const n = Number(bytes || 0);
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+function fmtClock(date = new Date()) {
+  return date.toTimeString().slice(0, 8);
 }
 
-function fmtUptime(raw) {
-  let s = Number(raw || 0);
-  if (!s || s <= 0) return '0s';
-  // Pterodactyl/Wings returns uptime in milliseconds; convert ms -> seconds
-  if (s >= 1000) s = Math.floor(s / 1000);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = Math.floor(s % 60);
-  if (d > 0) return `${d}d ${h}h ${m}m`;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${sec}s`;
-  return `${sec}s`;
+function fmtMem(mb) {
+  return mb >= 1024 ? `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GiB` : `${mb} MiB`;
 }
 
-function extractResources(data) {
-  const src = (data && typeof data.resources === 'object' && data.resources) ? data.resources : (data || {});
-  const cpu = Number(src.cpu_absolute ?? data?.cpu_absolute ?? src.cpuPercent ?? src.cpu ?? 0);
-  const memBytes = Number(src.memory_bytes ?? data?.memory_bytes ?? src.memoryBytes ?? (src.memoryMb ? src.memoryMb * 1024 * 1024 : 0));
-  const diskBytes = Number(src.disk_bytes ?? data?.disk_bytes ?? src.diskBytes ?? (src.diskMb ? src.diskMb * 1024 * 1024 : 0));
-  const rxBytes = Number(src.network_rx_bytes ?? data?.network_rx_bytes ?? src.networkRxBytes ?? src.rxBytes ?? 0);
-  const txBytes = Number(src.network_tx_bytes ?? data?.network_tx_bytes ?? src.networkTxBytes ?? src.txBytes ?? 0);
-  const uptime = Number(src.uptime ?? data?.uptime ?? src.uptimeSeconds ?? 0);
-  let state = String(data?.current_state ?? src.current_state ?? 'running').toLowerCase();
-  if (state === 'starting' && (uptime > 0 || memBytes > 0)) {
-    state = 'running';
+function normalizeStatus(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (['live', 'online', 'running', 'ready', 'active', 'up'].includes(s)) {
+    return { kind: 'live', label: 'Live', dot: 'live', pill: 'pill-live' };
   }
-  return { state, cpu, memBytes, diskBytes, rxBytes, txBytes, uptime };
+  if (['cloning', 'scanning', 'building', 'deploying', 'starting', 'provisioning'].includes(s)) {
+    return { kind: 'building', label: s || 'Building', dot: 'building', pill: 'pill-building' };
+  }
+  if (['failed', 'error', 'stopped', 'offline', 'crashed'].includes(s)) {
+    return { kind: 'error', label: s || 'Stopped', dot: 'error', pill: 'pill-error' };
+  }
+  return { kind: 'muted', label: s || 'Idle', dot: 'muted', pill: 'pill-muted' };
 }
 
-function statusMeta(raw) {
-  const s = String(raw || 'provisioning').toLowerCase();
-  const online = s === 'online' || s === 'running' || s === 'active';
-  const err = s === 'error' || s === 'failed' || s === 'stopped' || s === 'offline';
-  return {
-    text: s,
-    badgeClass: online ? 'online' : (err ? 'error' : 'provisioning'),
-    dotClass: online ? 'dot-emerald' : 'dot-amber'
-  };
+function getActiveApp() {
+  return allServers.find((s) => s.id === activeAppId) || null;
 }
 
-function getActiveProject() {
-  return allServers.find((s) => s.id === activeProjectId) || null;
+function appUrl(app) {
+  if (!app) return '';
+  return app.url || (app.subdomain ? `https://${app.subdomain}.lancehost.space` : '');
 }
 
-function showPanelFeedback(msg, isErr = false) {
-  const el = document.getElementById('panelFeedback');
-  el.textContent = msg;
-  el.className = `panel-feedback ${isErr ? 'err' : 'ok'}`;
+function appRepoShort(app) {
+  if (!app?.repoUrl) return 'Uploaded Archive';
+  return app.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\.git$/i, '');
 }
 
-function clearPanelFeedback() {
-  const el = document.getElementById('panelFeedback');
-  el.textContent = '';
-  el.className = 'panel-feedback';
+function appStartCommand(app) {
+  const t = String(app?.appType || app?.runtime || 'node').toLowerCase();
+  if (t === 'dockerfile') return `docker run -p ${app?.containerPort || 3000}`;
+  if (t === 'static') return 'nginx -g "daemon off;"';
+  if (t === 'vite') return 'vite build && serve dist';
+  if (t === 'nextjs') return 'npm run start';
+  return `node ${app?.mainFile || 'index.js'}`;
 }
 
+function recordActivity(appName, action) {
+  recentActivity.unshift({ appName, action, ts: Date.now() });
+  recentActivity = recentActivity.slice(0, 12);
+  renderRecentActivity();
+}
+
+// --- Toast System ---
+function showToast(message, variant = 'ok') {
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = `toast ${variant}`;
+  el.innerHTML = `<span>${esc(message)}</span><button type="button" class="toast-close" aria-label="Dismiss">&times;</button>`;
+  const close = () => el.remove();
+  el.querySelector('.toast-close').addEventListener('click', close);
+  stack.appendChild(el);
+  setTimeout(close, 4500);
+}
+
+// --- Dropdowns & Sidebar Drawer ---
+function closeAllDropdowns() {
+  document.querySelectorAll('.dropdown-menu.open').forEach((m) => m.classList.remove('open'));
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.dropdown-wrap, .avatar-menu-wrap')) {
+    closeAllDropdowns();
+  }
+});
+
+document.getElementById('userAvatarBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const menu = document.getElementById('userDropdown');
+  const wasOpen = menu.classList.contains('open');
+  closeAllDropdowns();
+  if (!wasOpen) menu.classList.add('open');
+});
+
+document.getElementById('topAppSwitcherBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const menu = document.getElementById('topAppDropdown');
+  const wasOpen = menu.classList.contains('open');
+  closeAllDropdowns();
+  if (!wasOpen) menu.classList.add('open');
+});
+
+document.getElementById('workspaceSwitcherBtn').addEventListener('click', () => navigate('home'));
+document.getElementById('topPlanChip').addEventListener('click', () => navigate('billing'));
+
+const ctxSidebar = document.getElementById('ctxSidebar');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+const mobileDrawerBtn = document.getElementById('mobileDrawerBtn');
+
+function closeMobileDrawer() {
+  ctxSidebar.classList.remove('mobile-open');
+  sidebarBackdrop.classList.remove('open');
+}
+
+mobileDrawerBtn.addEventListener('click', () => {
+  ctxSidebar.classList.toggle('mobile-open');
+  sidebarBackdrop.classList.toggle('open');
+});
+sidebarBackdrop.addEventListener('click', closeMobileDrawer);
+
+// --- Live Streams Cleanup ---
 function stopLiveStreams() {
-  if (obsInterval) {
-    clearInterval(obsInterval);
-    obsInterval = null;
+  if (deployPollTimer) {
+    clearTimeout(deployPollTimer);
+    deployPollTimer = null;
   }
-  if (deployStatusTimer) {
-    clearTimeout(deployStatusTimer);
-    deployStatusTimer = null;
+  if (pipelineTickTimer) {
+    clearInterval(pipelineTickTimer);
+    pipelineTickTimer = null;
   }
-  deployStatusProjId = null;
+  deployPollAppId = null;
   if (activeLogSocket) {
     try { activeLogSocket.close(); } catch {}
     activeLogSocket = null;
   }
 }
 
-// --- Routing: /dashboard <-> /dashboard/project/:id (via hash #/project/:id) ---
-function readProjectFromHash() {
-  const m = window.location.hash.match(/^#\/project\/([^/?]+)/);
-  return m ? decodeURIComponent(m[1]) : null;
+// --- Navigation & Hash Routing ---
+function updateSidebarVisibility() {
+  const showAppSidebar = activeRoute === 'app' && Boolean(activeAppId);
+  const showDomainsSidebar = activeRoute === 'domains';
+  const visible = showAppSidebar || showDomainsSidebar;
+
+  ctxSidebar.classList.toggle('visible', visible);
+  mobileDrawerBtn.classList.toggle('can-show', visible);
+  document.getElementById('ctxAppNavWrap').style.display = showAppSidebar ? 'block' : 'none';
+  document.getElementById('ctxDomainsNavWrap').style.display = showDomainsSidebar ? 'block' : 'none';
+  document.getElementById('topAppCrumb').classList.toggle('visible', showAppSidebar);
+
+  if (!visible) closeMobileDrawer();
 }
 
-function navigateToOverview() {
-  stopLiveStreams();
-  activeProjectId = null;
-  clearPanelFeedback();
-  document.getElementById('projectView').classList.remove('active');
-  document.getElementById('overviewView').style.display = 'block';
-  document.getElementById('topbarSearchWrap').style.display = '';
-  document.getElementById('mobileSidebarBtn').style.display = 'none';
-  document.getElementById('projectSidebar').classList.remove('mobile-open');
-  if (window.location.hash) {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+function navigate(route, opts = {}) {
+  closeAllDropdowns();
+  closeMobileDrawer();
+
+  if (route !== 'app') {
+    stopLiveStreams();
+    activeRoute = route;
+    activeAppId = null;
+  } else {
+    const nextId = opts.appId || activeAppId || allServers[0]?.id;
+    if (!nextId) return navigate('apps');
+    const switchingApp = activeAppId !== nextId;
+    if (switchingApp) {
+      stopLiveStreams();
+      latestDeployStatus = null;
+      logEntries = [];
+    }
+    activeRoute = 'app';
+    activeAppId = nextId;
+    activeAppTab = opts.tab || 'overview';
+    if (opts.depSub) activeDepSub = opts.depSub;
   }
-}
 
-function navigateToProject(projectId, tab = 'overview') {
-  const proj = allServers.find((s) => s.id === projectId);
-  if (!proj) return;
-  activeProjectId = proj.id;
-  clearPanelFeedback();
+  // Tier 2 active highlight
+  const t2Active = activeRoute === 'app' ? 'apps' : activeRoute;
+  document.querySelectorAll('.t2-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.t2 === t2Active);
+  });
 
-  document.getElementById('overviewView').style.display = 'none';
-  document.getElementById('projectView').classList.add('active');
-  document.getElementById('topbarSearchWrap').style.display = 'none';
-  document.getElementById('mobileSidebarBtn').style.display = '';
+  // View sections
+  document.querySelectorAll('.view-section').forEach((sec) => sec.classList.remove('active'));
+  if (activeRoute === 'home') {
+    document.getElementById('view-home').classList.add('active');
+    renderHomeView();
+  } else if (activeRoute === 'apps') {
+    document.getElementById('view-apps').classList.add('active');
+    renderAppsListView();
+  } else if (activeRoute === 'domains') {
+    document.getElementById('view-domains').classList.add('active');
+    renderDomainsView();
+  } else if (activeRoute === 'billing') {
+    document.getElementById('view-billing').classList.add('active');
+    renderBillingView();
+  } else if (activeRoute === 'app') {
+    document.getElementById(`view-app-${activeAppTab}`).classList.add('active');
+    renderAppChrome();
+    loadActiveAppTab();
+  }
 
-  const targetHash = `#/project/${encodeURIComponent(proj.id)}`;
-  if (window.location.hash !== targetHash) {
+  updateSidebarVisibility();
+
+  // Sync hash cleanly
+  const targetHash = activeRoute === 'app'
+    ? `#/apps/${encodeURIComponent(activeAppId)}/${activeAppTab}`
+    : `#/${activeRoute}`;
+  if (!opts.skipHash && window.location.hash !== targetHash) {
     history.pushState(null, '', targetHash);
   }
-
-  renderProjectSwitcher();
-  selectProjectTab(tab);
 }
 
-window.addEventListener('hashchange', () => {
-  const id = readProjectFromHash();
-  if (id && allServers.some((s) => s.id === id)) {
-    if (activeProjectId !== id) navigateToProject(id, 'overview');
-  } else if (!id && activeProjectId) {
-    navigateToOverview();
+function handleHashRoute() {
+  const h = window.location.hash || '#/home';
+  const appMatch = h.match(/^#\/(?:apps|project)\/([^/?]+)(?:\/([^/?]+))?/);
+  if (appMatch) {
+    const id = decodeURIComponent(appMatch[1]);
+    const tab = ['overview', 'deployments', 'logs', 'settings'].includes(appMatch[2]) ? appMatch[2] : 'overview';
+    if (allServers.some((s) => s.id === id)) {
+      navigate('app', { appId: id, tab, skipHash: true });
+      return;
+    }
+  }
+  if (h.startsWith('#/apps')) return navigate('apps', { skipHash: true });
+  if (h.startsWith('#/domains')) return navigate('domains', { skipHash: true });
+  if (h.startsWith('#/billing')) return navigate('billing', { skipHash: true });
+  navigate('home', { skipHash: true });
+}
+
+window.addEventListener('hashchange', handleHashRoute);
+
+document.querySelectorAll('.t2-tab').forEach((btn) => {
+  btn.addEventListener('click', () => navigate(btn.dataset.t2));
+});
+document.querySelectorAll('[data-nav]').forEach((btn) => {
+  btn.addEventListener('click', () => navigate(btn.dataset.nav));
+});
+document.getElementById('homeAllAppsBtn').addEventListener('click', () => navigate('apps'));
+
+document.querySelectorAll('[data-app-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!activeAppId) return;
+    navigate('app', { appId: activeAppId, tab: btn.dataset.appTab });
+  });
+});
+document.querySelectorAll('[data-app-tab-jump]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!activeAppId) return;
+    navigate('app', { appId: activeAppId, tab: btn.dataset.appTabJump });
+  });
+});
+document.querySelectorAll('[data-dep-sub]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    activeDepSub = btn.dataset.depSub;
+    if (activeAppTab !== 'deployments') {
+      navigate('app', { appId: activeAppId, tab: 'deployments', depSub: activeDepSub });
+    } else {
+      renderDeploymentsSubTab();
+    }
+  });
+});
+
+// --- Billing & Plan Usage ---
+function currentPlanSpec() {
+  if (billingState.isAdmin) return PLAN_SPECS.admin;
+  const p = String(billingState.plan || '').toLowerCase();
+  if (PLAN_SPECS[p] && ['active', 'trialing', 'paid'].includes(String(billingState.status || '').toLowerCase())) {
+    return PLAN_SPECS[p];
+  }
+  return PLAN_SPECS.free;
+}
+
+function renderPlanUsage() {
+  const spec = currentPlanSpec();
+  const usedSlots = allServers.length;
+  const usedMemMb = allServers.reduce((acc, s) => {
+    const p = PLAN_SPECS[String(s.plan || 'spark').toLowerCase()] || PLAN_SPECS.spark;
+    return acc + p.ramMb;
+  }, 0);
+  const usedCpu = allServers.reduce((acc, s) => {
+    const p = PLAN_SPECS[String(s.plan || 'spark').toLowerCase()] || PLAN_SPECS.spark;
+    return acc + p.cpu;
+  }, 0);
+  const usedDiskGb = allServers.reduce((acc, s) => {
+    const p = PLAN_SPECS[String(s.plan || 'spark').toLowerCase()] || PLAN_SPECS.spark;
+    return acc + p.diskGb;
+  }, 0);
+
+  const setBar = (pctEl, valEl, barEl, used, max, valText) => {
+    const pct = max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 0;
+    document.getElementById(pctEl).textContent = `${pct}%`;
+    document.getElementById(valEl).textContent = valText;
+    const bar = document.getElementById(barEl);
+    bar.style.width = `${pct}%`;
+    bar.classList.toggle('full', pct >= 100);
+  };
+
+  setBar('useMemPct', 'useMemVal', 'useMemBar', usedMemMb, spec.ramMb, `${fmtMem(usedMemMb)} / ${fmtMem(spec.ramMb)}`);
+  setBar('useCpuPct', 'useCpuVal', 'useCpuBar', usedCpu, spec.cpu, `${usedCpu.toFixed(1)} / ${spec.cpu.toFixed(1)} vCPU`);
+  setBar('useDiskPct', 'useDiskVal', 'useDiskBar', usedDiskGb, spec.diskGb, `${usedDiskGb} / ${spec.diskGb} GiB`);
+  setBar('useSlotsPct', 'useSlotsVal', 'useSlotsBar', usedSlots, spec.slots, `${usedSlots} / ${spec.slots}`);
+}
+
+function renderBillingChrome() {
+  const chip = document.getElementById('topPlanChip');
+  const quickName = document.getElementById('quickPlanName');
+  const quickPill = document.getElementById('quickPlanPill');
+  const betaBox = document.getElementById('betaGateBox');
+
+  if (billingState.isAdmin) {
+    chip.textContent = 'Admin';
+    quickName.textContent = 'Admin (Unlimited)';
+    quickPill.textContent = 'Admin Bypass';
+    quickPill.className = 'pill pill-live';
+    if (betaBox) betaBox.style.display = 'none';
+  } else {
+    const p = String(billingState.plan || '').toLowerCase();
+    const st = String(billingState.status || 'none').toLowerCase();
+    const active = Boolean(PLAN_SPECS[p] && ['active', 'trialing', 'paid'].includes(st));
+    const label = active ? PLAN_SPECS[p].label : 'Free';
+
+    chip.textContent = label;
+    quickName.textContent = active ? `${label} Plan` : 'Free Plan';
+    quickPill.textContent = active ? 'Active' : (st === 'canceled' ? 'Canceled' : 'Inactive');
+    quickPill.className = active ? 'pill pill-live' : (st === 'canceled' ? 'pill pill-error' : 'pill pill-muted');
+    if (betaBox) betaBox.style.display = 'flex';
+  }
+
+  renderPlanUsage();
+  if (activeRoute === 'billing') renderBillingView();
+}
+
+function renderBillingView() {
+  const nameEl = document.getElementById('billCurPlanName');
+  const pillEl = document.getElementById('billCurStatusPill');
+  const descEl = document.getElementById('billCurPlanDesc');
+  const portalBtn = document.getElementById('manageSubPortalBtn');
+
+  const p = String(billingState.plan || '').toLowerCase();
+  const st = String(billingState.status || 'none').toLowerCase();
+  const isActive = Boolean(PLAN_SPECS[p] && ['active', 'trialing', 'paid'].includes(st));
+
+  if (billingState.isAdmin) {
+    nameEl.textContent = 'Admin (Unlimited)';
+    pillEl.textContent = 'Admin Bypass';
+    pillEl.className = 'pill pill-live';
+    descEl.textContent = 'Full unlimited access enabled. No billing limits or deployment blocks apply.';
+    portalBtn.style.display = 'none';
+  } else if (isActive) {
+    const spec = PLAN_SPECS[p];
+    nameEl.textContent = `${spec.label} (${spec.price})`;
+    pillEl.textContent = 'Active';
+    pillEl.className = 'pill pill-live';
+    descEl.textContent = `${fmtMem(spec.ramMb)} RAM · ${spec.cpu} vCPU · ${spec.diskGb} GiB NVMe · Up to ${spec.slots} apps.`;
+    portalBtn.style.display = 'inline-flex';
+  } else {
+    nameEl.textContent = st === 'canceled' ? `${PLAN_SPECS[p]?.label || 'Previous'} Plan` : 'No active plan';
+    pillEl.textContent = st === 'canceled' ? 'Canceled' : 'Inactive';
+    pillEl.className = st === 'canceled' ? 'pill pill-error' : 'pill pill-muted';
+    descEl.textContent = 'Choose a plan below to activate always-on container deployments.';
+    portalBtn.style.display = 'none';
+  }
+
+  document.querySelectorAll('[data-bill-card]').forEach((card) => {
+    const planKey = card.dataset.billCard;
+    const isCur = !billingState.isAdmin && isActive && p === planKey;
+    card.classList.toggle('current', isCur);
+    const curPill = card.querySelector('.bp-cur-pill');
+    if (curPill) curPill.style.display = isCur ? 'inline-flex' : 'none';
+
+    const btn = card.querySelector('[data-checkout-plan]');
+    if (btn) {
+      btn.disabled = isCur;
+      btn.textContent = isCur ? 'Current plan' : `Upgrade to ${PLAN_SPECS[planKey].label}`;
+    }
+  });
+}
+
+async function loadBillingStatus() {
+  try {
+    const data = await getBillingStatus();
+    billingState = {
+      plan: data?.plan || null,
+      status: data?.status || 'none',
+      isAdmin: Boolean(data?.isAdmin),
+      loaded: true
+    };
+  } catch {
+    billingState = { plan: null, status: 'none', isAdmin: false, loaded: true };
+  }
+  renderBillingChrome();
+}
+
+async function triggerBillingCheckout(plan, btn) {
+  const cleanPlan = String(plan || 'spark').toLowerCase();
+  const orig = btn ? btn.textContent : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Redirecting...';
+  }
+  try {
+    const res = await createBillingCheckout(cleanPlan);
+    if (!res?.url) throw new Error('No checkout URL returned by server.');
+    showToast(`Redirecting to checkout for ${PLAN_SPECS[cleanPlan]?.label || cleanPlan}...`, 'ok');
+    window.location.href = res.url;
+  } catch (err) {
+    showToast(err.message || 'Could not start checkout.', 'err');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  }
+}
+
+document.querySelectorAll('[data-checkout-plan]').forEach((btn) => {
+  btn.addEventListener('click', () => triggerBillingCheckout(btn.dataset.checkoutPlan, btn));
+});
+
+document.getElementById('manageSubPortalBtn').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Opening portal...';
+  try {
+    const res = await createBillingPortal();
+    if (!res?.url) throw new Error('No billing portal URL returned.');
+    showToast('Redirecting to Stripe Customer Portal...', 'ok');
+    window.location.href = res.url;
+  } catch (err) {
+    showToast(err.message || 'Could not open billing portal.', 'err');
+    btn.disabled = false;
+    btn.textContent = orig;
   }
 });
 
-// --- 1. Main Dashboard Rendering ---
-function renderOverview() {
-  const filter = (document.getElementById('projectSearchInput').value || '').trim().toLowerCase();
-  const filtered = allServers.filter((s) => {
-    if (!filter) return true;
-    const hay = `${s.name || ''} ${s.subdomain || ''} ${s.repoUrl || ''} ${s.plan || ''}`.toLowerCase();
-    return hay.includes(filter);
-  });
-
-  // Summary bar
-  const total = allServers.length;
-  const onlineCount = allServers.filter((s) => ['online', 'running', 'active'].includes(String(s.status || '').toLowerCase())).length;
-
-  document.getElementById('sumTotalNodes').textContent = String(total);
-  document.getElementById('sumOnlineNodes').textContent = `${onlineCount} online`;
-  document.getElementById('projectsCountMeta').textContent = `${filtered.length} ${filtered.length === 1 ? 'project' : 'projects'}`;
-
-  const grid = document.getElementById('projectsGridContainer');
-  if (filtered.length === 0) {
-    grid.innerHTML = total === 0
-      ? `<div class="empty-state">No projects deployed yet. Click <strong>+ Deploy a Node</strong> in the top bar to launch your first container.</div>`
-      : `<div class="empty-state">No projects match "${esc(filter)}".</div>`;
-    return;
+// Check URL ?billing=success | ?billing=canceled
+function checkBillingQueryBanner() {
+  const params = new URLSearchParams(window.location.search);
+  const b = params.get('billing');
+  const banner = document.getElementById('billingBanner');
+  const text = document.getElementById('billingBannerText');
+  if (b === 'success') {
+    banner.className = 'billing-banner visible';
+    text.textContent = 'Subscription activated. Your plan limits have been updated.';
+    showToast('Subscription activated. Your plan limits have been updated.', 'ok');
+    navigate('billing');
+  } else if (b === 'canceled') {
+    banner.className = 'billing-banner neutral visible';
+    text.textContent = 'Checkout was canceled. Your current plan remains unchanged.';
+    showToast('Checkout was canceled.', 'ok');
+    navigate('billing');
   }
+}
+document.getElementById('closeBillingBanner').addEventListener('click', () => {
+  document.getElementById('billingBanner').classList.remove('visible');
+});
 
-  grid.innerHTML = `<div class="projects-grid">${filtered.map((s) => {
-    const st = statusMeta(s.status);
-    const liveUrl = s.url || (s.subdomain ? `https://${s.subdomain}.lancehost.space` : '');
-    const sourceText = s.sourceType === 'upload' || !s.repoUrl
-      ? 'Uploaded Archive'
-      : `${s.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, '')} (${s.branch || 'main'})`;
-
+// --- VIEW A: HOME & APPS LIST ---
+function renderAppsRowsHTML(list, emptyLabel) {
+  if (!list.length) {
     return `
-      <article class="ui-sheet project-card" data-open-project="${esc(s.id)}">
-        <div class="project-card-top">
-          <div class="project-title-row">
-            <span class="${st.dotClass}"></span>
-            <span class="project-title">${esc(s.name || s.subdomain || 'Untitled')}</span>
+      <div class="empty-box">
+        <strong>${esc(emptyLabel || 'No apps deployed yet')}</strong>
+        <span>Deploy a GitHub repository, static site, or Dockerfile in seconds.</span>
+        <button type="button" class="btn btn-primary btn-sm" data-open-create style="margin-top: 4px;">Create your first app</button>
+      </div>
+    `;
+  }
+  return `<div class="apps-list">${list.map((app) => {
+    const st = normalizeStatus(app.status);
+    const url = appUrl(app);
+    const rt = APP_TYPE_LABELS[String(app.appType || 'node').toLowerCase()] || 'Node.js';
+    const menuId = `rowPower_${esc(app.id)}`;
+    return `
+      <div class="app-row" data-open-app="${esc(app.id)}">
+        <div class="app-row-left">
+          <span class="status-dot ${st.dot}"></span>
+          <div class="app-row-info">
+            <div class="app-row-title-line">
+              <span class="app-row-name">${esc(app.name || app.subdomain || 'Untitled')}</span>
+              <span class="pill pill-muted">${esc(rt)}</span>
+              <span class="pill ${st.pill}">${esc(st.label)}</span>
+            </div>
+            <div class="app-row-meta">
+              <span class="mono">${esc(appRepoShort(app))}</span>
+              <span>·</span>
+              <span class="mono">${esc(app.branch || 'main')}</span>
+              ${url ? `<span>·</span><a class="app-row-url" href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, ''))}</a>` : ''}
+            </div>
           </div>
-          <span class="plan-pill">${esc(s.plan || 'spark')}</span>
         </div>
-
-        ${liveUrl
-          ? `<a class="project-url" href="${esc(liveUrl)}" target="_blank" rel="noopener">${esc(liveUrl)} &#8599;</a>`
-          : `<span class="project-url">Provisioning URL...</span>`}
-
-        <div class="project-foot">
-          <span class="mono" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(sourceText)}</span>
-          <span class="status-badge ${st.badgeClass}">${esc(st.text)}</span>
+        <div class="app-row-actions">
+          ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-sm">Visit &#8599;</a>` : ''}
+          <div class="dropdown-wrap">
+            <button type="button" class="btn btn-sm" data-row-power-btn="${menuId}">Power &#9662;</button>
+            <div class="dropdown-menu" id="${menuId}">
+              <button type="button" class="dropdown-item" data-row-signal="start" data-row-id="${esc(app.id)}">Start</button>
+              <button type="button" class="dropdown-item" data-row-signal="restart" data-row-id="${esc(app.id)}">Restart</button>
+              <button type="button" class="dropdown-item danger" data-row-signal="stop" data-row-id="${esc(app.id)}">Stop</button>
+            </div>
+          </div>
         </div>
-      </article>
+      </div>
     `;
   }).join('')}</div>`;
+}
 
-  grid.querySelectorAll('[data-open-project]').forEach((card) => {
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('a, button')) return;
-      navigateToProject(card.dataset.openProject, 'overview');
+function bindAppsRows(container) {
+  container.querySelectorAll('[data-open-create]').forEach((b) => b.addEventListener('click', () => openDeployModal()));
+  container.querySelectorAll('[data-open-app]').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('a, button, .dropdown-wrap')) return;
+      navigate('app', { appId: row.dataset.openApp, tab: 'overview' });
+    });
+  });
+  container.querySelectorAll('[data-row-power-btn]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById(btn.dataset.rowPowerBtn);
+      const wasOpen = menu.classList.contains('open');
+      closeAllDropdowns();
+      if (!wasOpen) menu.classList.add('open');
+    });
+  });
+  container.querySelectorAll('[data-row-signal]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      closeAllDropdowns();
+      await runPowerSignal(btn.dataset.rowId, btn.dataset.rowSignal);
     });
   });
 }
 
-document.getElementById('projectSearchInput').addEventListener('input', renderOverview);
-
-// --- 2. Project Sidebar & Tab Switching ---
-function renderProjectSwitcher() {
-  const sel = document.getElementById('projectSwitcher');
-  sel.innerHTML = allServers.map((s) =>
-    `<option value="${esc(s.id)}" ${s.id === activeProjectId ? 'selected' : ''}>${esc(s.name || s.subdomain)}</option>`
-  ).join('');
+function renderRecentActivity() {
+  const el = document.getElementById('recentActivityList');
+  if (!recentActivity.length) {
+    el.innerHTML = `<div class="empty-box" style="padding: 24px 16px;">Starting, stopping and deploying your apps shows up here.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="activity-list">${recentActivity.map((item) => `
+    <div class="activity-row">
+      <div class="activity-main"><strong>${esc(item.appName)}</strong> · ${esc(item.action)}</div>
+      <span class="activity-time">${esc(fmtRelative(item.ts))}</span>
+    </div>
+  `).join('')}</div>`;
 }
 
-document.getElementById('projectSwitcher').addEventListener('change', (e) => {
-  navigateToProject(e.target.value, activeTab);
-});
+function renderHomeView() {
+  const name = currentUser?.displayName || 'there';
+  document.getElementById('homeGreetingTitle').textContent = `Hey ${name}, let's get going`;
+  document.getElementById('homeGreetingSub').textContent = `Personal · ${allServers.length} ${allServers.length === 1 ? 'app' : 'apps'}`;
 
-document.getElementById('backToDashBtn').addEventListener('click', navigateToOverview);
-document.getElementById('mobileSidebarBtn').addEventListener('click', () => {
-  document.getElementById('projectSidebar').classList.toggle('mobile-open');
-});
+  renderPlanUsage();
+  const panel = document.getElementById('homeAppsPanel');
+  panel.innerHTML = renderAppsRowsHTML(allServers, 'No apps deployed yet');
+  bindAppsRows(panel);
+  renderRecentActivity();
+}
 
-function selectProjectTab(tabName) {
-  stopLiveStreams();
-  clearPanelFeedback();
-  activeTab = tabName;
+function renderAppsListView() {
+  const q = (document.getElementById('appsFilterInput').value || '').trim().toLowerCase();
+  const filtered = allServers.filter((s) => !q || `${s.name} ${s.subdomain} ${s.repoUrl}`.toLowerCase().includes(q));
+  const panel = document.getElementById('allAppsPanel');
+  panel.innerHTML = renderAppsRowsHTML(filtered, q ? `No apps matching "${q}"` : 'No apps deployed yet');
+  bindAppsRows(panel);
+}
+document.getElementById('appsFilterInput').addEventListener('input', renderAppsListView);
 
-  document.querySelectorAll('.side-tab').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tab === tabName);
+// --- Power Action Helper ---
+async function runPowerSignal(serverId, signal) {
+  const app = allServers.find((s) => s.id === serverId);
+  const label = app?.name || app?.subdomain || 'App';
+  try {
+    await sendServerPower(serverId, signal);
+    showToast(`Sent "${signal}" signal to ${label}.`, 'ok');
+    recordActivity(label, `Power ${signal}`);
+  } catch (err) {
+    showToast(err.message || `Failed to ${signal} ${label}.`, 'err');
+  }
+}
+
+document.querySelectorAll('[data-power-toggle]').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById(btn.dataset.powerToggle);
+    const wasOpen = menu.classList.contains('open');
+    closeAllDropdowns();
+    if (!wasOpen) menu.classList.add('open');
   });
-  document.querySelectorAll('.tab-pane').forEach((pane) => {
-    pane.classList.toggle('active', pane.id === `tab-${tabName}`);
+});
+
+document.querySelectorAll('[data-power-signal]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    closeAllDropdowns();
+    if (!activeAppId) return;
+    await runPowerSignal(activeAppId, btn.dataset.powerSignal);
   });
-  document.getElementById('projectSidebar').classList.remove('mobile-open');
-
-  const proj = getActiveProject();
-  if (!proj) return;
-
-  switch (tabName) {
-    case 'overview': loadOverviewTab(proj); break;
-    case 'deployments': loadDeploymentsTab(proj); break;
-    case 'ci': loadCiTab(proj); break;
-    case 'logs': connectLiveLogs(proj); break;
-    case 'traces': loadTracesTab(proj); break;
-    case 'analytics': loadAnalyticsTab(proj); break;
-    case 'speed': loadSpeedTab(proj); break;
-    case 'observability': startObservabilityPolling(proj); break;
-    case 'firewall': loadFirewallTab(proj); break;
-    case 'cdn': loadCdnTab(proj); break;
-    case 'env': loadEnvTab(proj); break;
-    case 'domains': loadDomainsTab(proj); break;
-  }
-}
-
-document.querySelectorAll('.side-tab').forEach((btn) => {
-  btn.addEventListener('click', () => selectProjectTab(btn.dataset.tab));
-});
-document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
-  btn.addEventListener('click', () => selectProjectTab(btn.dataset.jumpTab));
 });
 
-// --- TAB 1: OVERVIEW ---
-function renderRunningCommit(commit) {
-  const badge = document.getElementById('ovCommitBadge');
-  const shaEl = document.getElementById('ovCommitSha');
-  const msgEl = document.getElementById('ovCommitMsg');
-  const authorEl = document.getElementById('ovCommitAuthor');
-  if (!badge) return;
-
-  if (commit && commit.sha) {
-    const shortSha = String(commit.sha).trim().slice(0, 7);
-    shaEl.textContent = shortSha;
-    shaEl.title = String(commit.sha);
-    msgEl.textContent = commit.message ? String(commit.message).split('\n')[0] : '';
-    msgEl.title = commit.message ? String(commit.message) : '';
-    authorEl.textContent = commit.author ? `· ${commit.author}` : '';
-    badge.style.display = 'inline-flex';
-  } else {
-    badge.style.display = 'none';
+// --- DOMAINS VIEW (/domains) ---
+function renderDomainsView() {
+  const nav = document.getElementById('ctxDomainsAppList');
+  if (!allServers.length) {
+    nav.innerHTML = `<div style="padding: 8px; font-size: 12.5px; color: var(--text-muted);">No apps yet</div>`;
+    document.getElementById('domainsListRows').innerHTML = `<div class="empty-box">Deploy an app first to configure custom domains.</div>`;
+    return;
   }
-}
-
-function renderDeployStatus(data) {
-  const pill = document.getElementById('deployStatusPill');
-  const term = document.getElementById('deployLogsTerminal');
-  const st = String(data?.status || '').trim().toLowerCase();
-
-  if (pill) {
-    if (['cloning', 'scanning', 'building', 'starting'].includes(st)) {
-      pill.className = 'deploy-status-pill ds-building';
-      pill.innerHTML = `<span class="deploy-spinner"></span><span>${esc(st)}</span>`;
-    } else if (st === 'ready') {
-      pill.className = 'deploy-status-pill ds-ready';
-      pill.innerHTML = `<span class="dot-emerald"></span><span>ready</span>`;
-    } else if (st === 'failed') {
-      pill.className = 'deploy-status-pill ds-failed';
-      pill.innerHTML = `<span class="dot-red"></span><span>failed</span>`;
-    } else {
-      pill.className = 'deploy-status-pill ds-idle';
-      pill.textContent = st || 'idle';
-    }
+  if (!activeDomainsAppId || !allServers.some((s) => s.id === activeDomainsAppId)) {
+    activeDomainsAppId = allServers[0].id;
   }
+  nav.innerHTML = allServers.map((s) => `
+    <button type="button" class="ctx-item ${s.id === activeDomainsAppId ? 'active' : ''}" data-dom-app="${esc(s.id)}">
+      <span class="status-dot ${normalizeStatus(s.status).dot}"></span>
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(s.name || s.subdomain)}</span>
+    </button>
+  `).join('');
+  nav.querySelectorAll('[data-dom-app]').forEach((b) => {
+    b.addEventListener('click', () => {
+      activeDomainsAppId = b.dataset.domApp;
+      renderDomainsView();
+    });
+  });
 
-  if (data?.commit?.sha) {
-    renderRunningCommit(data.commit);
-  }
+  const app = allServers.find((s) => s.id === activeDomainsAppId);
+  if (!app) return;
+  document.getElementById('domainsSubTitle').textContent = `Custom domains and DNS routing for ${app.name || app.subdomain}.`;
+  const primary = appUrl(app);
+  const customs = Array.isArray(app.domains) ? app.domains : (Array.isArray(app.customDomains) ? app.customDomains : []);
 
-  if (term) {
-    const rawLogs = Array.isArray(data?.logs) ? data.logs.join('\n') : String(data?.logs ?? '');
-    const cleanLogs = rawLogs.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
-    const isNearBottom = (term.scrollHeight - term.scrollTop - term.clientHeight) < 48;
-    const prevText = term.textContent;
-    const nextText = cleanLogs.trim() ? cleanLogs : (
-      ['cloning', 'scanning', 'building', 'starting'].includes(st)
-        ? `[lance] Status: ${st}... waiting for build output...\n`
-        : '[lance] No build logs available yet.\n'
-    );
-    if (prevText !== nextText) {
-      term.textContent = nextText;
-      if (isNearBottom || prevText.startsWith('Fetching latest build logs')) {
-        term.scrollTop = term.scrollHeight;
+  const listEl = document.getElementById('domainsListRows');
+  listEl.innerHTML = `
+    <div class="domain-row">
+      <div>
+        <a href="${esc(primary)}" target="_blank" rel="noopener" class="mono" style="font-size: 13px; font-weight: 500;">${esc(primary)}</a>
+        <span style="font-size: 12px; color: var(--text-muted); margin-left: 8px;">Primary</span>
+      </div>
+      <span class="pill pill-live">Default</span>
+    </div>
+    ${customs.map((d) => `
+      <div class="domain-row">
+        <span class="mono" style="font-size: 13px;">${esc(d)}</span>
+        <button type="button" class="btn btn-danger btn-sm" data-rm-dom="${esc(d)}">Remove</button>
+      </div>
+    `).join('')}
+  `;
+
+  listEl.querySelectorAll('[data-rm-dom]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        await removeCustomDomain(app.id, btn.dataset.rmDom);
+        showToast(`Removed domain ${btn.dataset.rmDom}.`, 'ok');
+        recordActivity(app.name || app.subdomain, `Removed domain ${btn.dataset.rmDom}`);
+      } catch (err) {
+        showToast(err.message || 'Could not remove domain.', 'err');
+        btn.disabled = false;
       }
+    });
+  });
+}
+
+document.getElementById('addDomainBtn').addEventListener('click', async (e) => {
+  const app = allServers.find((s) => s.id === activeDomainsAppId);
+  const inp = document.getElementById('newDomainInput');
+  const domain = inp.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!app || !domain) return;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Adding...';
+  try {
+    await addCustomDomain(app.id, domain);
+    inp.value = '';
+    showToast(`Added ${domain}. Point A record to 162.35.58.55.`, 'ok');
+    recordActivity(app.name || app.subdomain, `Added domain ${domain}`);
+  } catch (err) {
+    showToast(err.message || 'Could not add domain.', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Add domain';
+  }
+});
+
+// --- APP CONTEXT CHROME & LIVE DEPLOY-STATUS POLLING ---
+function renderAppChrome() {
+  const app = getActiveApp();
+  if (!app) return;
+  const name = app.name || app.subdomain || 'App';
+  document.getElementById('topAppNameLabel').textContent = name;
+  document.getElementById('ctxAppTitle').textContent = name;
+
+  // Populate top App switcher dropdown
+  const dd = document.getElementById('topAppDropdown');
+  dd.innerHTML = allServers.map((s) => `
+    <button type="button" class="dropdown-item" data-switch-app="${esc(s.id)}">
+      <span class="status-dot ${normalizeStatus(s.status).dot}"></span>
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(s.name || s.subdomain)}</span>
+    </button>
+  `).join('');
+  dd.querySelectorAll('[data-switch-app]').forEach((b) => {
+    b.addEventListener('click', () => navigate('app', { appId: b.dataset.switchApp, tab: activeAppTab }));
+  });
+
+  // Sidebar active states
+  document.querySelectorAll('[data-app-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.appTab === activeAppTab);
+  });
+  document.getElementById('depSubtree').classList.toggle('open', activeAppTab === 'deployments');
+  document.querySelectorAll('[data-dep-sub]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.depSub === activeDepSub);
+  });
+}
+
+function renderPipelineBanner(status) {
+  const st = String(status || '').toLowerCase();
+  const activeStates = ['cloning', 'scanning', 'building', 'deploying', 'starting'];
+  const isBuilding = activeStates.includes(st);
+
+  const steps = ['cloning', 'building', 'deploying', 'ready'];
+  const idxMap = { cloning: 0, scanning: 0, building: 1, deploying: 2, starting: 2, ready: 3 };
+  const curIdx = idxMap[st] ?? -1;
+
+  const html = steps.map((step, idx) => {
+    const done = curIdx > idx;
+    const active = curIdx === idx && isBuilding;
+    const cls = active ? 'active' : (done ? 'done' : '');
+    const icon = active ? `<span class="spinner-sm"></span>` : (done ? `<span>&#10003;</span>` : '');
+    const label = step.charAt(0).toUpperCase() + step.slice(1);
+    return `${idx > 0 ? '<span class="pipe-arrow">&rarr;</span>' : ''}<span class="pipe-step ${cls}">${icon}${label}</span>`;
+  }).join('');
+
+  ['ov', 'dep'].forEach((prefix) => {
+    const banner = document.getElementById(`${prefix}PipelineBanner`);
+    const stepsEl = document.getElementById(`${prefix}PipelineSteps`);
+    if (banner && stepsEl) {
+      banner.classList.toggle('visible', isBuilding);
+      stepsEl.innerHTML = html;
+    }
+  });
+
+  if (isBuilding && !pipelineStartMs) {
+    pipelineStartMs = Date.now();
+    if (pipelineTickTimer) clearInterval(pipelineTickTimer);
+    pipelineTickTimer = setInterval(() => {
+      const secs = Math.floor((Date.now() - pipelineStartMs) / 1000);
+      ['ovPipelineElapsed', 'depPipelineElapsed'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = `${secs}s`;
+      });
+    }, 1000);
+  } else if (!isBuilding) {
+    pipelineStartMs = null;
+    if (pipelineTickTimer) {
+      clearInterval(pipelineTickTimer);
+      pipelineTickTimer = null;
     }
   }
 }
 
-async function pollDeployStatusOnce(proj) {
-  const reqId = proj.id;
+function applyDeployStatusToViews(app, data) {
+  latestDeployStatus = data;
+  const st = normalizeStatus(data?.status || app.status);
+  const commit = data?.commit?.sha ? data.commit : (app.currentCommit?.sha ? app.currentCommit : null);
+  const shortSha = commit?.sha ? String(commit.sha).slice(0, 7) : '—';
+  const msg = commit?.message ? String(commit.message).split('\n')[0] : 'No commit metadata yet';
+  const author = commit?.author || '—';
+
+  // Overview Hero & Production 2x3 Grid
+  const heroDot = document.getElementById('ovHeroDot');
+  if (heroDot) heroDot.className = `status-dot ${st.dot}`;
+
+  const pmPill = document.getElementById('pmStatusPill');
+  if (pmPill) {
+    pmPill.className = `pill ${st.pill}`;
+    pmPill.innerHTML = st.kind === 'building'
+      ? `<span class="spinner-sm"></span>${esc(st.label)}`
+      : esc(st.label);
+  }
+  const pmSha = document.getElementById('pmCommitSha');
+  const pmMsg = document.getElementById('pmCommitMsg');
+  const pmAuthor = document.getElementById('pmAuthor');
+  if (pmSha) pmSha.textContent = shortSha;
+  if (pmMsg) pmMsg.textContent = msg;
+  if (pmAuthor) pmAuthor.textContent = author;
+
+  // Deployments "Running now" card
+  const rnPill = document.getElementById('rnStatusPill');
+  if (rnPill) {
+    rnPill.className = `pill ${st.pill}`;
+    rnPill.textContent = st.label;
+  }
+  const rnSum = document.getElementById('rnCommitSummary');
+  if (rnSum) {
+    rnSum.textContent = commit?.sha
+      ? `${msg} · ${shortSha} · ${author} · ${fmtRelative(app.createdAtMs)}`
+      : `Branch ${app.branch || 'main'} · ${fmtRelative(app.createdAtMs)}`;
+  }
+  const rnUp = document.getElementById('rnUptimePill');
+  if (rnUp) {
+    rnUp.className = st.kind === 'error' ? 'pill pill-error' : 'pill pill-live';
+    rnUp.innerHTML = `<span class="status-dot ${st.kind === 'error' ? 'error' : 'live'}"></span>${st.kind === 'error' ? 'Down' : 'Up'}`;
+  }
+
+  // Pipeline Banner
+  renderPipelineBanner(data?.status);
+
+  // Build logs ingestion when in build stream mode
+  if (data?.logs !== undefined && logsStreamMode === 'build' && !logsPaused) {
+    const raw = Array.isArray(data.logs) ? data.logs.join('\n') : String(data.logs || '');
+    const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+    const lines = clean.split('\n').filter((l, i, arr) => l.length > 0 || i < arr.length - 1);
+    const ts = fmtClock();
+    logEntries = lines.map((line) => ({
+      ts,
+      text: line,
+      stream: /error|err!|failed|exception|fatal/i.test(line) ? 'stderr' : 'stdout'
+    }));
+    if (activeAppTab === 'logs') renderLogsTerminal();
+  }
+}
+
+async function pollDeployStatusOnce(app) {
+  const reqId = app.id;
   try {
     const data = await getDeployStatus(reqId);
-    if (activeProjectId !== reqId || activeTab !== 'overview') return;
-    renderDeployStatus(data);
+    if (activeAppId !== reqId || activeRoute !== 'app') return;
+    applyDeployStatusToViews(app, data);
 
     const st = String(data?.status || '').trim().toLowerCase();
-    if (st && st !== 'ready' && st !== 'failed') {
-      deployStatusTimer = setTimeout(() => {
-        const cur = getActiveProject();
-        if (cur && cur.id === reqId && activeTab === 'overview') {
-          pollDeployStatusOnce(cur);
-        }
+    const keepPolling = (st && st !== 'ready' && st !== 'failed') || (activeAppTab === 'logs' && logsStreamMode === 'build' && !logsPaused);
+    if (keepPolling) {
+      deployPollTimer = setTimeout(() => {
+        const cur = getActiveApp();
+        if (cur && cur.id === reqId && activeRoute === 'app') pollDeployStatusOnce(cur);
       }, 2000);
     }
-  } catch (err) {
-    if (activeProjectId !== reqId || activeTab !== 'overview') return;
-    const pill = document.getElementById('deployStatusPill');
-    const term = document.getElementById('deployLogsTerminal');
-    if (pill) {
-      pill.className = 'deploy-status-pill ds-idle';
-      pill.textContent = 'unavailable';
-    }
-    if (term && term.textContent.startsWith('Fetching latest build logs')) {
-      term.textContent = `[lance] Could not load deploy status: ${err.message}\n`;
-    }
+  } catch {
+    // Non-fatal; keep existing Firestore metadata rendered
   }
 }
 
-function startDeployStatusPolling(proj, forceReset = false) {
-  if (!forceReset && deployStatusProjId === proj.id) return;
-  if (deployStatusTimer) {
-    clearTimeout(deployStatusTimer);
-    deployStatusTimer = null;
+function startDeployStatusPolling(app, force = false) {
+  if (!force && deployPollAppId === app.id && deployPollTimer) return;
+  if (deployPollTimer) {
+    clearTimeout(deployPollTimer);
+    deployPollTimer = null;
   }
-  deployStatusProjId = proj.id;
-  const pill = document.getElementById('deployStatusPill');
-  const term = document.getElementById('deployLogsTerminal');
-  if (pill) {
-    pill.className = 'deploy-status-pill ds-idle';
-    pill.textContent = 'Checking...';
-  }
-  if (term) {
-    term.textContent = 'Fetching latest build logs...';
-  }
-  pollDeployStatusOnce(proj);
+  deployPollAppId = app.id;
+  pollDeployStatusOnce(app);
 }
 
-document.getElementById('refreshDeployStatusBtn').addEventListener('click', () => {
-  const p = getActiveProject();
-  if (p) startDeployStatusPolling(p, true);
-});
+// --- LOAD ACTIVE APP TAB ---
+function loadActiveAppTab() {
+  const app = getActiveApp();
+  if (!app) return;
 
-async function loadOverviewTab(proj) {
-  const st = statusMeta(proj.status);
-  const liveUrl = proj.url || (proj.subdomain ? `https://${proj.subdomain}.lancehost.space` : '');
-  const plan = String(proj.plan || 'spark').toLowerCase();
+  const wsName = 'Personal';
+  const name = app.name || app.subdomain || 'App';
+  const url = appUrl(app);
+  const repo = appRepoShort(app);
+  const rt = APP_TYPE_LABELS[String(app.appType || 'node').toLowerCase()] || 'Node.js';
 
-  document.getElementById('ovName').textContent = proj.name || proj.subdomain;
-  document.getElementById('ovPlan').textContent = plan;
-  document.getElementById('ovStatusBadge').className = `status-badge ${st.badgeClass}`;
-  document.getElementById('ovStatusDot').className = st.dotClass;
-  document.getElementById('ovStatusText').textContent = st.text;
-  document.getElementById('ovSub').textContent = liveUrl || 'Provisioning...';
-  document.getElementById('ovVisitBtn').href = liveUrl || '#';
-  document.getElementById('ovFrameUrl').textContent = (liveUrl || '').replace(/^https?:\/\//, '');
+  if (activeAppTab === 'overview') {
+    document.getElementById('ovCrumbWs').textContent = wsName;
+    document.getElementById('ovCrumbApp').textContent = name;
+    document.getElementById('ovHeroName').textContent = name;
+    document.getElementById('ovHeroRepoText').textContent = repo;
+    document.getElementById('ovHeroRepo').href = app.repoUrl || '#';
+    document.getElementById('ovHeroBranch').textContent = app.branch || 'main';
+    document.getElementById('ovHeroRegion').textContent = 'US-East';
+    document.getElementById('ovVisitBtn').href = url || '#';
 
-  if (proj.currentCommit?.sha) {
-    renderRunningCommit(proj.currentCommit);
-  } else if (deployStatusProjId !== proj.id) {
-    renderRunningCommit(null);
+    const pmDom = document.getElementById('pmDomain');
+    pmDom.textContent = (url || 'Provisioning...').replace(/^https?:\/\//, '');
+    pmDom.href = url || '#';
+    document.getElementById('pmStatusAge').textContent = fmtRelative(app.createdAtMs);
+    document.getElementById('pmRuntime').textContent = `${rt} · Docker`;
+    document.getElementById('pmRegion').textContent = 'US-East (New Jersey)';
+
+    applyDeployStatusToViews(app, latestDeployStatus || { status: app.status, commit: app.currentCommit });
+    startDeployStatusPolling(app, false);
+  } else if (activeAppTab === 'deployments') {
+    document.getElementById('depCrumbWs').textContent = wsName;
+    document.getElementById('depCrumbApp').textContent = name;
+    document.getElementById('depHeaderSub').textContent = `Deploys ${repo} from the ${app.branch || 'main'} branch.`;
+    document.getElementById('depVisitBtn').href = url || '#';
+    document.getElementById('rnAddress').textContent = (url || '—').replace(/^https?:\/\//, '');
+    document.getElementById('rnAddress').href = url || '#';
+    document.getElementById('rnRuntime').textContent = rt;
+    document.getElementById('rnStartCmd').textContent = appStartCommand(app);
+    document.getElementById('rnVisibility').textContent = app.sourceType === 'upload' ? 'Uploaded Archive' : 'GitHub';
+    document.getElementById('depWebhookUrl').value = `https://api.lancehost.space/api/webhooks/github/${app.id}`;
+
+    applyDeployStatusToViews(app, latestDeployStatus || { status: app.status, commit: app.currentCommit });
+    renderDeploymentsSubTab();
+    startDeployStatusPolling(app, false);
+  } else if (activeAppTab === 'logs') {
+    document.getElementById('logCrumbWs').textContent = wsName;
+    document.getElementById('logCrumbApp').textContent = name;
+    document.getElementById('logsVisitBtn').href = url || '#';
+    startLogsStream(app);
+  } else if (activeAppTab === 'settings') {
+    document.getElementById('setCrumbWs').textContent = wsName;
+    document.getElementById('setCrumbApp').textContent = name;
+    loadSettingsTab(app);
   }
-  startDeployStatusPolling(proj, false);
-
-  const iframe = document.getElementById('ovPreviewIframe');
-  if (liveUrl) {
-    if (iframe.dataset.loadedUrl !== liveUrl) {
-      iframe.src = liveUrl;
-      iframe.dataset.loadedUrl = liveUrl;
-    }
-  } else {
-    iframe.removeAttribute('src');
-    delete iframe.dataset.loadedUrl;
-  }
-
-  const domLink = document.getElementById('ovDomainLink');
-  domLink.textContent = liveUrl || 'Pending';
-  domLink.href = liveUrl || '#';
-
-  const repoLink = document.getElementById('ovRepoLink');
-  if (proj.repoUrl) {
-    repoLink.textContent = proj.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, '');
-    repoLink.href = proj.repoUrl;
-  } else {
-    repoLink.textContent = 'Uploaded Archive';
-    repoLink.removeAttribute('href');
-  }
-
-  document.getElementById('ovEntry').textContent = `${proj.branch || 'main'} · ${proj.mainFile || 'index.js'}`;
-  document.getElementById('ovSpecs').textContent = (PLAN_META[plan] || PLAN_META.spark).specs;
-
-  // Fetch mini Observability + Analytics in parallel
-  document.getElementById('miniCpu').textContent = '—';
-  document.getElementById('miniRam').textContent = '—';
-  document.getElementById('miniReqs').textContent = '—';
-  document.getElementById('miniVisitors').textContent = '—';
-
-  const reqProjId = proj.id;
-  getResources(proj.id).then((raw) => {
-    if (activeProjectId !== reqProjId) return;
-    const m = extractResources(raw);
-    document.getElementById('miniCpu').textContent = `${m.cpu.toFixed(1)}%`;
-    document.getElementById('miniRam').textContent = fmtBytes(m.memBytes);
-    if (m.state === 'running') {
-      document.getElementById('ovStatusBadge').className = 'status-badge online';
-      document.getElementById('ovStatusDot').className = 'dot-emerald';
-      document.getElementById('ovStatusText').textContent = 'online';
-    }
-  }).catch(() => {});
-
-  getAnalytics(proj.id).then((a) => {
-    if (activeProjectId !== reqProjId) return;
-    document.getElementById('miniReqs').textContent = String(a.totalRequests ?? a.requests ?? 0);
-    document.getElementById('miniVisitors').textContent = String(a.uniqueVisitors ?? a.visitors ?? 0);
-  }).catch(() => {});
 }
 
-// Power Controls (Start, Stop, Restart, Kill -> { signal })
-document.querySelectorAll('[data-signal]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const proj = getActiveProject();
-    if (!proj) return;
-    const signal = btn.dataset.signal;
-    clearPanelFeedback();
-    btn.disabled = true;
-    const orig = btn.textContent;
-    btn.textContent = `${orig}...`;
-    try {
-      await sendServerPower(proj.id, signal);
-      showPanelFeedback(`Sent "${signal}" signal to ${proj.name || proj.subdomain}.`);
-    } catch (err) {
-      showPanelFeedback(err.message || `Failed to send ${signal}.`, true);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = orig;
-    }
-  });
-});
+// --- VIEW C: DEPLOYMENTS SUB-TABS & ACTIONS ---
+function renderDeploymentsSubTab() {
+  document.getElementById('depSubOverview').style.display = activeDepSub === 'overview' ? 'block' : 'none';
+  document.getElementById('depSubHistory').style.display = activeDepSub === 'history' ? 'block' : 'none';
+  document.getElementById('depSubSettings').style.display = activeDepSub === 'settings' ? 'block' : 'none';
+  document.querySelectorAll('[data-dep-sub]').forEach((b) => b.classList.toggle('active', b.dataset.depSub === activeDepSub));
+  if (activeDepSub === 'history') {
+    const app = getActiveApp();
+    if (app) loadDeploymentsHistory(app);
+  }
+}
 
-async function triggerRedeploy(btn) {
-  const proj = getActiveProject();
-  if (!proj) return;
-  clearPanelFeedback();
-  btn.disabled = true;
-  const orig = btn.textContent;
-  btn.textContent = 'Redeploying...';
+async function loadDeploymentsHistory(app) {
+  const wrap = document.getElementById('depHistoryTableWrap');
+  wrap.innerHTML = `<div class="panel-body"><div class="skeleton" style="height: 36px; margin-bottom: 8px;"></div><div class="skeleton" style="height: 36px;"></div></div>`;
   try {
-    await redeployServer(proj.id);
-    showPanelFeedback(`Redeploy triggered for ${proj.name || proj.subdomain}.`);
-    if (activeTab === 'deployments') loadDeploymentsTab(proj);
-    if (activeTab === 'overview') startDeployStatusPolling(proj, true);
-  } catch (err) {
-    showPanelFeedback(err.message || 'Redeploy failed.', true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = orig;
-  }
-}
-
-document.getElementById('ovRedeployBtn').addEventListener('click', (e) => triggerRedeploy(e.currentTarget));
-document.getElementById('depRedeployBtn').addEventListener('click', (e) => triggerRedeploy(e.currentTarget));
-
-// Delete Project Modal
-const deleteModal = document.getElementById('deleteModal');
-document.getElementById('openDeleteModalBtn').addEventListener('click', () => {
-  const proj = getActiveProject();
-  if (!proj) return;
-  document.getElementById('deleteModalTitle').textContent = `Delete "${proj.name || proj.subdomain}"?`;
-  deleteModal.classList.add('open');
-  deleteModal.setAttribute('aria-hidden', 'false');
-});
-function closeDeleteModal() {
-  deleteModal.classList.remove('open');
-  deleteModal.setAttribute('aria-hidden', 'true');
-}
-document.getElementById('closeDeleteModal').addEventListener('click', closeDeleteModal);
-document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
-deleteModal.addEventListener('click', (e) => {
-  if (e.target === deleteModal) closeDeleteModal();
-});
-document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
-  const proj = getActiveProject();
-  if (!proj) return;
-  stopLiveStreams();
-  const btn = document.getElementById('confirmDeleteBtn');
-  btn.disabled = true;
-  btn.textContent = 'Deleting...';
-  try {
-    await deleteServer(proj.id, proj.subdomain);
-    // Immediately remove from local UI state so it vanishes right away
-    allServers = allServers.filter((s) => s.id !== proj.id);
-    closeDeleteModal();
-    navigateToOverview();
-    renderOverview();
-  } catch (err) {
-    closeDeleteModal();
-    showPanelFeedback(err.message || 'Could not delete project.', true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Delete Project';
-  }
-});
-
-// --- TAB 2: DEPLOYMENTS ---
-async function loadDeploymentsTab(proj) {
-  const box = document.getElementById('deploymentsContainer');
-  box.innerHTML = `<div class="empty-state" style="border: none;">Loading deployments...</div>`;
-  try {
-    const res = await getDeployments(proj.id);
+    const res = await getDeployments(app.id);
     const list = Array.isArray(res) ? res : (res.deployments || []);
-    if (list.length === 0) {
-      box.innerHTML = `<div class="empty-state" style="border: none;">No deployments recorded yet.</div>`;
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty-box">No deployment history recorded yet.</div>`;
       return;
     }
-    box.innerHTML = `
+    wrap.innerHTML = `
       <table class="data-table">
-        <thead>
-          <tr><th>Type</th><th>Branch</th><th>Commit</th><th>Status</th><th>Time</th><th>Action</th></tr>
-        </thead>
+        <thead><tr><th>Type</th><th>Branch</th><th>Commit</th><th>Status</th><th>Time</th><th>Action</th></tr></thead>
         <tbody>
           ${list.map((d) => {
-            const st = statusMeta(d.status || 'online');
+            const st = normalizeStatus(d.status || 'live');
             const sha = d.commitSha || d.sha || '';
-            const shortSha = sha ? sha.slice(0, 7) : '—';
             return `
               <tr>
-                <td><span class="type-pill">${esc(d.type || 'initial')}</span></td>
-                <td class="mono">${esc(d.branch || proj.branch || 'main')}</td>
-                <td><span class="mono">${esc(shortSha)}</span> <span style="color: var(--gray-500); margin-left: 6px;">${esc(d.commitMessage || d.message || '')}</span></td>
-                <td><span class="status-badge ${st.badgeClass}">${esc(st.text)}</span></td>
-                <td style="color: var(--gray-500);">${esc(fmtRelative(d.createdAt || d.timestamp))}</td>
-                <td>${sha ? `<button type="button" class="ui-button ui-button-secondary ui-button-sm" data-rollback="${esc(sha)}">Instant Rollback</button>` : '—'}</td>
+                <td class="mono">${esc(d.type || 'deploy')}</td>
+                <td class="mono">${esc(d.branch || app.branch || 'main')}</td>
+                <td><span class="mono" style="color: var(--text-secondary);">${esc(sha ? sha.slice(0, 7) : '—')}</span> ${esc(d.commitMessage || d.message || '')}</td>
+                <td><span class="pill ${st.pill}">${esc(st.label)}</span></td>
+                <td class="mono" style="color: var(--text-muted);">${esc(fmtRelative(d.createdAt || d.timestamp))}</td>
+                <td>${sha ? `<button type="button" class="btn btn-sm" data-rollback="${esc(sha)}">Rollback</button>` : '—'}</td>
               </tr>
             `;
           }).join('')}
         </tbody>
       </table>
     `;
-
-    box.querySelectorAll('[data-rollback]').forEach((btn) => {
+    wrap.querySelectorAll('[data-rollback]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        clearPanelFeedback();
         btn.disabled = true;
         btn.textContent = 'Rolling back...';
         try {
-          await rollbackDeployment(proj.id, btn.dataset.rollback);
-          showPanelFeedback(`Rollback to ${btn.dataset.rollback.slice(0, 7)} initiated.`);
-          loadDeploymentsTab(proj);
+          await rollbackDeployment(app.id, btn.dataset.rollback);
+          showToast(`Rollback to ${btn.dataset.rollback.slice(0, 7)} triggered.`, 'ok');
+          recordActivity(app.name || app.subdomain, `Rollback to ${btn.dataset.rollback.slice(0, 7)}`);
+          startDeployStatusPolling(app, true);
         } catch (err) {
-          showPanelFeedback(err.message || 'Rollback failed.', true);
+          showToast(err.message || 'Rollback failed.', 'err');
           btn.disabled = false;
-          btn.textContent = 'Instant Rollback';
+          btn.textContent = 'Rollback';
         }
       });
     });
   } catch (err) {
-    box.innerHTML = `<div class="empty-state" style="border: none;">Could not load deployments: ${esc(err.message)}</div>`;
-  }
-}
-document.getElementById('refreshDeploymentsBtn').addEventListener('click', () => {
-  const p = getActiveProject(); if (p) loadDeploymentsTab(p);
-});
-
-// --- TAB 3: CI (AUTO-DEPLOY) ---
-function loadCiTab(proj) {
-  document.getElementById('ciWebhookUrl').value = `https://api.lancehost.space/api/webhooks/github/${proj.id}`;
-}
-document.getElementById('copyWebhookBtn').addEventListener('click', (e) => {
-  navigator.clipboard?.writeText(document.getElementById('ciWebhookUrl').value);
-  e.target.textContent = 'Copied';
-  setTimeout(() => { e.target.textContent = 'Copy'; }, 1500);
-});
-
-// --- TAB 4: LOGS (LIVE WEBSOCKET CONSOLE) ---
-function setWsStatus(state) {
-  const text = document.getElementById('wsStatusText');
-  const dot = document.getElementById('wsStatusDot');
-  const badge = document.getElementById('wsStatusBadge');
-  if (state === 'connected') {
-    text.textContent = 'Connected'; dot.className = 'dot-emerald'; badge.className = 'status-badge online';
-  } else if (state === 'connecting') {
-    text.textContent = 'Connecting...'; dot.className = 'dot-amber'; badge.className = 'status-badge provisioning';
-  } else {
-    text.textContent = 'Disconnected'; dot.className = 'dot-amber'; badge.className = 'status-badge error';
+    wrap.innerHTML = `<div class="empty-box">${esc(err.message || 'Could not load deployments.')}</div>`;
   }
 }
 
-async function connectLiveLogs(proj) {
-  stopLiveStreams();
-  const term = document.getElementById('liveTerminal');
-  term.textContent = '[lance] Fetching container logs...\n';
-  setWsStatus('connecting');
+document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
+  const app = getActiveApp();
+  if (app) loadDeploymentsHistory(app);
+});
 
+document.getElementById('depDeployLatestBtn').addEventListener('click', async (e) => {
+  const app = getActiveApp();
+  if (!app) return;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Deploying...';
   try {
-    const creds = await fetchServerLogs(proj.id);
-
-    // Plain-text / Dockerfile logs response: { logs: "..." }
-    if (creds && creds.logs !== undefined) {
-      const raw = Array.isArray(creds.logs) ? creds.logs.join('\n') : String(creds.logs || '');
-      const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
-      term.textContent = clean.trim() ? clean : '[lance] No log output yet.\n';
-      term.scrollTop = term.scrollHeight;
-      const text = document.getElementById('wsStatusText');
-      const dot = document.getElementById('wsStatusDot');
-      const badge = document.getElementById('wsStatusBadge');
-      text.textContent = 'Docker Logs';
-      dot.className = 'dot-emerald';
-      badge.className = 'status-badge online';
-      return;
-    }
-
-    if (!creds.socket || !creds.token) {
-      term.textContent += `[lance] Backend did not return logs or socket credentials.\n`;
-      setWsStatus('disconnected');
-      return;
-    }
-
-    const ws = new WebSocket(creds.socket);
-    activeLogSocket = ws;
-
-    ws.onopen = () => {
-      setWsStatus('connected');
-      term.textContent += `[lance] Connected. Authenticating...\n`;
-      ws.send(JSON.stringify({ event: 'auth', args: [creds.token] }));
-    };
-
-    ws.onmessage = (evt) => {
-      let msg;
-      try { msg = JSON.parse(evt.data); } catch { msg = null; }
-      if (msg?.event === 'auth success') {
-        term.textContent += `[lance] Authenticated. Streaming live output...\n`;
-      } else if (msg?.event === 'console output') {
-        const line = Array.isArray(msg.args) ? msg.args.join(' ') : String(msg.args || '');
-        // Strip ANSI escape codes cleanly
-        const clean = line.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
-        term.textContent += clean + (clean.endsWith('\n') ? '' : '\n');
-      } else if (typeof evt.data === 'string' && !msg) {
-        term.textContent += evt.data + '\n';
-      }
-      term.scrollTop = term.scrollHeight;
-    };
-
-    ws.onerror = () => {
-      setWsStatus('disconnected');
-      term.textContent += `[lance] WebSocket error.\n`;
-    };
-
-    ws.onclose = () => {
-      if (activeLogSocket === ws) {
-        setWsStatus('disconnected');
-        term.textContent += `[lance] Console connection closed.\n`;
-      }
-    };
+    await redeployServer(app.id);
+    showToast(`Triggered deploy for ${app.name || app.subdomain}.`, 'ok');
+    recordActivity(app.name || app.subdomain, 'Deployed latest commit');
+    pipelineStartMs = Date.now();
+    startDeployStatusPolling(app, true);
   } catch (err) {
-    setWsStatus('disconnected');
-    term.textContent += `[lance] Error: ${err.message}\n`;
+    showToast(err.message || 'Deploy failed.', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Deploy latest';
   }
-}
-
-document.getElementById('reconnectLogsBtn').addEventListener('click', () => {
-  const p = getActiveProject(); if (p) connectLiveLogs(p);
-});
-document.getElementById('clearLogsBtn').addEventListener('click', () => {
-  document.getElementById('liveTerminal').textContent = '';
 });
 
-// --- TAB 5: TRACES ---
-function renderTracesTable() {
-  const box = document.getElementById('tracesContainer');
-  const q = (document.getElementById('traceFilterInput').value || '').trim().toLowerCase();
-  const rows = cachedTraces.filter((t) => {
-    if (!q) return true;
-    return `${t.method || ''} ${t.path || ''} ${t.status || t.statusCode || ''} ${t.clientIp || t.ip || ''}`.toLowerCase().includes(q);
+document.getElementById('copyWebhookBtn').addEventListener('click', () => {
+  navigator.clipboard?.writeText(document.getElementById('depWebhookUrl').value);
+  showToast('Webhook URL copied to clipboard.', 'ok');
+});
+
+// --- VIEW D: LOGS TERMINAL ---
+const logsTerminalBox = document.getElementById('logsTerminalBox');
+const jumpBottomBtn = document.getElementById('jumpBottomBtn');
+
+function renderLogsTerminal() {
+  const q = (document.getElementById('logsSearchInput').value || '').trim().toLowerCase();
+  const outFilter = document.getElementById('logsOutputFilter').value;
+
+  const filtered = logEntries.filter((entry) => {
+    if (outFilter !== 'all' && entry.stream !== outFilter) return false;
+    if (q && !entry.text.toLowerCase().includes(q)) return false;
+    return true;
   });
 
-  if (rows.length === 0) {
-    box.innerHTML = `<div class="empty-state" style="border: none;">No HTTP traces recorded yet.</div>`;
+  const wasNearBottom = (logsTerminalBox.scrollHeight - logsTerminalBox.scrollTop - logsTerminalBox.clientHeight) < 48;
+
+  if (!filtered.length) {
+    logsTerminalBox.innerHTML = `<div class="log-line"><span class="log-ts">${fmtClock()}</span><span class="log-text" style="color: var(--text-muted);">No matching log lines yet.</span></div>`;
     return;
   }
 
-  box.innerHTML = `
-    <table class="data-table">
-      <thead>
-        <tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>Total</th><th>Origin</th><th>Client IP</th></tr>
-      </thead>
-      <tbody>
-        ${rows.map((t) => {
-          const code = Number(t.status ?? t.statusCode ?? 200);
-          const codeClass = code >= 500 ? 'code-5xx' : (code >= 400 ? 'code-4xx' : (code >= 300 ? 'code-3xx' : 'code-2xx'));
-          return `
-            <tr>
-              <td style="color: var(--gray-500);">${esc(fmtRelative(t.timestamp || t.time))}</td>
-              <td class="mono" style="font-weight: 600;">${esc(t.method || 'GET')}</td>
-              <td class="mono">${esc(t.path || '/')}</td>
-              <td><span class="code-pill ${codeClass}">${code}</span></td>
-              <td class="mono">${esc(t.totalDurationMs ?? t.durationMs ?? t.duration ?? 0)} ms</td>
-              <td class="mono">${esc(t.originDurationMs ?? t.originMs ?? 0)} ms</td>
-              <td class="mono" style="color: var(--gray-500);">${esc(t.clientIp || t.ip || '—')}</td>
-            </tr>
-          `;
-        }).join('')}
-      </tbody>
-    </table>
-  `;
-}
+  logsTerminalBox.innerHTML = filtered.map((l) => `
+    <div class="log-line ${l.stream === 'stderr' ? 'stderr' : ''}">
+      <span class="log-ts">${esc(l.ts)}</span>
+      <span class="log-text">${esc(l.text)}</span>
+    </div>
+  `).join('');
 
-async function loadTracesTab(proj) {
-  document.getElementById('tracesContainer').innerHTML = `<div class="empty-state" style="border: none;">Loading traces...</div>`;
-  try {
-    const res = await getTraces(proj.id);
-    cachedTraces = Array.isArray(res) ? res : (res.traces || []);
-    renderTracesTable();
-  } catch (err) {
-    document.getElementById('tracesContainer').innerHTML = `<div class="empty-state" style="border: none;">Could not load traces: ${esc(err.message)}</div>`;
+  if (!logsPaused && wasNearBottom) {
+    logsTerminalBox.scrollTop = logsTerminalBox.scrollHeight;
+    jumpBottomBtn.classList.remove('visible');
   }
 }
-document.getElementById('traceFilterInput').addEventListener('input', renderTracesTable);
-document.getElementById('refreshTracesBtn').addEventListener('click', () => {
-  const p = getActiveProject(); if (p) loadTracesTab(p);
+
+logsTerminalBox.addEventListener('scroll', () => {
+  const nearBottom = (logsTerminalBox.scrollHeight - logsTerminalBox.scrollTop - logsTerminalBox.clientHeight) < 48;
+  jumpBottomBtn.classList.toggle('visible', !nearBottom);
 });
 
-// --- TAB 6: ANALYTICS ---
-async function loadAnalyticsTab(proj) {
-  document.getElementById('topPathsContainer').innerHTML = `<div class="empty-state" style="border: none;">Loading analytics...</div>`;
-  try {
-    const a = await getAnalytics(proj.id);
-    const sc = a.statusCodes || a.statusBreakdown || {};
-    document.getElementById('anTotalReqs').textContent = String(a.totalRequests ?? a.requests ?? 0);
-    document.getElementById('anUnique').textContent = String(a.uniqueVisitors ?? a.visitors ?? 0);
-    document.getElementById('anOkCodes').textContent = `${sc['2xx'] ?? sc.s2xx ?? 0} / ${sc['3xx'] ?? sc.s3xx ?? 0}`;
-    document.getElementById('anErrCodes').textContent = `${sc['4xx'] ?? sc.s4xx ?? 0} / ${sc['5xx'] ?? sc.s5xx ?? 0}`;
+jumpBottomBtn.addEventListener('click', () => {
+  logsTerminalBox.scrollTop = logsTerminalBox.scrollHeight;
+  jumpBottomBtn.classList.remove('visible');
+});
 
-    const paths = a.topPaths || [];
-    const box = document.getElementById('topPathsContainer');
-    if (!paths.length) {
-      box.innerHTML = `<div class="empty-state" style="border: none;">No path data yet.</div>`;
+async function startLogsStream(app) {
+  if (activeLogSocket) {
+    try { activeLogSocket.close(); } catch {}
+    activeLogSocket = null;
+  }
+  const pill = document.getElementById('logsLivePill');
+  pill.className = 'pill pill-live';
+  pill.textContent = logsPaused ? 'Paused' : 'Live';
+
+  if (logsStreamMode === 'build') {
+    startDeployStatusPolling(app, true);
+    renderLogsTerminal();
+    return;
+  }
+
+  // Live Console mode (/api/servers/:id/logs)
+  logEntries = [{ ts: fmtClock(), text: '[lance] Connecting to live container console...', stream: 'stdout' }];
+  renderLogsTerminal();
+  try {
+    const creds = await fetchServerLogs(app.id);
+    if (creds?.logs !== undefined) {
+      const raw = Array.isArray(creds.logs) ? creds.logs.join('\n') : String(creds.logs || '');
+      const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+      const ts = fmtClock();
+      logEntries = clean.split('\n').filter(Boolean).map((line) => ({
+        ts,
+        text: line,
+        stream: /error|err!|failed|exception/i.test(line) ? 'stderr' : 'stdout'
+      }));
+      renderLogsTerminal();
       return;
     }
-    box.innerHTML = `
-      <table class="data-table">
-        <thead><tr><th>Path</th><th style="text-align: right;">Requests</th></tr></thead>
-        <tbody>
-          ${paths.map((p) => `<tr><td class="mono">${esc(p.path)}</td><td class="mono" style="text-align: right;">${esc(p.count ?? p.requests ?? 0)}</td></tr>`).join('')}
-        </tbody>
-      </table>
-    `;
-  } catch (err) {
-    document.getElementById('topPathsContainer').innerHTML = `<div class="empty-state" style="border: none;">Could not load analytics: ${esc(err.message)}</div>`;
-  }
-}
-document.getElementById('refreshAnalyticsBtn').addEventListener('click', () => {
-  const p = getActiveProject(); if (p) loadAnalyticsTab(p);
-});
-
-// --- TAB 7: SPEED INSIGHTS ---
-async function loadSpeedTab(proj) {
-  try {
-    const s = await getSpeedInsights(proj.id);
-    const samples = Number(s?.samples ?? s?.count ?? 0);
-    const avg = Number(s?.avgMs ?? s?.avg ?? s?.average ?? 0);
-    const p50 = Number(s?.p50Ms ?? s?.p50 ?? s?.median ?? 0);
-    const p95 = Number(s?.p95Ms ?? s?.p95 ?? 0);
-
-    if (samples > 0) {
-      document.getElementById('spdAvg').textContent = `${Math.round(avg)} ms`;
-      document.getElementById('spdP50').textContent = `${Math.round(p50)} ms`;
-      document.getElementById('spdP95').textContent = `${Math.round(p95)} ms`;
-      document.getElementById('spdSamples').textContent = samples.toLocaleString();
-    } else {
-      document.getElementById('spdAvg').textContent = '0 ms';
-      document.getElementById('spdP50').textContent = '0 ms';
-      document.getElementById('spdP95').textContent = '0 ms';
-      document.getElementById('spdSamples').textContent = '0 (no traffic yet)';
+    if (!creds?.socket || !creds?.token) {
+      logEntries.push({ ts: fmtClock(), text: '[lance] No WebSocket stream available; switch to Build / Deploy logs.', stream: 'stderr' });
+      renderLogsTerminal();
+      return;
     }
+    const ws = new WebSocket(creds.socket);
+    activeLogSocket = ws;
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ event: 'auth', args: [creds.token] }));
+    };
+    ws.onmessage = (evt) => {
+      if (logsPaused) return;
+      let msg;
+      try { msg = JSON.parse(evt.data); } catch { msg = null; }
+      if (msg?.event === 'console output') {
+        const line = (Array.isArray(msg.args) ? msg.args.join(' ') : String(msg.args || '')).replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+        logEntries.push({
+          ts: fmtClock(),
+          text: line,
+          stream: /error|err!|failed|exception/i.test(line) ? 'stderr' : 'stdout'
+        });
+        if (logEntries.length > 600) logEntries.shift();
+        renderLogsTerminal();
+      }
+    };
   } catch (err) {
-    showPanelFeedback(`Could not load speed insights: ${err.message}`, true);
+    logEntries.push({ ts: fmtClock(), text: `[lance] ${err.message}`, stream: 'stderr' });
+    renderLogsTerminal();
   }
 }
-document.getElementById('refreshSpeedBtn').addEventListener('click', () => {
-  const p = getActiveProject(); if (p) loadSpeedTab(p);
+
+document.getElementById('logsSearchInput').addEventListener('input', renderLogsTerminal);
+document.getElementById('logsOutputFilter').addEventListener('change', renderLogsTerminal);
+document.getElementById('logsStreamSelect').addEventListener('change', (e) => {
+  logsStreamMode = e.target.value;
+  const app = getActiveApp();
+  if (app) startLogsStream(app);
 });
-
-// --- TAB 8: OBSERVABILITY (5s polling) ---
-async function pollResourcesOnce(proj) {
-  const plan = String(proj.plan || 'spark').toLowerCase();
-  const planInfo = PLAN_META[plan] || PLAN_META.spark;
-  const ramLimitMb = planInfo.ramMb;
-  const diskLimitMb = planInfo.diskMb;
-  try {
-    const raw = await getResources(proj.id);
-    const m = extractResources(raw);
-    const ramMb = m.memBytes / (1024 * 1024);
-    const diskMb = m.diskBytes / (1024 * 1024);
-
-    const statePill = document.getElementById('obsStatePill');
-    if (statePill) {
-      const isUp = m.state === 'running';
-      statePill.innerHTML = `<span class="${isUp ? 'dot-emerald' : 'dot-amber'}"></span>${esc(m.state)} · Polling 5s`;
-    }
-
-    document.getElementById('obsCpuText').textContent = `${m.cpu.toFixed(1)}%`;
-    document.getElementById('obsCpuBar').style.width = `${Math.min(100, Math.max(0, m.cpu))}%`;
-
-    document.getElementById('obsRamText').textContent = `${fmtBytes(m.memBytes)} / ${ramLimitMb} MB`;
-    document.getElementById('obsRamBar').style.width = `${Math.min(100, Math.max(0, (ramMb / ramLimitMb) * 100))}%`;
-
-    document.getElementById('obsDiskText').textContent = `${fmtBytes(m.diskBytes)} / ${diskLimitMb} MB`;
-    document.getElementById('obsDiskBar').style.width = `${Math.min(100, Math.max(0, (diskMb / diskLimitMb) * 100))}%`;
-
-    document.getElementById('obsNetText').textContent = `${fmtBytes(m.rxBytes)} ↓ / ${fmtBytes(m.txBytes)} ↑`;
-    document.getElementById('obsUptimeText').textContent = fmtUptime(m.uptime);
-  } catch (err) {
-    document.getElementById('obsCpuText').textContent = 'Unavailable';
-  }
-}
-
-function startObservabilityPolling(proj) {
-  pollResourcesOnce(proj);
-  obsInterval = setInterval(() => {
-    const cur = getActiveProject();
-    if (cur && activeTab === 'observability') pollResourcesOnce(cur);
-  }, 5000);
-}
-
-// --- TAB 9: FIREWALL ---
-function loadFirewallTab(proj) {
-  const fw = proj.firewall || {};
-  document.getElementById('fwRateLimit').value = fw.rateLimit ?? 0;
-  const ips = Array.isArray(fw.allowIps) ? fw.allowIps.join('\n') : (fw.allowIps || '');
-  document.getElementById('fwAllowIps').value = ips;
-}
-
-document.getElementById('firewallForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const proj = getActiveProject();
-  if (!proj) return;
-  clearPanelFeedback();
-  const btn = document.getElementById('saveFirewallBtn');
-  btn.disabled = true;
-  btn.textContent = 'Saving...';
-  try {
-    const rateLimit = Math.max(0, Number(document.getElementById('fwRateLimit').value) || 0);
-    const allowIps = document.getElementById('fwAllowIps').value
-      .split(/[\n,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    await updateFirewall(proj.id, { rateLimit, allowIps });
-    showPanelFeedback('Firewall settings saved.');
-  } catch (err) {
-    showPanelFeedback(err.message || 'Could not save firewall settings.', true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Save Firewall Settings';
+document.getElementById('logsPauseBtn').addEventListener('click', (e) => {
+  logsPaused = !logsPaused;
+  e.currentTarget.textContent = logsPaused ? 'Resume' : 'Pause';
+  const pill = document.getElementById('logsLivePill');
+  pill.className = logsPaused ? 'pill pill-building' : 'pill pill-live';
+  pill.textContent = logsPaused ? 'Paused' : 'Live';
+  if (!logsPaused) {
+    const app = getActiveApp();
+    if (app && logsStreamMode === 'build') startDeployStatusPolling(app, true);
   }
 });
-
-// --- TAB 10: CDN ---
-function loadCdnTab(proj) {
-  const toggle = document.getElementById('cdnCompressionToggle');
-  toggle.checked = Boolean(proj.cdn?.compression ?? proj.compression ?? true);
-}
-
-document.getElementById('cdnCompressionToggle').addEventListener('change', async (e) => {
-  const proj = getActiveProject();
-  if (!proj) return;
-  clearPanelFeedback();
-  try {
-    await updateCdn(proj.id, { compression: e.target.checked });
-    showPanelFeedback(`Gzip / Brotli compression ${e.target.checked ? 'enabled' : 'disabled'}.`);
-  } catch (err) {
-    e.target.checked = !e.target.checked;
-    showPanelFeedback(err.message || 'Could not update CDN settings.', true);
-  }
+document.getElementById('downloadLogsBtn').addEventListener('click', () => {
+  const app = getActiveApp();
+  const content = logEntries.map((l) => `[${l.ts}] ${l.text}`).join('\n');
+  const blob = new Blob([content || 'No logs'], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${app?.subdomain || 'lance'}-logs.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Logs downloaded.', 'ok');
 });
 
-// --- TAB 11: ENVIRONMENT VARIABLES ---
+// --- APP SETTINGS (Env, Firewall, CDN, Delete) ---
 function appendEnvRow(container, key = '', val = '') {
   const row = document.createElement('div');
   row.className = 'env-row';
   row.innerHTML = `
-    <input type="text" class="env-key" placeholder="KEY" value="${esc(key)}" autocomplete="off" />
-    <input type="password" class="env-val" placeholder="VALUE" value="${esc(val)}" autocomplete="off" />
-    <button type="button" class="icon-btn env-eye" title="Show/hide" aria-label="Show or hide">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-    </button>
-    <button type="button" class="icon-btn danger env-del" title="Remove" aria-label="Remove">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
-    </button>
+    <input type="text" class="input mono env-key" placeholder="KEY" value="${esc(key)}" autocomplete="off" />
+    <input type="password" class="input mono env-val" placeholder="VALUE" value="${esc(val)}" autocomplete="off" />
+    <button type="button" class="icon-square-btn env-eye" title="Show/hide">&#128065;</button>
+    <button type="button" class="icon-square-btn danger env-del" title="Remove">&times;</button>
   `;
   row.querySelector('.env-eye').addEventListener('click', () => {
     const inp = row.querySelector('.env-val');
@@ -1040,21 +1243,25 @@ function appendEnvRow(container, key = '', val = '') {
   container.appendChild(row);
 }
 
-function collectEnvFrom(container) {
+function collectEnv(container) {
   const out = {};
-  container.querySelectorAll('.env-row').forEach((row) => {
-    const k = row.querySelector('.env-key').value.trim();
-    const v = row.querySelector('.env-val').value;
+  container.querySelectorAll('.env-row').forEach((r) => {
+    const k = r.querySelector('.env-key').value.trim();
+    const v = r.querySelector('.env-val').value;
     if (k) out[k] = v;
   });
   return out;
 }
 
-async function loadEnvTab(proj) {
-  const box = document.getElementById('projEnvRows');
-  box.innerHTML = `<div class="empty-state" style="border: none; padding: 18px;">Loading environment variables...</div>`;
+async function loadSettingsTab(app) {
+  const box = document.getElementById('setEnvRows');
+  box.innerHTML = `<div class="skeleton" style="height: 32px;"></div>`;
+  document.getElementById('setRateLimit').value = app.firewall?.rateLimit ?? 0;
+  document.getElementById('setAllowIps').value = Array.isArray(app.firewall?.allowIps) ? app.firewall.allowIps.join('\n') : (app.firewall?.allowIps || '');
+  document.getElementById('setCdnToggle').value = String(Boolean(app.cdn?.compression ?? true));
+
   try {
-    const res = await getServerEnv(proj.id);
+    const res = await getServerEnv(app.id);
     const vars = res.envVars || res || {};
     box.innerHTML = '';
     const entries = Object.entries(vars);
@@ -1062,255 +1269,220 @@ async function loadEnvTab(proj) {
     else entries.forEach(([k, v]) => appendEnvRow(box, k, v));
   } catch {
     box.innerHTML = '';
-    const fallback = Object.entries(proj.envVars || {});
-    if (!fallback.length) appendEnvRow(box);
-    else fallback.forEach(([k, v]) => appendEnvRow(box, k, v));
+    appendEnvRow(box);
   }
 }
 
-document.getElementById('projAddEnvBtn').addEventListener('click', () => {
-  appendEnvRow(document.getElementById('projEnvRows'));
-});
-
-document.getElementById('projSaveEnvBtn').addEventListener('click', async (e) => {
-  const proj = getActiveProject();
-  if (!proj) return;
-  clearPanelFeedback();
+document.getElementById('setAddEnvBtn').addEventListener('click', () => appendEnvRow(document.getElementById('setEnvRows')));
+document.getElementById('setSaveEnvBtn').addEventListener('click', async (e) => {
+  const app = getActiveApp();
+  if (!app) return;
   const btn = e.currentTarget;
   btn.disabled = true;
   btn.textContent = 'Saving...';
   try {
-    await updateServerEnv(proj.id, collectEnvFrom(document.getElementById('projEnvRows')));
-    showPanelFeedback('Environment variables saved.');
+    await updateServerEnv(app.id, collectEnv(document.getElementById('setEnvRows')));
+    showToast('Environment variables saved.', 'ok');
   } catch (err) {
-    showPanelFeedback(err.message || 'Could not save environment variables.', true);
+    showToast(err.message || 'Could not save env variables.', 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save Changes';
   }
 });
 
-// --- TAB 12: DOMAINS ---
-function loadDomainsTab(proj) {
-  const primary = proj.url || `https://${proj.subdomain}.lancehost.space`;
-  const customs = Array.isArray(proj.domains) ? proj.domains : (Array.isArray(proj.customDomains) ? proj.customDomains : []);
-  const listEl = document.getElementById('projDomainList');
+document.getElementById('setFirewallForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const app = getActiveApp();
+  if (!app) return;
+  const btn = document.getElementById('setSaveNetBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    const rateLimit = Math.max(0, Number(document.getElementById('setRateLimit').value) || 0);
+    const allowIps = document.getElementById('setAllowIps').value.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+    const compression = document.getElementById('setCdnToggle').value === 'true';
+    await Promise.all([
+      updateFirewall(app.id, { rateLimit, allowIps }),
+      updateCdn(app.id, { compression })
+    ]);
+    showToast('Networking & CDN settings saved.', 'ok');
+  } catch (err) {
+    showToast(err.message || 'Could not save networking settings.', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Networking';
+  }
+});
 
-  listEl.innerHTML = `
-    <div class="domain-row">
-      <div><a href="${esc(primary)}" target="_blank" rel="noopener" class="mono" style="color: var(--gray-950); font-weight: 500; text-decoration: none;">${esc(primary)}</a> <span style="color: var(--gray-500); margin-left: 6px;">Primary</span></div>
-      <span class="status-badge online"><span class="dot-emerald"></span>Default</span>
-    </div>
-    ${customs.map((d) => `
-      <div class="domain-row">
-        <span class="mono">${esc(d)}</span>
-        <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-rm-dom="${esc(d)}">Remove</button>
-      </div>
-    `).join('')}
-  `;
+// Delete Modal
+const deleteModal = document.getElementById('deleteModal');
+function closeDeleteModal() { deleteModal.classList.remove('open'); deleteModal.setAttribute('aria-hidden', 'true'); }
+document.getElementById('openDeleteModalBtn').addEventListener('click', () => {
+  const app = getActiveApp();
+  if (!app) return;
+  document.getElementById('deleteModalTitle').textContent = `Delete "${app.name || app.subdomain}"?`;
+  deleteModal.classList.add('open');
+  deleteModal.setAttribute('aria-hidden', 'false');
+});
+document.getElementById('closeDeleteModal').addEventListener('click', closeDeleteModal);
+document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeDeleteModal(); });
+document.getElementById('confirmDeleteBtn').addEventListener('click', async (e) => {
+  const app = getActiveApp();
+  if (!app) return;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Deleting...';
+  try {
+    await deleteServer(app.id, app.subdomain);
+    allServers = allServers.filter((s) => s.id !== app.id);
+    closeDeleteModal();
+    showToast(`Deleted ${app.name || app.subdomain}.`, 'ok');
+    recordActivity(app.name || app.subdomain, 'Deleted app');
+    navigate('home');
+  } catch (err) {
+    closeDeleteModal();
+    showToast(err.message || 'Could not delete app.', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Delete App';
+  }
+});
 
-  listEl.querySelectorAll('[data-rm-dom]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      clearPanelFeedback();
-      btn.disabled = true;
-      try {
-        await removeCustomDomain(proj.id, btn.dataset.rmDom);
-        showPanelFeedback(`Removed ${btn.dataset.rmDom}.`);
-      } catch (err) {
-        showPanelFeedback(err.message || 'Could not remove domain.', true);
-        btn.disabled = false;
-      }
+// --- COMMAND PALETTE (Ctrl+K / Cmd+K) ---
+const cmdModal = document.getElementById('cmdModal');
+const cmdSearchInput = document.getElementById('cmdSearchInput');
+const cmdResultsList = document.getElementById('cmdResultsList');
+
+function renderCmdResults(q = '') {
+  const term = q.trim().toLowerCase();
+  const pages = [
+    { label: 'Home', sub: '/dashboard', action: () => navigate('home') },
+    { label: 'Apps', sub: '/apps', action: () => navigate('apps') },
+    { label: 'Domains', sub: '/domains', action: () => navigate('domains') },
+    { label: 'Billing', sub: '/billing', action: () => navigate('billing') },
+    { label: 'Create new app', sub: 'Action', action: () => openDeployModal() }
+  ].filter((p) => !term || `${p.label} ${p.sub}`.toLowerCase().includes(term));
+
+  const apps = allServers
+    .filter((s) => !term || `${s.name} ${s.subdomain} ${s.repoUrl}`.toLowerCase().includes(term))
+    .map((s) => ({
+      label: s.name || s.subdomain,
+      sub: `${s.subdomain || ''}.lancehost.space`,
+      action: () => navigate('app', { appId: s.id, tab: 'overview' })
+    }));
+
+  const items = [];
+  let html = '';
+  if (apps.length) {
+    html += `<div class="cmd-group-label">Apps</div>`;
+    apps.forEach((a) => {
+      const idx = items.length;
+      items.push(a);
+      html += `<button type="button" class="cmd-item" data-cmd-idx="${idx}"><span>${esc(a.label)}</span><span class="cmd-item-sub">${esc(a.sub)}</span></button>`;
+    });
+  }
+  if (pages.length) {
+    html += `<div class="cmd-group-label">Navigation &amp; Actions</div>`;
+    pages.forEach((p) => {
+      const idx = items.length;
+      items.push(p);
+      html += `<button type="button" class="cmd-item" data-cmd-idx="${idx}"><span>${esc(p.label)}</span><span class="cmd-item-sub">${esc(p.sub)}</span></button>`;
+    });
+  }
+  if (!items.length) {
+    html = `<div style="padding: 20px; text-align: center; font-size: 13px; color: var(--text-muted);">No matching results.</div>`;
+  }
+  cmdResultsList.innerHTML = html;
+  cmdResultsList.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      closeCmdModal();
+      items[Number(btn.dataset.cmdIdx)]?.action();
     });
   });
 }
 
-document.getElementById('addDomainBtn').addEventListener('click', async (e) => {
-  const proj = getActiveProject();
-  const inp = document.getElementById('newDomainInput');
-  const domain = inp.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  if (!proj || !domain) return;
-  clearPanelFeedback();
-  const btn = e.currentTarget;
-  btn.disabled = true;
-  btn.textContent = 'Adding...';
-  try {
-    await addCustomDomain(proj.id, domain);
-    inp.value = '';
-    showPanelFeedback(`Added ${domain}. Point its A record to 162.35.58.55.`);
-  } catch (err) {
-    showPanelFeedback(err.message || 'Could not add domain.', true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Add Domain';
-  }
-});
+function openCmdModal() {
+  cmdSearchInput.value = '';
+  renderCmdResults('');
+  cmdModal.classList.add('open');
+  cmdModal.setAttribute('aria-hidden', 'false');
+  setTimeout(() => cmdSearchInput.focus(), 20);
+}
+function closeCmdModal() {
+  cmdModal.classList.remove('open');
+  cmdModal.setAttribute('aria-hidden', 'true');
+}
 
-// --- 3-STEP DEPLOY WIZARD (GitHub OAuth Picker + Upload .zip) ---
+document.getElementById('openCmdBtn').addEventListener('click', openCmdModal);
+cmdSearchInput.addEventListener('input', (e) => renderCmdResults(e.target.value));
+cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdModal(); });
+
+// --- 3-STEP CREATE APP WIZARD ---
 const deployModal = document.getElementById('deployModal');
 const deployError = document.getElementById('deployError');
+const deployPaymentBox = document.getElementById('deployPaymentBox');
+const deployPaymentMsg = document.getElementById('deployPaymentMsg');
+const deployUpgradeBtn = document.getElementById('deployUpgradeBtn');
 const repoUrlInput = document.getElementById('repoUrlInput');
 const branchInput = document.getElementById('branchInput');
 const mainFileInput = document.getElementById('mainFileInput');
 const appNameInput = document.getElementById('appNameInput');
 const subdomainInput = document.getElementById('subdomainInput');
 const accessPasswordInput = document.getElementById('accessPasswordInput');
-const scanNotice = document.getElementById('scanNotice');
-const runtimeBadge = document.getElementById('runtimeBadge');
-const envRowsEl = document.getElementById('envRows');
+const wizEnvRows = document.getElementById('wizEnvRows');
 
-const deployPaymentBox = document.getElementById('deployPaymentBox');
-const deployPaymentMsg = document.getElementById('deployPaymentMsg');
-const deployUpgradeBtn = document.getElementById('deployUpgradeBtn');
-const upgradeModal = document.getElementById('upgradeModal');
-const upgradeError = document.getElementById('upgradeError');
-
-function showWizError(msg) { deployError.textContent = msg; deployError.classList.add('show'); }
-function clearWizError() {
+function showWizError(msg) { deployError.textContent = msg; deployError.className = 'alert-box err'; }
+function clearWizAlerts() {
   deployError.textContent = '';
-  deployError.classList.remove('show');
-  deployPaymentBox.classList.remove('show');
+  deployError.className = 'alert-box';
+  deployPaymentBox.className = 'alert-box';
 }
 
-function formatPlanName(plan) {
-  const key = String(plan || 'free').trim().toLowerCase();
-  if (PLAN_META[key]) return PLAN_META[key].label;
-  if (!key || key === 'none' || key === 'free') return 'Free';
-  return key.charAt(0).toUpperCase() + key.slice(1);
+function selectAppType(type) {
+  const valid = ['static', 'node', 'vite', 'nextjs', 'dockerfile'].includes(type) ? type : 'node';
+  selectedAppType = valid;
+  document.getElementById('runtimeBadge').textContent = APP_TYPE_LABELS[valid];
+  document.querySelectorAll('[data-apptype]').forEach((b) => b.classList.toggle('selected', b.dataset.apptype === valid));
+  document.getElementById('mainFileFieldWrap').style.display = valid === 'node' ? 'flex' : 'none';
+  document.getElementById('dockerFieldsWrap').style.display = valid === 'dockerfile' ? 'grid' : 'none';
+  if (valid === 'static') mainFileInput.value = 'index.html';
+  else if (valid === 'node' && mainFileInput.value === 'index.html') mainFileInput.value = 'index.js';
 }
-
-function renderBillingUI() {
-  const group = document.getElementById('billingTopbarGroup');
-  const topBadge = document.getElementById('topbarBillingBadge');
-  const topUpgradeBtn = document.getElementById('openUpgradeBtn');
-  const sumPlan = document.getElementById('sumBillingPlan');
-  const sumMeta = document.getElementById('sumBillingMeta');
-  const sumUpgradeBtn = document.getElementById('summaryUpgradeBtn');
-  const betaGateBox = document.getElementById('betaGateBox');
-
-  group.style.display = 'inline-flex';
-
-  if (billingState.isAdmin) {
-    topBadge.textContent = 'Admin (Unlimited)';
-    topBadge.className = 'billing-badge admin';
-    topUpgradeBtn.style.display = 'none';
-    sumPlan.textContent = 'Admin (Unlimited)';
-    sumMeta.textContent = 'Unlimited deployments · No billing limits';
-    sumUpgradeBtn.style.display = 'none';
-    if (betaGateBox) betaGateBox.style.display = 'none';
-  } else {
-    const planKey = String(billingState.plan || 'free').toLowerCase();
-    const planName = formatPlanName(planKey);
-    const statusText = String(billingState.status || '').toLowerCase();
-    const isPaid = Boolean(PLAN_META[planKey] && (statusText === 'active' || statusText === 'trialing' || statusText === 'paid'));
-
-    topBadge.textContent = isPaid ? `${planName} Plan` : 'Free Plan';
-    topBadge.className = isPaid ? 'billing-badge active-plan' : 'billing-badge';
-    topUpgradeBtn.style.display = '';
-    sumPlan.textContent = isPaid ? `${planName} (${PLAN_META[planKey].price})` : 'Free Plan';
-    sumMeta.textContent = isPaid
-      ? `Status: ${statusText} · Manage or upgrade anytime`
-      : 'Upgrade to Spark, Lodge, or Peak to deploy';
-    sumUpgradeBtn.style.display = '';
-    if (betaGateBox) betaGateBox.style.display = 'flex';
-  }
-
-  document.querySelectorAll('[data-upgrade-card]').forEach((card) => {
-    const cardPlan = card.dataset.upgradeCard;
-    const isCurrent = !billingState.isAdmin && String(billingState.plan || '').toLowerCase() === cardPlan && String(billingState.status || '').toLowerCase() === 'active';
-    const curTag = card.querySelector('.upgrade-current-tag');
-    if (curTag) curTag.style.display = isCurrent ? 'inline-flex' : 'none';
-  });
-}
-
-async function loadBillingStatus() {
-  try {
-    const data = await getBillingStatus();
-    billingState = {
-      plan: data?.plan || 'free',
-      status: data?.status || 'inactive',
-      isAdmin: Boolean(data?.isAdmin),
-      loaded: true
-    };
-  } catch {
-    billingState = { plan: 'free', status: 'inactive', isAdmin: false, loaded: true };
-  }
-  renderBillingUI();
-}
-
-async function startPolarCheckout(plan, triggerBtn, errEl) {
-  const cleanPlan = String(plan || 'spark').toLowerCase();
-  if (errEl) {
-    errEl.textContent = '';
-    errEl.classList.remove('show');
-  }
-  const origText = triggerBtn ? triggerBtn.textContent : '';
-  if (triggerBtn) {
-    triggerBtn.disabled = true;
-    triggerBtn.textContent = 'Redirecting...';
-  }
-  try {
-    const res = await createBillingCheckout(cleanPlan);
-    if (!res?.url) {
-      throw new Error('Checkout URL was not returned by the billing server.');
-    }
-    window.location.href = res.url;
-  } catch (err) {
-    if (errEl) {
-      errEl.textContent = err.message || 'Could not start checkout. Please try again.';
-      errEl.classList.add('show');
-    }
-    if (triggerBtn) {
-      triggerBtn.disabled = false;
-      triggerBtn.textContent = origText;
-    }
-  }
-}
-
-function openUpgradeModal() {
-  upgradeError.textContent = '';
-  upgradeError.classList.remove('show');
-  upgradeModal.classList.add('open');
-  upgradeModal.setAttribute('aria-hidden', 'false');
-}
-
-function closeUpgradeModal() {
-  upgradeModal.classList.remove('open');
-  upgradeModal.setAttribute('aria-hidden', 'true');
-}
-
-document.getElementById('openUpgradeBtn').addEventListener('click', openUpgradeModal);
-document.getElementById('summaryUpgradeBtn').addEventListener('click', openUpgradeModal);
-document.getElementById('closeUpgradeModal').addEventListener('click', closeUpgradeModal);
-upgradeModal.addEventListener('click', (e) => {
-  if (e.target === upgradeModal) closeUpgradeModal();
-});
-document.querySelectorAll('[data-checkout-plan]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    startPolarCheckout(btn.dataset.checkoutPlan, btn, upgradeError);
-  });
-});
-deployUpgradeBtn.addEventListener('click', () => {
-  startPolarCheckout(selectedPlan, deployUpgradeBtn, deployError);
-});
 
 function goToWizStep(step) {
-  clearWizError();
-  wizardStep = step;
-  document.getElementById('wizardSteps').style.display = step === 4 ? 'none' : 'grid';
-  document.getElementById('step1Pane').classList.toggle('active', step === 1);
-  document.getElementById('step2Pane').classList.toggle('active', step === 2);
-  document.getElementById('step3Pane').classList.toggle('active', step === 3);
-  document.getElementById('successPane').classList.toggle('active', step === 4);
+  clearWizAlerts();
+  wizStep = step;
+  ['step1Pane', 'step2Pane', 'step3Pane'].forEach((id, idx) => {
+    document.getElementById(id).classList.toggle('active', idx + 1 === step);
+  });
   document.querySelectorAll('[data-step-ind]').forEach((el) => {
     const n = Number(el.dataset.stepInd);
     el.classList.toggle('active', n === step);
     el.classList.toggle('done', n < step);
   });
-  if (step === 3) populateWizSummary();
+  if (step === 3) {
+    const sub = subdomainInput.value.trim().toLowerCase();
+    const envCount = Object.keys(collectEnv(wizEnvRows)).length;
+    const port = Number(document.getElementById('containerPortInput').value) || 3000;
+    const dfPath = (document.getElementById('dockerfilePathInput').value || 'Dockerfile').trim();
+    const rtDesc = selectedAppType === 'dockerfile'
+      ? `Dockerfile (${dfPath} · Port ${port})`
+      : (selectedAppType === 'node' ? `Node.js (${mainFileInput.value.trim() || 'index.js'})` : APP_TYPE_LABELS[selectedAppType]);
+    document.getElementById('sumRepo').textContent = sourceMode === 'upload'
+      ? `Upload: ${selectedZipFile?.name || 'archive.zip'}`
+      : `${repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '')} (${branchInput.value.trim() || 'main'})`;
+    document.getElementById('sumMain').textContent = rtDesc;
+    document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
+    const ps = PLAN_SPECS[selectedPlan] || PLAN_SPECS.spark;
+    document.getElementById('sumPlan').textContent = `${ps.label} (${ps.price})`;
+    document.getElementById('sumEnv').textContent = `${envCount} ${envCount === 1 ? 'variable' : 'variables'}`;
+  }
 }
 
 function setSourceMode(mode) {
-  clearWizError();
+  clearWizAlerts();
   sourceMode = mode;
   document.querySelectorAll('[data-source-tab]').forEach((t) => t.classList.toggle('active', t.dataset.sourceTab === mode));
   document.getElementById('sourceGithubPane').classList.toggle('active', mode === 'github');
@@ -1329,18 +1501,18 @@ function decodeB64(b64) {
 }
 
 async function scanRepo(optOwner, optRepo, optBranch) {
-  clearWizError();
+  clearWizAlerts();
   const parsed = (optOwner && optRepo) ? { owner: optOwner, repo: optRepo } : parseGhUrl(repoUrlInput.value);
-  if (!parsed) { scanNotice.textContent = 'Enter a valid GitHub URL.'; scanNotice.className = 'scan-notice warn'; return; }
+  const notice = document.getElementById('scanNotice');
+  if (!parsed) { notice.textContent = 'Enter a valid GitHub URL'; return; }
 
   const headers = githubToken ? { 'Authorization': `Bearer ${githubToken}` } : {};
-  scanNotice.textContent = `Scanning ${parsed.owner}/${parsed.repo}...`;
-  scanNotice.className = 'scan-notice';
+  notice.textContent = 'Scanning...';
   try {
     let defBranch = optBranch || '';
     if (!defBranch) {
       const r = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
-      if (!r.ok) throw new Error(`GitHub returned HTTP ${r.status}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const d = await r.json();
       defBranch = d.default_branch || 'main';
       if (!appNameInput.value.trim()) appNameInput.value = d.name || parsed.repo;
@@ -1348,11 +1520,11 @@ async function scanRepo(optOwner, optRepo, optBranch) {
     }
     branchInput.value = defBranch;
 
-    let mainFile = 'index.js';
-    let autoType = 'node';
     const pkgRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/package.json`, { headers });
     if (pkgRes.ok) {
       const pf = await pkgRes.json();
+      let mainFile = 'index.js';
+      let autoType = 'node';
       if (pf.content) {
         const pkg = JSON.parse(decodeB64(pf.content));
         if (pkg.main) mainFile = pkg.main.replace(/^\.\//, '');
@@ -1363,47 +1535,40 @@ async function scanRepo(optOwner, optRepo, optBranch) {
         const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
         if (deps.next) autoType = 'nextjs';
         else if (deps.vite) autoType = 'vite';
-        else autoType = 'node';
       }
       selectAppType(autoType);
       if (autoType === 'node') mainFileInput.value = mainFile;
-      scanNotice.textContent = `Detected ${APP_TYPE_LABELS[autoType]} on "${defBranch}"${autoType === 'node' ? ` (${mainFile})` : ''}.`;
-      scanNotice.className = 'scan-notice ok';
+      notice.textContent = `Detected ${APP_TYPE_LABELS[autoType]}`;
     } else {
-      // Check if a Dockerfile exists before falling back to Static Site
       const dfRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/Dockerfile`, { headers });
-      if (dfRes.ok) {
-        selectAppType('dockerfile');
-        scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} — detected Dockerfile.`;
-      } else {
-        selectAppType('static');
-        scanNotice.textContent = `Found ${parsed.owner}/${parsed.repo} — no package.json detected, auto-selected Static Site.`;
-      }
-      scanNotice.className = 'scan-notice ok';
+      selectAppType(dfRes.ok ? 'dockerfile' : 'static');
+      notice.textContent = dfRes.ok ? 'Detected Dockerfile' : 'Detected Static Site';
     }
   } catch (err) {
-    scanNotice.textContent = `${err.message}. You can still edit settings manually.`;
-    scanNotice.className = 'scan-notice warn';
+    notice.textContent = err.message;
   }
 }
 
 function renderGhList(q = '') {
-  const listEl = document.getElementById('ghRepoList');
-  const filtered = ghRepos.filter((r) => !q || r.full_name.toLowerCase().includes(q.toLowerCase()));
-  if (!filtered.length) {
-    listEl.innerHTML = `<div style="padding: 14px; text-align: center; font-size: 12.5px; color: var(--gray-500);">No matching repos.</div>`;
+  const el = document.getElementById('ghRepoList');
+  const list = ghRepos.filter((r) => !q || r.full_name.toLowerCase().includes(q.toLowerCase()));
+  if (!list.length) {
+    el.innerHTML = `<div style="padding: 14px; text-align: center; font-size: 12px; color: var(--text-muted);">No matching repositories.</div>`;
     return;
   }
-  listEl.innerHTML = filtered.map((r) => `
+  el.innerHTML = list.map((r) => `
     <div class="gh-repo-row ${selectedGhRepoFull === r.full_name ? 'selected' : ''}">
-      <div>
-        <div class="gh-repo-name"><span class="mono">${esc(r.name)}</span><span class="vis-pill ${r.private ? 'priv' : ''}">${r.private ? 'Private' : 'Public'}</span></div>
-        <div class="gh-repo-sub">${esc(r.language || 'Code')} · Updated ${esc(fmtRelative(r.updated_at))}</div>
+      <div style="min-width: 0;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="mono" style="font-size: 12.5px; font-weight: 500;">${esc(r.name)}</span>
+          <span class="pill pill-muted">${r.private ? 'Private' : 'Public'}</span>
+        </div>
+        <div style="font-size: 11.5px; color: var(--text-muted);">${esc(r.language || 'Code')} · ${esc(fmtRelative(r.updated_at))}</div>
       </div>
-      <button type="button" class="ui-button ${selectedGhRepoFull === r.full_name ? 'ui-button-accent' : 'ui-button-secondary'} ui-button-sm" data-pick="${esc(r.full_name)}">${selectedGhRepoFull === r.full_name ? 'Selected' : 'Select'}</button>
+      <button type="button" class="btn btn-sm ${selectedGhRepoFull === r.full_name ? 'btn-primary' : 'btn-secondary'}" data-pick="${esc(r.full_name)}">${selectedGhRepoFull === r.full_name ? 'Selected' : 'Select'}</button>
     </div>
   `).join('');
-  listEl.querySelectorAll('[data-pick]').forEach((b) => {
+  el.querySelectorAll('[data-pick]').forEach((b) => {
     b.addEventListener('click', () => {
       const r = ghRepos.find((x) => x.full_name === b.dataset.pick);
       if (!r) return;
@@ -1420,24 +1585,23 @@ function renderGhList(q = '') {
 
 async function loadGhRepos() {
   if (!githubToken) return;
-  document.getElementById('ghConnectCard').style.display = 'none';
+  document.getElementById('ghConnectBox').style.display = 'none';
   document.getElementById('ghPickerWrap').classList.add('active');
-  document.getElementById('ghRepoList').innerHTML = `<div style="padding: 14px; text-align: center; font-size: 12.5px; color: var(--gray-500);">Loading repos...</div>`;
   try {
     const res = await fetch('https://api.github.com/user/repos?sort=updated&per_page=100', {
       headers: { 'Authorization': `Bearer ${githubToken}` }
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error('Token expired');
     ghRepos = await res.json();
     renderGhList();
   } catch {
-    document.getElementById('ghConnectCard').style.display = 'flex';
+    document.getElementById('ghConnectBox').style.display = 'flex';
     document.getElementById('ghPickerWrap').classList.remove('active');
   }
 }
 
 document.getElementById('connectGhBtn').addEventListener('click', async () => {
-  clearWizError();
+  clearWizAlerts();
   try {
     githubToken = await connectGitHubAccount();
     await loadGhRepos();
@@ -1447,15 +1611,14 @@ document.getElementById('connectGhBtn').addEventListener('click', async () => {
 });
 document.getElementById('ghSearchInput').addEventListener('input', (e) => renderGhList(e.target.value));
 document.getElementById('refreshGhReposBtn').addEventListener('click', loadGhRepos);
-document.getElementById('togglePublicUrlBtn').addEventListener('click', () => document.getElementById('publicUrlBox').classList.toggle('open'));
 document.getElementById('scanRepoBtn').addEventListener('click', () => scanRepo());
 repoUrlInput.addEventListener('paste', () => setTimeout(() => { if (parseGhUrl(repoUrlInput.value)) scanRepo(); }, 30));
 
-// Zip Dropzone
+// Zip dropzone
 const zipInput = document.getElementById('zipFileInput');
 const zipZone = document.getElementById('zipDropzone');
 function handleZip(file) {
-  clearWizError();
+  clearWizAlerts();
   if (!file) return;
   if (!file.name.toLowerCase().endsWith('.zip')) return showWizError('Please choose a .zip file.');
   if (file.size > 50 * 1024 * 1024) return showWizError('Max file size is 50 MB.');
@@ -1472,87 +1635,45 @@ zipInput.addEventListener('change', () => handleZip(zipInput.files[0]));
 zipZone.addEventListener('dragover', (e) => { e.preventDefault(); zipZone.classList.add('dragover'); });
 zipZone.addEventListener('dragleave', () => zipZone.classList.remove('dragover'));
 zipZone.addEventListener('drop', (e) => { e.preventDefault(); zipZone.classList.remove('dragover'); handleZip(e.dataTransfer.files[0]); });
-document.getElementById('clearZipBtn').addEventListener('click', () => { selectedZipFile = null; zipInput.value = ''; document.getElementById('zipSelectedCard').classList.remove('show'); });
-
-document.querySelectorAll('.apptype-opt').forEach((btn) => {
-  btn.addEventListener('click', () => selectAppType(btn.dataset.apptype));
+document.getElementById('clearZipBtn').addEventListener('click', () => {
+  selectedZipFile = null; zipInput.value = ''; document.getElementById('zipSelectedCard').classList.remove('show');
 });
 
-document.querySelectorAll('.plan-opt').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    selectedPlan = btn.dataset.plan;
-    document.querySelectorAll('.plan-opt').forEach((b) => b.classList.toggle('selected', b.dataset.plan === selectedPlan));
-  });
-});
-
-document.getElementById('addEnvBtn').addEventListener('click', () => appendEnvRow(envRowsEl));
-document.getElementById('toggleEnvPasteBtn').addEventListener('click', () => document.getElementById('envPasteBox').classList.toggle('open'));
-document.getElementById('cancelEnvPasteBtn').addEventListener('click', () => document.getElementById('envPasteBox').classList.remove('open'));
-document.getElementById('applyEnvPasteBtn').addEventListener('click', () => {
-  document.getElementById('envPasteArea').value.split(/\r?\n/).forEach((line) => {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) return;
-    const i = t.indexOf('=');
-    if (i <= 0) return;
-    appendEnvRow(envRowsEl, t.slice(0, i).trim(), t.slice(i + 1).trim().replace(/^["']|["']$/g, ''));
-  });
-  document.getElementById('envPasteArea').value = '';
-  document.getElementById('envPasteBox').classList.remove('open');
-});
-
+document.querySelectorAll('[data-apptype]').forEach((b) => b.addEventListener('click', () => selectAppType(b.dataset.apptype)));
+document.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => {
+  selectedPlan = b.dataset.plan;
+  document.querySelectorAll('[data-plan]').forEach((x) => x.classList.toggle('selected', x.dataset.plan === selectedPlan));
+}));
+document.getElementById('addWizEnvBtn').addEventListener('click', () => appendEnvRow(wizEnvRows));
 subdomainInput.addEventListener('input', () => {
   const c = subdomainInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
   if (subdomainInput.value !== c) subdomainInput.value = c;
 });
 
 document.getElementById('toStep2Btn').addEventListener('click', () => {
-  if (sourceMode === 'upload' && !selectedZipFile) return showWizError('Please upload a .zip file.');
-  if (sourceMode === 'github' && !repoUrlInput.value.trim()) return showWizError('Please pick a repo or paste a public GitHub URL.');
+  if (sourceMode === 'upload' && !selectedZipFile) return showWizError('Please upload a .zip archive.');
+  if (sourceMode === 'github' && !repoUrlInput.value.trim()) return showWizError('Pick a GitHub repo or paste a repository URL.');
   goToWizStep(2);
 });
 document.getElementById('toStep3Btn').addEventListener('click', () => {
   if (!appNameInput.value.trim()) return showWizError('Please enter an App Name.');
-  if (!/^[a-z0-9-]+$/.test(subdomainInput.value.trim().toLowerCase())) return showWizError('Invalid subdomain.');
+  if (!/^[a-z0-9-]+$/.test(subdomainInput.value.trim().toLowerCase())) return showWizError('Subdomain must use lowercase letters, numbers, or hyphens.');
   goToWizStep(3);
 });
 document.getElementById('backToStep1Btn').addEventListener('click', () => goToWizStep(1));
 document.getElementById('backToStep2Btn').addEventListener('click', () => goToWizStep(2));
 
-function populateWizSummary() {
-  const sub = subdomainInput.value.trim().toLowerCase();
-  const envCount = Object.keys(collectEnvFrom(envRowsEl)).length;
-  const portVal = Number(document.getElementById('containerPortInput')?.value) || 3000;
-  const dfPath = (document.getElementById('dockerfilePathInput')?.value || 'Dockerfile').trim();
-  const effectiveMain = selectedAppType === 'static'
-    ? 'index.html'
-    : (selectedAppType === 'node'
-      ? (mainFileInput.value.trim() || 'index.js')
-      : (selectedAppType === 'dockerfile'
-        ? `${dfPath} · Port ${portVal}`
-        : (selectedAppType === 'vite' ? '/dist' : 'npm start')));
-
-  if (sourceMode === 'upload') {
-    document.getElementById('sumRepo').textContent = `Upload: ${selectedZipFile?.name || 'archive.zip'}`;
-  } else {
-    document.getElementById('sumRepo').textContent = `${repoUrlInput.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '')} (${branchInput.value.trim() || 'main'})`;
-  }
-  document.getElementById('sumMain').textContent = `${APP_TYPE_LABELS[selectedAppType]} · ${effectiveMain}`;
-  document.getElementById('sumUrl').textContent = `https://${sub}.lancehost.space`;
-  const planInfo = PLAN_META[selectedPlan] || PLAN_META.spark;
-  document.getElementById('sumPlan').textContent = `${planInfo.label} (${planInfo.price}) · US Cloud`;
-  document.getElementById('sumEnv').textContent = envCount === 1 ? '1 variable configured' : `${envCount} variables configured`;
-}
+deployUpgradeBtn.addEventListener('click', () => triggerBillingCheckout(selectedPlan, deployUpgradeBtn));
 
 document.getElementById('submitDeployBtn').addEventListener('click', async () => {
-  clearWizError();
-  const pw = accessPasswordInput.value;
+  clearWizAlerts();
   const btn = document.getElementById('submitDeployBtn');
   btn.disabled = true;
   try {
     const isUp = sourceMode === 'upload';
     const effectiveMain = selectedAppType === 'static' ? 'index.html' : (mainFileInput.value.trim() || 'index.js');
-    const containerPort = Number(document.getElementById('containerPortInput')?.value) || 3000;
-    const dockerfilePath = (document.getElementById('dockerfilePathInput')?.value || 'Dockerfile').trim();
+    const containerPort = Number(document.getElementById('containerPortInput').value) || 3000;
+    const dockerfilePath = (document.getElementById('dockerfilePathInput').value || 'Dockerfile').trim();
     const res = await deployNode({
       sourceType: sourceMode,
       appType: selectedAppType,
@@ -1564,28 +1685,34 @@ document.getElementById('submitDeployBtn').addEventListener('click', async () =>
       branch: branchInput.value.trim() || 'main',
       mainFile: effectiveMain,
       plan: selectedPlan,
-      envVars: collectEnvFrom(envRowsEl),
+      envVars: collectEnv(wizEnvRows),
       githubToken: isUp ? '' : githubToken,
       zipFile: isUp ? selectedZipFile : null,
-      accessPassword: pw,
+      accessPassword: accessPasswordInput.value,
       onProgress: (label) => { btn.textContent = label; }
     });
-    document.getElementById('successTitle').textContent = `${appNameInput.value.trim()} is deploying`;
-    document.getElementById('successSub').textContent = `Your container is provisioning on our US cloud and will update live in your dashboard.`;
-    document.getElementById('successOpenUrl').href = res.url;
-    goToWizStep(4);
+    closeDeployModal();
+    showToast(`Deploying ${appNameInput.value.trim()}...`, 'ok');
+    recordActivity(appNameInput.value.trim(), 'Initial deploy started');
+    if (res?.id) {
+      setTimeout(() => {
+        if (allServers.some((s) => s.id === res.id)) {
+          navigate('app', { appId: res.id, tab: 'overview' });
+        }
+      }, 600);
+    }
   } catch (err) {
     if (err?.status === 402 && !billingState.isAdmin) {
-      const planInfo = PLAN_META[selectedPlan] || PLAN_META.spark;
-      deployPaymentMsg.textContent = err.message || `An active ${planInfo.label} (${planInfo.price}) subscription is required to deploy this node.`;
-      deployUpgradeBtn.textContent = `Upgrade Plan (${planInfo.label})`;
-      deployPaymentBox.classList.add('show');
+      const ps = PLAN_SPECS[selectedPlan] || PLAN_SPECS.spark;
+      deployPaymentMsg.textContent = err.message || `An active ${ps.label} (${ps.price}) plan is required to deploy.`;
+      deployUpgradeBtn.textContent = `Upgrade to ${ps.label}`;
+      deployPaymentBox.className = 'alert-box pay';
     } else {
       showWizError(err.message || 'Deployment failed.');
     }
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Deploy Node';
+    btn.textContent = 'Deploy app';
   }
 });
 
@@ -1602,11 +1729,12 @@ function openDeployModal(planOverride) {
   appNameInput.value = '';
   subdomainInput.value = '';
   accessPasswordInput.value = '';
-  envRowsEl.innerHTML = '';
-  appendEnvRow(envRowsEl);
+  document.getElementById('scanNotice').textContent = '';
+  wizEnvRows.innerHTML = '';
+  appendEnvRow(wizEnvRows);
   if (planOverride && ['spark', 'lodge', 'peak'].includes(planOverride.toLowerCase())) {
     selectedPlan = planOverride.toLowerCase();
-    document.querySelectorAll('.plan-opt').forEach((b) => b.classList.toggle('selected', b.dataset.plan === selectedPlan));
+    document.querySelectorAll('[data-plan]').forEach((x) => x.classList.toggle('selected', x.dataset.plan === selectedPlan));
   }
   if (githubToken) loadGhRepos();
   goToWizStep(1);
@@ -1619,18 +1747,22 @@ function closeDeployModal() {
   deployModal.setAttribute('aria-hidden', 'true');
 }
 
-document.getElementById('openDeployBtn').addEventListener('click', () => openDeployModal());
+document.querySelectorAll('[data-open-create]').forEach((b) => b.addEventListener('click', () => openDeployModal()));
 document.getElementById('closeDeployModal').addEventListener('click', closeDeployModal);
 document.getElementById('cancelStep1').addEventListener('click', closeDeployModal);
-document.getElementById('returnDashBtn').addEventListener('click', closeDeployModal);
-deployModal.addEventListener('click', (e) => {
-  if (e.target === deployModal) closeDeployModal();
-});
+deployModal.addEventListener('click', (e) => { if (e.target === deployModal) closeDeployModal(); });
+
+// Keyboard shortcuts: Ctrl+K / Cmd+K and Escape
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    if (deployModal.classList.contains('open')) closeDeployModal();
-    if (deleteModal.classList.contains('open')) closeDeleteModal();
-    if (upgradeModal.classList.contains('open')) closeUpgradeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (cmdModal.classList.contains('open')) closeCmdModal();
+    else openCmdModal();
+  } else if (e.key === 'Escape') {
+    closeCmdModal();
+    closeDeployModal();
+    closeDeleteModal();
+    closeAllDropdowns();
   }
 });
 
@@ -1651,38 +1783,42 @@ onAuthChange((user) => {
   }
 
   currentUser = user;
-  document.getElementById('userNameChip').textContent = user.displayName;
-  document.getElementById('userAvatar').textContent = (user.displayName || 'L')[0].toUpperCase();
+  const displayName = user.displayName || 'Personal';
+  document.getElementById('workspaceNameLabel').textContent = displayName;
+  document.getElementById('userAvatarBtn').textContent = displayName[0].toUpperCase();
+  document.getElementById('menuUserName').textContent = displayName;
+  document.getElementById('menuUserEmail').textContent = user.email || '';
   document.getElementById('dashRoot').style.opacity = '1';
 
   loadBillingStatus();
+  checkBillingQueryBanner();
 
   if (unsubscribeServers) unsubscribeServers();
-  const warnEl = document.getElementById('firestoreWarn');
+  let initialRouteHandled = false;
   unsubscribeServers = subscribeServers(
     user.uid,
     (servers) => {
-      warnEl.classList.remove('show');
       allServers = servers;
-      renderOverview();
-
-      const hashId = readProjectFromHash();
-      if (activeProjectId) {
-        const cur = getActiveProject();
-        if (cur) {
-          renderProjectSwitcher();
-          if (activeTab === 'overview') loadOverviewTab(cur);
-          if (activeTab === 'domains') loadDomainsTab(cur);
-        } else {
-          navigateToOverview();
+      if (!initialRouteHandled) {
+        initialRouteHandled = true;
+        handleHashRoute();
+      } else {
+        if (activeRoute === 'home') renderHomeView();
+        else if (activeRoute === 'apps') renderAppsListView();
+        else if (activeRoute === 'domains') renderDomainsView();
+        else if (activeRoute === 'app') {
+          if (!getActiveApp()) navigate('home');
+          else {
+            renderAppChrome();
+            if (activeAppTab === 'overview' || activeAppTab === 'deployments') {
+              applyDeployStatusToViews(getActiveApp(), latestDeployStatus || { status: getActiveApp().status, commit: getActiveApp().currentCommit });
+            }
+          }
         }
-      } else if (hashId && allServers.some((s) => s.id === hashId)) {
-        navigateToProject(hashId, 'overview');
       }
     },
     (err) => {
-      warnEl.textContent = `Firestore sync notice: ${err.message}`;
-      warnEl.classList.add('show');
+      showToast(`Sync notice: ${err.message}`, 'err');
     }
   );
 

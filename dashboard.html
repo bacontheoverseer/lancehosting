@@ -3,858 +3,994 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard — lance</title>
+  <title>Dashboard — Lance Hosting</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
-  <div class="dash-shell" id="dashRoot" style="opacity: 0; transition: opacity 0.15s ease;">
-    <!-- Persistent Top Bar -->
-    <header class="dash-topbar">
-      <div class="dash-topbar-inner">
-        <div class="topbar-left">
-          <button type="button" class="mobile-menu-btn" id="mobileSidebarBtn" aria-label="Toggle sidebar" style="display: none;">&#9776;</button>
-          <a href="index.html" class="brand">
-            <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <rect width="20" height="20" rx="4.5" fill="#0a0a0a"/>
-              <path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <div class="app-shell" id="dashRoot" style="opacity: 0; transition: opacity 0.15s ease;">
+    <!-- TIER 1 TOP BAR (48px) -->
+    <header class="topbar-tier1">
+      <div class="topbar-tier1-inner">
+        <div class="t1-left">
+          <button type="button" class="mobile-drawer-btn" id="mobileDrawerBtn" aria-label="Toggle navigation menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+
+          <!-- Minimal White Lance Logo Mark -->
+          <a href="index.html" class="brand-mark-link" title="Lance Hosting Home" aria-label="Lance Hosting">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect width="20" height="20" rx="4" fill="#f0f7ff"/>
+              <path d="M6.25 13.75L13.75 6.25M13.75 6.25H8.25M13.75 6.25V11.75" stroke="#07111f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <span class="brand-name">lance</span>
           </a>
+
+          <span class="crumb-slash">/</span>
+
+          <!-- Workspace Switcher -->
+          <button type="button" class="switcher-btn" id="workspaceSwitcherBtn" title="Workspace">
+            <span id="workspaceNameLabel">Personal</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+          </button>
+
+          <!-- Contextual App Switcher (visible inside an app) -->
+          <div class="app-crumb-wrap" id="topAppCrumb">
+            <span class="crumb-slash">/</span>
+            <div class="dropdown-wrap">
+              <button type="button" class="switcher-btn" id="topAppSwitcherBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span id="topAppNameLabel">App</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+              </button>
+              <div class="dropdown-menu left" id="topAppDropdown"></div>
+            </div>
+          </div>
         </div>
 
-        <div class="topbar-search" id="topbarSearchWrap">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input type="text" id="projectSearchInput" placeholder="Search projects..." autocomplete="off" />
-        </div>
+        <div class="t1-right">
+          <button type="button" class="plan-chip" id="topPlanChip" title="View Billing & Plan">Free</button>
 
-        <div class="topbar-right">
-          <div class="billing-topbar-group" id="billingTopbarGroup" style="display: none;">
-            <span class="billing-badge" id="topbarBillingBadge">Free</span>
-            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="openUpgradeBtn" style="display: none;">Upgrade</button>
+          <div class="avatar-menu-wrap">
+            <button type="button" class="avatar-btn" id="userAvatarBtn" aria-label="Account menu">L</button>
+            <div class="dropdown-menu" id="userDropdown">
+              <div class="dropdown-header">
+                <strong id="menuUserName">Account</strong>
+                <span id="menuUserEmail">user@lancehost.space</span>
+              </div>
+              <button type="button" class="dropdown-item" data-nav="home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                Account Overview
+              </button>
+              <button type="button" class="dropdown-item" data-nav="billing">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                Billing &amp; Plan
+              </button>
+              <div class="dropdown-sep"></div>
+              <button type="button" class="dropdown-item danger" id="signOutBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Sign out
+              </button>
+            </div>
           </div>
-          <button type="button" class="ui-button ui-button-accent ui-button-sm" id="openDeployBtn">+ Deploy a Node</button>
-          <div class="user-chip">
-            <span class="user-avatar" id="userAvatar">L</span>
-            <span id="userNameChip">Account</span>
-          </div>
-          <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="signOutBtn">Sign out</button>
         </div>
       </div>
     </header>
 
-    <!-- 1. MAIN DASHBOARD OVERVIEW (/dashboard) -->
-    <main class="overview-main" id="overviewView">
-      <div class="firestore-warn" id="firestoreWarn"></div>
+    <!-- TIER 2 HORIZONTAL NAV BAR (44px) -->
+    <nav class="topbar-tier2" aria-label="Primary sections">
+      <div class="topbar-tier2-inner">
+        <button type="button" class="t2-tab active" data-t2="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Home
+        </button>
+        <button type="button" class="t2-tab" data-t2="apps">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          Apps
+        </button>
+        <button type="button" class="t2-tab" data-t2="domains">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Domains
+        </button>
+        <button type="button" class="t2-tab" data-t2="billing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          Billing
+        </button>
+      </div>
+    </nav>
 
-      <!-- Summary Bar -->
-      <section class="summary-bar" aria-label="Workspace summary">
-        <div class="ui-sheet summary-stat">
-          <span>Total Nodes</span>
-          <strong id="sumTotalNodes">0</strong>
-          <small id="sumOnlineNodes">0 online</small>
-        </div>
-        <div class="ui-sheet summary-stat">
-          <div class="summary-stat-head">
-            <span>Billing &amp; Plan</span>
-            <button type="button" class="summary-upgrade-link" id="summaryUpgradeBtn" style="display: none;">Upgrade &rarr;</button>
+    <!-- BODY WORKSPACE -->
+    <div class="workspace-body">
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+      <!-- CONTEXTUAL LEFT SIDEBAR (w-56 = 224px, shown inside App or Domains views) -->
+      <aside class="ctx-sidebar" id="ctxSidebar">
+        <!-- App Context Nav -->
+        <div id="ctxAppNavWrap" style="display: none;">
+          <div class="ctx-app-head">
+            <span class="ctx-app-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </span>
+            <span id="ctxAppTitle">App</span>
           </div>
-          <strong id="sumBillingPlan">Loading...</strong>
-          <small id="sumBillingMeta">Checking subscription status</small>
-        </div>
-        <div class="ui-sheet summary-stat">
-          <span>Infrastructure</span>
-          <strong>US Cloud Network</strong>
-          <small>10 Gbps Uplink · Isolated Docker</small>
-        </div>
-      </section>
-
-      <!-- Projects Grid -->
-      <div class="projects-head">
-        <h1>Projects</h1>
-        <span id="projectsCountMeta">0 projects</span>
-      </div>
-      <div id="projectsGridContainer">
-        <div class="empty-state">Loading your projects...</div>
-      </div>
-    </main>
-
-    <!-- 2. PROJECT MANAGEMENT VIEW WITH PERSISTENT LEFT SIDEBAR (/dashboard/project/:id) -->
-    <div class="project-layout" id="projectView">
-      <aside class="project-sidebar" id="projectSidebar">
-        <button type="button" class="sidebar-back" id="backToDashBtn">&larr; Back to Dashboard</button>
-
-        <div class="sidebar-switcher">
-          <select id="projectSwitcher" aria-label="Switch project"></select>
+          <nav class="ctx-nav" aria-label="App navigation" style="margin-top: 10px;">
+            <button type="button" class="ctx-item active" data-app-tab="overview">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              Overview
+            </button>
+            <button type="button" class="ctx-item" data-app-tab="deployments">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+              Deployments
+            </button>
+            <div class="ctx-subtree" id="depSubtree">
+              <button type="button" class="ctx-subitem active" data-dep-sub="overview">Overview</button>
+              <button type="button" class="ctx-subitem" data-dep-sub="history">History</button>
+              <button type="button" class="ctx-subitem" data-dep-sub="settings">Settings</button>
+            </div>
+            <button type="button" class="ctx-item" data-app-tab="logs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Logs
+            </button>
+            <button type="button" class="ctx-item" data-app-tab="settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Settings
+            </button>
+          </nav>
         </div>
 
-        <nav class="sidebar-nav" aria-label="Project sections">
-          <div class="sidebar-group-label">Deployment</div>
-          <button type="button" class="side-tab active" data-tab="overview">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            Overview
-          </button>
-          <button type="button" class="side-tab" data-tab="deployments">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
-            Deployments
-          </button>
-          <button type="button" class="side-tab" data-tab="ci">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
-            CI (Auto-Deploy)
-          </button>
-
-          <div class="sidebar-group-label">Monitor</div>
-          <button type="button" class="side-tab" data-tab="logs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-            Logs (Live Console)
-          </button>
-          <button type="button" class="side-tab" data-tab="traces">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            Traces
-          </button>
-          <button type="button" class="side-tab" data-tab="analytics">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            Analytics
-          </button>
-          <button type="button" class="side-tab" data-tab="speed">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            Speed Insights
-          </button>
-          <button type="button" class="side-tab" data-tab="observability">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            Observability
-          </button>
-
-          <div class="sidebar-group-label">Configuration</div>
-          <button type="button" class="side-tab" data-tab="firewall">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            Firewall
-          </button>
-          <button type="button" class="side-tab" data-tab="cdn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            CDN
-          </button>
-          <button type="button" class="side-tab" data-tab="env">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            Environment Variables
-          </button>
-          <button type="button" class="side-tab" data-tab="domains">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            Domains
-          </button>
-        </nav>
+        <!-- Domains Context Nav -->
+        <div id="ctxDomainsNavWrap" style="display: none;">
+          <div class="ctx-app-head">
+            <span class="ctx-app-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+            </span>
+            <span>Domains</span>
+          </div>
+          <nav class="ctx-nav" id="ctxDomainsAppList" aria-label="Select app domains" style="margin-top: 10px;"></nav>
+        </div>
       </aside>
 
-      <main class="project-main">
-        <div class="panel-feedback" id="panelFeedback" style="margin-bottom: 16px;"></div>
+      <!-- MAIN STAGE -->
+      <main class="stage-main">
+        <div class="stage-container">
 
-        <!-- TAB 1: OVERVIEW -->
-        <section class="tab-pane active" id="tab-overview">
-          <div class="proj-header">
-            <div>
-              <div class="project-title-row" style="margin-bottom: 6px;">
-                <h2 id="ovName">Project</h2>
-                <span class="plan-pill" id="ovPlan">Spark</span>
-                <span class="status-badge provisioning" id="ovStatusBadge">
-                  <span class="dot-amber" id="ovStatusDot"></span>
-                  <span id="ovStatusText">provisioning</span>
+          <!-- ==========================================
+               VIEW A: HOME (/dashboard)
+               ========================================== -->
+          <section class="view-section home-stage active" id="view-home">
+            <!-- Subtle Antarctic ASCII Art Backdrop (Desktop lg+ only, behind foreground cards) -->
+            <pre class="home-ascii-art" aria-hidden="true">                /\
+               /  \      /\
+              / /\ \    /  \
+             / /  \ \  / /\ \
+            / /    \ \/ /  \ \             _.._
+           / /      \  /    \ \          .'    '.
+          /_/________\/______\_\        /  o  o  \
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~(    __    )~~~~~~~
+      ~~~~~~~~~~~~~~~~~~~~~~            \  `--'  /   ~~~
+         ~~~~~~~~~~~            .--------'------'--.  ~~~~
+                              ~(___  polar floe  ___)~</pre>
+
+            <div class="home-header-row">
+              <div class="home-greeting">
+                <h1 id="homeGreetingTitle">Hey there, let's get going</h1>
+                <p id="homeGreetingSub">Personal · 0 apps</p>
+              </div>
+              <button type="button" class="cmd-trigger" id="openCmdBtn">
+                <span class="cmd-trigger-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  Search apps, files and pages
                 </span>
-              </div>
-              <p class="mono" style="font-size: 12.5px; color: var(--gray-500);" id="ovSub">https://...</p>
-              <div class="commit-badge" id="ovCommitBadge" style="display: none;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4"/><line x1="1.05" y1="12" x2="7" y2="12"/><line x1="17.01" y1="12" x2="22.96" y2="12"/>
-                </svg>
-                <code class="commit-sha" id="ovCommitSha"></code>
-                <span class="commit-msg" id="ovCommitMsg"></span>
-                <span class="commit-author" id="ovCommitAuthor"></span>
-              </div>
+                <kbd>Ctrl K</kbd>
+              </button>
             </div>
 
-            <div class="proj-header-actions">
-              <a href="#" id="ovVisitBtn" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-sm">Visit &#8599;</a>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="ovRedeployBtn">Redeploy</button>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-signal="start">Start</button>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-signal="restart">Restart</button>
-              <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-signal="stop">Stop</button>
-              <button type="button" class="ui-button btn-danger-outline ui-button-sm" data-signal="kill">Kill</button>
-            </div>
-          </div>
+            <div class="home-grid">
+              <!-- Left Column (2/3) -->
+              <div class="home-col-main">
+                <!-- Overview + Plan Usage Card -->
+                <div>
+                  <div class="section-bar">
+                    <div>
+                      <h2>Overview</h2>
+                      <p>Your apps' status and usage will show here.</p>
+                    </div>
+                    <button type="button" class="btn btn-sm" id="homeAllAppsBtn">All apps</button>
+                  </div>
 
-          <!-- Production Deployment Card -->
-          <div class="ui-sheet card-box">
-            <div class="card-box-head">
+                  <div class="panel">
+                    <div class="panel-head">
+                      <span class="panel-head-title">Plan usage</span>
+                      <button type="button" class="btn btn-ghost btn-sm" data-nav="billing" style="color: var(--text-secondary);">Plan &rarr;</button>
+                    </div>
+                    <div class="usage-grid">
+                      <div class="usage-cell">
+                        <div class="usage-top"><span>Memory</span><span class="usage-pct" id="useMemPct">0%</span></div>
+                        <div class="usage-val" id="useMemVal">0 / 256 MiB</div>
+                        <div class="progress-track"><div class="progress-fill" id="useMemBar" style="width: 0%;"></div></div>
+                      </div>
+                      <div class="usage-cell">
+                        <div class="usage-top"><span>CPU</span><span class="usage-pct" id="useCpuPct">0%</span></div>
+                        <div class="usage-val" id="useCpuVal">0 / 0.5 vCPU</div>
+                        <div class="progress-track"><div class="progress-fill" id="useCpuBar" style="width: 0%;"></div></div>
+                      </div>
+                      <div class="usage-cell">
+                        <div class="usage-top"><span>Disk</span><span class="usage-pct" id="useDiskPct">0%</span></div>
+                        <div class="usage-val" id="useDiskVal">0 / 2 GiB</div>
+                        <div class="progress-track"><div class="progress-fill" id="useDiskBar" style="width: 0%;"></div></div>
+                      </div>
+                      <div class="usage-cell">
+                        <div class="usage-top"><span>App slots</span><span class="usage-pct" id="useSlotsPct">0%</span></div>
+                        <div class="usage-val" id="useSlotsVal">0 / 1</div>
+                        <div class="progress-track"><div class="progress-fill" id="useSlotsBar" style="width: 0%;"></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Your Apps Section -->
+                <div>
+                  <div class="section-bar">
+                    <div>
+                      <h2>Your apps</h2>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" data-open-create>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      Create app
+                    </button>
+                  </div>
+
+                  <div class="panel" id="homeAppsPanel">
+                    <div class="panel-body">
+                      <div class="skeleton" style="height: 44px; margin-bottom: 10px;"></div>
+                      <div class="skeleton" style="height: 44px;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column (1/3) -->
+              <div class="home-col-side">
+                <!-- Recent Activity Card -->
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="panel-head-title">Recent activity</span>
+                  </div>
+                  <div id="recentActivityList">
+                    <div class="empty-box" style="padding: 24px 16px;">
+                      Starting, stopping and deploying your apps shows up here.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Plan & Billing Quick Card -->
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="panel-head-title" id="quickPlanName">Free Plan</span>
+                    <span class="pill pill-muted" id="quickPlanPill">Inactive</span>
+                  </div>
+                  <div class="panel-body">
+                    <ul class="plan-quick-list" id="quickPlanBullets">
+                      <li>Isolated always-on Docker containers</li>
+                      <li>10 Gbps US cloud uplink · $0 overages</li>
+                      <li>Custom domains + live build logs</li>
+                    </ul>
+                    <button type="button" class="btn btn-secondary btn-full" data-nav="billing">Manage Billing</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==========================================
+               APPS LIST VIEW (/apps)
+               ========================================== -->
+          <section class="view-section" id="view-apps">
+            <div class="section-bar" style="margin-bottom: 18px;">
               <div>
-                <h3>Production Deployment</h3>
-                <p>Live container details and preview.</p>
-              </div>
-            </div>
-            <div class="prod-grid">
-              <div class="preview-frame-box">
-                <div class="preview-frame-bar">
-                  <span class="dot-emerald"></span>
-                  <span id="ovFrameUrl">subdomain.lancehost.space</span>
-                </div>
-                <div class="preview-iframe-wrap">
-                  <iframe id="ovPreviewIframe" title="Live site preview" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
-                </div>
-              </div>
-              <div class="kv-grid">
-                <div class="kv-cell">
-                  <span>Live Domain</span>
-                  <a href="#" id="ovDomainLink" target="_blank" rel="noopener">—</a>
-                </div>
-                <div class="kv-cell">
-                  <span>Source</span>
-                  <a href="#" id="ovRepoLink" target="_blank" rel="noopener">—</a>
-                </div>
-                <div class="kv-cell">
-                  <span>Branch &amp; Main File</span>
-                  <strong id="ovEntry">main · index.js</strong>
-                </div>
-                <div class="kv-cell">
-                  <span>Plan &amp; Region</span>
-                  <strong id="ovSpecs">Spark · 256MB RAM · US Cloud</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Live Deploy Status & Build Logs Panel -->
-          <div class="ui-sheet card-box" id="deployStatusCard">
-            <div class="card-box-head">
-              <div>
-                <h3>Live Deploy Status &amp; Build Logs</h3>
-                <p>Real-time git clone, build, and container startup output.</p>
+                <h1 style="font-size: 22px; font-weight: 600;">Apps</h1>
+                <p>All containers deployed under your workspace.</p>
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="deploy-status-pill ds-idle" id="deployStatusPill">Checking...</span>
-                <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshDeployStatusBtn">Refresh</button>
+                <input type="text" class="input" id="appsFilterInput" placeholder="Filter apps..." style="width: 220px;" autocomplete="off" />
+                <button type="button" class="btn btn-primary" data-open-create>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Create app
+                </button>
               </div>
             </div>
-            <pre class="build-logs-terminal" id="deployLogsTerminal">Fetching latest build logs...</pre>
-          </div>
+            <div class="panel" id="allAppsPanel"></div>
+          </section>
 
-          <!-- Quick Mini-Cards: Observability + Analytics -->
-          <div class="grid-2">
-            <div class="ui-sheet card-box">
-              <div class="card-box-head">
-                <h3>Observability</h3>
-                <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-jump-tab="observability">View metrics &rarr;</button>
-              </div>
-              <div class="grid-2">
-                <div class="kv-cell">
-                  <span>CPU Usage</span>
-                  <strong id="miniCpu">—</strong>
-                </div>
-                <div class="kv-cell">
-                  <span>Memory</span>
-                  <strong id="miniRam">—</strong>
-                </div>
-              </div>
-            </div>
-
-            <div class="ui-sheet card-box">
-              <div class="card-box-head">
-                <h3>Analytics</h3>
-                <button type="button" class="ui-button ui-button-secondary ui-button-sm" data-jump-tab="analytics">View traffic &rarr;</button>
-              </div>
-              <div class="grid-2">
-                <div class="kv-cell">
-                  <span>Total Requests</span>
-                  <strong id="miniReqs">—</strong>
-                </div>
-                <div class="kv-cell">
-                  <span>Unique Visitors</span>
-                  <strong id="miniVisitors">—</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Danger Zone -->
-          <div class="ui-sheet card-box danger-zone">
-            <div class="danger-row">
+          <!-- ==========================================
+               DOMAINS VIEW (/domains)
+               ========================================== -->
+          <section class="view-section" id="view-domains">
+            <div class="section-bar" style="margin-bottom: 18px;">
               <div>
-                <h3 style="font-size: 15px; font-weight: 600; color: #991b1b;">Danger Zone</h3>
-                <p style="font-size: 13px; color: var(--gray-600); margin-top: 2px;">Permanently delete this project, stop its container, and remove all disk data.</p>
+                <h1 style="font-size: 22px; font-weight: 600;">Domains</h1>
+                <p id="domainsSubTitle">Manage custom domains and DNS routing for your apps.</p>
               </div>
-              <button type="button" class="ui-button btn-danger-outline ui-button-md" id="openDeleteModalBtn">Delete Project</button>
             </div>
-          </div>
-        </section>
 
-        <!-- TAB 2: DEPLOYMENTS -->
-        <section class="tab-pane" id="tab-deployments">
-          <div class="proj-header">
-            <div>
-              <h2>Deployments</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Deployment history and instant Git rollbacks.</p>
+            <div class="panel" id="domainsContentPanel">
+              <div class="panel-body">
+                <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+                  <input type="text" class="input mono" id="newDomainInput" placeholder="app.yourdomain.com" style="flex: 1;" autocomplete="off" />
+                  <button type="button" class="btn btn-primary" id="addDomainBtn">Add domain</button>
+                </div>
+                <div class="panel" id="domainsListRows" style="background: var(--bg-canvas);"></div>
+                <div class="dns-note">
+                  <strong>DNS Setup:</strong> Point an <span class="mono">A</span> record for your custom domain to <strong class="mono">162.35.58.55</strong> (Cloudflare proxy supported).
+                </div>
+              </div>
             </div>
-            <div class="proj-header-actions">
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshDeploymentsBtn">Refresh</button>
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="depRedeployBtn">Redeploy</button>
-            </div>
-          </div>
-          <div class="table-scroll" id="deploymentsContainer">
-            <div class="empty-state" style="border: none;">Loading deployments...</div>
-          </div>
-        </section>
+          </section>
 
-        <!-- TAB 3: CI (AUTO-DEPLOY) -->
-        <section class="tab-pane" id="tab-ci">
-          <div class="proj-header">
-            <div>
-              <h2>CI (Auto-Deploy)</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Automatically redeploy your container whenever you push to GitHub.</p>
+          <!-- ==========================================
+               VIEW B: APP OVERVIEW (/apps/:id)
+               ========================================== -->
+          <section class="view-section" id="view-app-overview">
+            <div class="app-breadcrumb">
+              <span id="ovCrumbWs">Personal</span>
+              <span>/</span>
+              <span id="ovCrumbApp">App</span>
+              <span>/</span>
+              <span class="crumb-cur">Overview</span>
             </div>
-          </div>
-          <div class="ui-sheet card-box">
-            <div class="card-box-head">
-              <h3>GitHub Webhook URL</h3>
-            </div>
-            <div class="copy-field-row">
-              <input type="text" id="ciWebhookUrl" readonly />
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="copyWebhookBtn" style="height: 38px;">Copy</button>
-            </div>
-            <ol class="steps-list">
-              <li>Open your GitHub repository and go to <strong>Settings &rarr; Webhooks &rarr; Add webhook</strong>.</li>
-              <li>Paste the Payload URL above and set <strong>Content type</strong> to <span class="mono">application/json</span>.</li>
-              <li>Under events, select <strong>Just the push event</strong> and click <strong>Add webhook</strong>.</li>
-            </ol>
-          </div>
-        </section>
 
-        <!-- TAB 4: LOGS (LIVE CONSOLE) -->
-        <section class="tab-pane" id="tab-logs">
-          <div class="proj-header">
-            <div>
-              <h2>Logs (Live Console)</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Real-time stdout/stderr stream from your Docker container.</p>
-            </div>
-            <div class="proj-header-actions">
-              <span class="status-badge" id="wsStatusBadge"><span class="dot-amber" id="wsStatusDot"></span><span id="wsStatusText">Disconnected</span></span>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="reconnectLogsBtn">Reconnect</button>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="clearLogsBtn">Clear</button>
-            </div>
-          </div>
-          <pre class="live-terminal" id="liveTerminal">Connecting to console stream...</pre>
-        </section>
-
-        <!-- TAB 5: TRACES -->
-        <section class="tab-pane" id="tab-traces">
-          <div class="proj-header">
-            <div>
-              <h2>Traces</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Recent HTTP requests routed through Lance edge to your container.</p>
-            </div>
-            <div class="proj-header-actions">
-              <input type="text" id="traceFilterInput" placeholder="Filter by path, method, or status..." style="height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--gray-200); font-size: 12.5px; width: 220px;" />
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshTracesBtn">Refresh</button>
-            </div>
-          </div>
-          <div class="table-scroll" id="tracesContainer">
-            <div class="empty-state" style="border: none;">Loading traces...</div>
-          </div>
-        </section>
-
-        <!-- TAB 6: ANALYTICS -->
-        <section class="tab-pane" id="tab-analytics">
-          <div class="proj-header">
-            <div>
-              <h2>Analytics</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Request volume, unique visitors, status breakdown, and top paths.</p>
-            </div>
-            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshAnalyticsBtn">Refresh</button>
-          </div>
-
-          <div class="grid-4">
-            <div class="ui-sheet kpi-box">
-              <span>Total Requests</span>
-              <strong id="anTotalReqs">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>Unique Visitors</span>
-              <strong id="anUnique">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>2xx / 3xx</span>
-              <strong id="anOkCodes">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>4xx / 5xx</span>
-              <strong id="anErrCodes">—</strong>
-            </div>
-          </div>
-
-          <div class="ui-sheet card-box">
-            <div class="card-box-head"><h3>Top Paths</h3></div>
-            <div class="table-scroll" id="topPathsContainer">
-              <div class="empty-state" style="border: none;">Loading top paths...</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB 7: SPEED INSIGHTS -->
-        <section class="tab-pane" id="tab-speed">
-          <div class="proj-header">
-            <div>
-              <h2>Speed Insights</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Response latency percentiles across sampled requests.</p>
-            </div>
-            <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshSpeedBtn">Refresh</button>
-          </div>
-          <div class="grid-4">
-            <div class="ui-sheet kpi-box">
-              <span>Average Latency</span>
-              <strong id="spdAvg">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>P50 (Median)</span>
-              <strong id="spdP50">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>P95 Latency</span>
-              <strong id="spdP95">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>Total Samples</span>
-              <strong id="spdSamples">—</strong>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB 8: OBSERVABILITY -->
-        <section class="tab-pane" id="tab-observability">
-          <div class="proj-header">
-            <div>
-              <h2>Observability</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Live container resource metrics (auto-refreshes every 5 seconds).</p>
-            </div>
-            <span class="status-pill" id="obsStatePill"><span class="dot-emerald"></span>Polling 5s</span>
-          </div>
-
-          <div class="grid-3">
-            <div class="ui-sheet meter-card">
-              <div class="meter-top"><span>CPU Usage</span><strong id="obsCpuText">—</strong></div>
-              <div class="meter-track"><div class="meter-fill" id="obsCpuBar" style="width: 0%;"></div></div>
-            </div>
-            <div class="ui-sheet meter-card">
-              <div class="meter-top"><span>Memory (RAM)</span><strong id="obsRamText">—</strong></div>
-              <div class="meter-track"><div class="meter-fill" id="obsRamBar" style="width: 0%;"></div></div>
-            </div>
-            <div class="ui-sheet meter-card">
-              <div class="meter-top"><span>Disk Storage</span><strong id="obsDiskText">—</strong></div>
-              <div class="meter-track"><div class="meter-fill" id="obsDiskBar" style="width: 0%;"></div></div>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="ui-sheet kpi-box">
-              <span>Network RX / TX</span>
-              <strong id="obsNetText">—</strong>
-            </div>
-            <div class="ui-sheet kpi-box">
-              <span>Container Uptime</span>
-              <strong id="obsUptimeText">—</strong>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB 9: FIREWALL -->
-        <section class="tab-pane" id="tab-firewall">
-          <div class="proj-header">
-            <div>
-              <h2>Firewall</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Configure edge rate limiting and IP allowlists for this container.</p>
-            </div>
-          </div>
-          <form class="ui-sheet card-box" id="firewallForm">
-            <label class="form-field">
-              <span>Rate Limit (requests / second, 0 = off)</span>
-              <input type="number" id="fwRateLimit" min="0" value="0" style="height: 38px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--gray-200); max-width: 240px;" />
-            </label>
-            <label class="form-field">
-              <span>IP Allowlist (comma or newline-separated IPs / CIDRs; leave blank to allow all)</span>
-              <textarea id="fwAllowIps" placeholder="192.168.1.1&#10;10.0.0.0/24" style="min-height: 96px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--gray-200); font-family: var(--font-mono); font-size: 12.5px;"></textarea>
-            </label>
-            <div>
-              <button type="submit" class="ui-button ui-button-accent ui-button-md" id="saveFirewallBtn">Save Firewall Settings</button>
-            </div>
-          </form>
-        </section>
-
-        <!-- TAB 10: CDN -->
-        <section class="tab-pane" id="tab-cdn">
-          <div class="proj-header">
-            <div>
-              <h2>CDN</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Edge compression settings for faster asset delivery.</p>
-            </div>
-          </div>
-          <div class="ui-sheet card-box">
-            <div class="toggle-row">
+            <div class="app-hero-row">
               <div>
-                <strong style="font-size: 14.5px; display: block;">Gzip / Brotli Compression</strong>
-                <span style="font-size: 13px; color: var(--gray-500);">Automatically compress HTML, JS, CSS, and JSON responses at the edge.</span>
+                <div class="app-hero-title">
+                  <span class="status-dot live" id="ovHeroDot"></span>
+                  <h1 id="ovHeroName">App</h1>
+                </div>
+                <div class="app-hero-sub">
+                  <a href="#" id="ovHeroRepo" target="_blank" rel="noopener">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+                    <span id="ovHeroRepoText">owner/repo</span>
+                  </a>
+                  <span>·</span>
+                  <span class="mono" id="ovHeroBranch">main</span>
+                  <span>·</span>
+                  <span id="ovHeroRegion">US-East</span>
+                </div>
               </div>
-              <input type="checkbox" class="switch-input" id="cdnCompressionToggle" aria-label="Toggle Gzip and Brotli compression" />
-            </div>
-          </div>
-        </section>
 
-        <!-- TAB 11: ENVIRONMENT VARIABLES -->
-        <section class="tab-pane" id="tab-env">
-          <div class="proj-header">
-            <div>
-              <h2>Environment Variables</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Secrets are masked by default. Save changes to apply them to your container.</p>
+              <div class="app-hero-actions">
+                <a href="#" id="ovVisitBtn" target="_blank" rel="noopener" class="btn">
+                  Visit
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                </a>
+                <div class="dropdown-wrap">
+                  <button type="button" class="btn" data-power-toggle="ovPowerMenu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                    Power
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="dropdown-menu" id="ovPowerMenu">
+                    <button type="button" class="dropdown-item" data-power-signal="start">Start</button>
+                    <button type="button" class="dropdown-item" data-power-signal="restart">Restart</button>
+                    <button type="button" class="dropdown-item danger" data-power-signal="stop">Stop</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="proj-header-actions">
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="projAddEnvBtn">+ Add Variable</button>
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="projSaveEnvBtn">Save Changes</button>
-            </div>
-          </div>
-          <div class="ui-sheet card-box">
-            <div class="env-rows" id="projEnvRows">
-              <div class="empty-state" style="border: none; padding: 20px;">Loading environment variables...</div>
-            </div>
-          </div>
-        </section>
 
-        <!-- TAB 12: DOMAINS -->
-        <section class="tab-pane" id="tab-domains">
-          <div class="proj-header">
-            <div>
-              <h2>Domains</h2>
-              <p style="font-size: 13.5px; color: var(--gray-500);">Manage your primary subdomain and custom domains.</p>
+            <!-- Live Pipeline Banner (shared state when deploying) -->
+            <div class="pipeline-banner" id="ovPipelineBanner">
+              <div class="pipeline-steps" id="ovPipelineSteps"></div>
+              <span class="pipe-elapsed" id="ovPipelineElapsed">0s</span>
             </div>
-          </div>
-          <div class="ui-sheet card-box">
-            <div class="copy-field-row">
-              <input type="text" id="newDomainInput" placeholder="e.g. play.yourdomain.com" autocomplete="off" />
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="addDomainBtn" style="height: 38px;">Add Domain</button>
+
+            <!-- Production Section -->
+            <div class="section-bar">
+              <div>
+                <h2>Production</h2>
+                <p>What visitors get right now.</p>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn btn-sm" data-app-tab-jump="logs">Build log</button>
+                <button type="button" class="btn btn-sm" data-app-tab-jump="deployments">Deployments</button>
+              </div>
             </div>
-            <div class="domain-list" id="projDomainList"></div>
-            <div class="dns-box">
-              <strong>DNS Setup Instructions:</strong> Point an <span class="mono">A</span> record for your custom domain to <strong class="mono">162.35.58.55</strong> (Cloudflare proxy supported).
+
+            <!-- 2x3 Hairline Production Metadata Card -->
+            <div class="panel">
+              <div class="prod-meta-grid">
+                <div class="prod-meta-cell">
+                  <span class="prod-meta-label">Domains</span>
+                  <a href="#" class="prod-meta-val mono-link" id="pmDomain" target="_blank" rel="noopener">—</a>
+                </div>
+                <div class="prod-meta-cell">
+                  <span class="prod-meta-label">Status</span>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="pill pill-live" id="pmStatusPill">Live</span>
+                    <span class="mono" style="font-size: 12px; color: var(--text-muted);" id="pmStatusAge">—</span>
+                  </div>
+                </div>
+                <div class="prod-meta-cell">
+                  <span class="prod-meta-label">Commit</span>
+                  <div class="commit-line">
+                    <span class="commit-sha-text" id="pmCommitSha">—</span>
+                    <span class="commit-msg-clamp" id="pmCommitMsg">No commit metadata yet</span>
+                  </div>
+                </div>
+                <div class="prod-meta-cell">
+                  <span class="prod-meta-label">Author</span>
+                  <span class="prod-meta-val" id="pmAuthor">—</span>
+                </div>
+                <div class="prod-meta-cell">
+                  <span class="prod-meta-label">Runtime</span>
+                  <span class="prod-meta-val" id="pmRuntime">Node.js · Docker</span>
+                </div>
+                <div class="prod-meta-cell">
+                  <span class="prod-meta-label">Region</span>
+                  <span class="prod-meta-val" id="pmRegion">US-East (New Jersey)</span>
+                </div>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+
+          <!-- ==========================================
+               VIEW C: APP DEPLOYMENTS (/apps/:id/deployments)
+               ========================================== -->
+          <section class="view-section" id="view-app-deployments">
+            <div class="app-breadcrumb">
+              <span id="depCrumbWs">Personal</span>
+              <span>/</span>
+              <span id="depCrumbApp">App</span>
+              <span>/</span>
+              <span class="crumb-cur">Deployments</span>
+            </div>
+
+            <div class="app-hero-row">
+              <div>
+                <h1 style="font-size: 22px; font-weight: 600;">Deployments</h1>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="depHeaderSub">Deploys owner/repo from the main branch.</p>
+              </div>
+              <div class="app-hero-actions">
+                <a href="#" id="depVisitBtn" target="_blank" rel="noopener" class="btn">Visit</a>
+                <button type="button" class="btn btn-primary" id="depDeployLatestBtn">Deploy latest</button>
+              </div>
+            </div>
+
+            <!-- Live Build Pipeline Banner -->
+            <div class="pipeline-banner" id="depPipelineBanner">
+              <div class="pipeline-steps" id="depPipelineSteps"></div>
+              <span class="pipe-elapsed" id="depPipelineElapsed">0s</span>
+            </div>
+
+            <!-- Sub-view 1: Deployments Overview ("Running now") -->
+            <div id="depSubOverview">
+              <div class="panel running-now-card">
+                <div class="running-now-top">
+                  <h2>Running now</h2>
+                  <span class="pill pill-live" id="rnStatusPill">Live</span>
+                </div>
+                <p class="running-commit-summary" id="rnCommitSummary">Latest deployment · —</p>
+
+                <div class="spec-row-4">
+                  <div class="spec-cell">
+                    <span>Address</span>
+                    <a href="#" class="mono" id="rnAddress" target="_blank" rel="noopener">—</a>
+                  </div>
+                  <div class="spec-cell">
+                    <span>Runtime</span>
+                    <strong id="rnRuntime">Node.js</strong>
+                  </div>
+                  <div class="spec-cell">
+                    <span>Start command</span>
+                    <strong class="mono" id="rnStartCmd">npm start</strong>
+                  </div>
+                  <div class="spec-cell">
+                    <span>Repository</span>
+                    <strong id="rnVisibility">GitHub</strong>
+                  </div>
+                </div>
+
+                <div class="uptime-strip">
+                  <span>Uptime</span>
+                  <span class="pill pill-live" id="rnUptimePill"><span class="status-dot live"></span>Up</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view 2: Deployments History -->
+            <div id="depSubHistory" style="display: none;">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-head-title">Deployment history</span>
+                  <button type="button" class="btn btn-sm" id="refreshHistoryBtn">Refresh</button>
+                </div>
+                <div class="table-wrap" id="depHistoryTableWrap">
+                  <div class="empty-box">Loading deployment history...</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view 3: Deployments Settings (GitHub Auto-Deploy Webhook) -->
+            <div id="depSubSettings" style="display: none;">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-head-title">Auto-Deploy Webhook (CI)</span>
+                </div>
+                <div class="panel-body">
+                  <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+                    Add this webhook URL in GitHub under <strong>Settings &rarr; Webhooks &rarr; Add webhook</strong> (<span class="mono">application/json</span>, "Just the push event").
+                  </p>
+                  <div style="display: flex; gap: 8px;">
+                    <input type="text" class="input mono" id="depWebhookUrl" readonly style="flex: 1;" />
+                    <button type="button" class="btn btn-primary" id="copyWebhookBtn">Copy</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==========================================
+               VIEW D: APP LOGS (/apps/:id/logs)
+               ========================================== -->
+          <section class="view-section" id="view-app-logs">
+            <div class="app-breadcrumb">
+              <span id="logCrumbWs">Personal</span>
+              <span>/</span>
+              <span id="logCrumbApp">App</span>
+              <span>/</span>
+              <span class="crumb-cur">Logs</span>
+            </div>
+
+            <div class="app-hero-row">
+              <div>
+                <div class="app-hero-title">
+                  <h1>Logs</h1>
+                  <span class="pill pill-live" id="logsLivePill">Live</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Real-time build and container stdout/stderr stream.</p>
+              </div>
+              <div class="app-hero-actions">
+                <button type="button" class="btn" id="downloadLogsBtn">Download</button>
+                <a href="#" id="logsVisitBtn" target="_blank" rel="noopener" class="btn">
+                  Visit
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                </a>
+                <div class="dropdown-wrap">
+                  <button type="button" class="btn" data-power-toggle="logsPowerMenu">
+                    Power
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="dropdown-menu" id="logsPowerMenu">
+                    <button type="button" class="dropdown-item" data-power-signal="start">Start</button>
+                    <button type="button" class="dropdown-item" data-power-signal="restart">Restart</button>
+                    <button type="button" class="dropdown-item danger" data-power-signal="stop">Stop</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter & Control Bar -->
+            <div class="logs-toolbar">
+              <input type="text" class="input logs-search-input" id="logsSearchInput" placeholder="Search logs..." autocomplete="off" />
+              <select class="input" id="logsStreamSelect" aria-label="Stream source">
+                <option value="build">Build / Deploy</option>
+                <option value="live">Live Console</option>
+              </select>
+              <select class="input" id="logsOutputFilter" aria-label="Output filter">
+                <option value="all">All output</option>
+                <option value="stdout">stdout</option>
+                <option value="stderr">stderr</option>
+              </select>
+              <button type="button" class="btn" id="logsPauseBtn">Pause</button>
+            </div>
+
+            <!-- Terminal Viewer -->
+            <div class="terminal-wrap">
+              <div class="terminal-box" id="logsTerminalBox">
+                <div class="log-line"><span class="log-ts">--:--:--</span><span class="log-text">Connecting to log stream...</span></div>
+              </div>
+              <button type="button" class="jump-bottom-btn" id="jumpBottomBtn">&darr; Jump to bottom</button>
+            </div>
+          </section>
+
+          <!-- ==========================================
+               APP SETTINGS (/apps/:id/settings)
+               ========================================== -->
+          <section class="view-section" id="view-app-settings">
+            <div class="app-breadcrumb">
+              <span id="setCrumbWs">Personal</span>
+              <span>/</span>
+              <span id="setCrumbApp">App</span>
+              <span>/</span>
+              <span class="crumb-cur">Settings</span>
+            </div>
+
+            <div class="section-bar" style="margin-bottom: 18px;">
+              <div>
+                <h1 style="font-size: 22px; font-weight: 600;">Settings</h1>
+                <p>Environment variables, edge networking, and container lifecycle.</p>
+              </div>
+            </div>
+
+            <div class="settings-stack">
+              <!-- Environment Variables -->
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-head-title">Environment Variables</span>
+                  <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-sm" id="setAddEnvBtn">+ Add Variable</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="setSaveEnvBtn">Save Changes</button>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <div class="env-rows" id="setEnvRows"></div>
+                </div>
+              </div>
+
+              <!-- Firewall & CDN -->
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-head-title">Networking &amp; Firewall</span>
+                </div>
+                <form class="panel-body" id="setFirewallForm" style="display: flex; flex-direction: column; gap: 14px;">
+                  <div class="field-row-2">
+                    <div class="field-group">
+                      <label for="setRateLimit">Rate Limit (req / sec, 0 = off)</label>
+                      <input type="number" class="input mono" id="setRateLimit" min="0" value="0" />
+                    </div>
+                    <div class="field-group">
+                      <label for="setCdnToggle">Edge Compression (Gzip / Brotli)</label>
+                      <select class="input" id="setCdnToggle">
+                        <option value="true">Enabled</option>
+                        <option value="false">Disabled</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="setAllowIps">IP Allowlist (one IP or CIDR per line; blank = allow all)</label>
+                    <textarea class="input mono" id="setAllowIps" rows="3" placeholder="192.168.1.1"></textarea>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-secondary" id="setSaveNetBtn">Save Networking</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Danger Zone -->
+              <div class="panel danger-panel">
+                <div class="panel-head">
+                  <span class="panel-head-title" style="color: var(--status-err-text);">Danger Zone</span>
+                </div>
+                <div class="panel-body danger-row">
+                  <div>
+                    <strong style="display: block; font-size: 13.5px;">Delete this app</strong>
+                    <span style="font-size: 12.5px; color: var(--text-muted);">Permanently stops the container and removes all stored files and domains.</span>
+                  </div>
+                  <button type="button" class="btn btn-danger" id="openDeleteModalBtn">Delete App</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==========================================
+               VIEW E: BILLING & MANAGE PANEL (/billing)
+               ========================================== -->
+          <section class="view-section" id="view-billing">
+            <div class="billing-banner" id="billingBanner">
+              <span id="billingBannerText"></span>
+              <button type="button" class="toast-close" id="closeBillingBanner" aria-label="Dismiss">&times;</button>
+            </div>
+
+            <div class="section-bar" style="margin-bottom: 18px;">
+              <div>
+                <h1 style="font-size: 22px; font-weight: 600;">Billing</h1>
+                <p>Manage your Lance Hosting plan, usage limits, and payment method.</p>
+              </div>
+            </div>
+
+            <!-- Current Plan Summary Card -->
+            <div class="panel billing-summary-card">
+              <div>
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                  <strong style="font-size: 16px;" id="billCurPlanName">No active plan</strong>
+                  <span class="pill pill-muted" id="billCurStatusPill">Inactive</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted);" id="billCurPlanDesc">
+                  Choose a plan below to activate always-on container deployments.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="manageSubPortalBtn" style="display: none;">Manage Subscription</button>
+            </div>
+
+            <!-- 3-Column Plan Comparison Grid -->
+            <div class="billing-plans-grid">
+              <!-- Spark -->
+              <div class="panel billing-plan-card" data-bill-card="spark">
+                <div class="bp-head">
+                  <h3>Spark</h3>
+                  <span class="pill pill-live bp-cur-pill" style="display: none;">Current plan</span>
+                </div>
+                <div class="bp-price">$2.50<span> / mo</span></div>
+                <div class="bp-divider"></div>
+                <ul class="bp-specs">
+                  <li><span>Memory</span><strong>256 MiB</strong></li>
+                  <li><span>CPU</span><strong>0.5 vCPU</strong></li>
+                  <li><span>Disk</span><strong>2 GiB NVMe</strong></li>
+                  <li><span>App Slots</span><strong>1 App</strong></li>
+                </ul>
+                <button type="button" class="btn btn-secondary btn-full" data-checkout-plan="spark">Upgrade to Spark</button>
+              </div>
+
+              <!-- Lodge (Recommended) -->
+              <div class="panel billing-plan-card" data-bill-card="lodge">
+                <div class="bp-head">
+                  <h3>Lodge</h3>
+                  <span class="pill pill-live bp-cur-pill" style="display: none;">Current plan</span>
+                </div>
+                <div class="bp-price">$3.50<span> / mo</span></div>
+                <div class="bp-divider"></div>
+                <ul class="bp-specs">
+                  <li><span>Memory</span><strong>512 MiB</strong></li>
+                  <li><span>CPU</span><strong>1.0 vCPU</strong></li>
+                  <li><span>Disk</span><strong>5 GiB NVMe</strong></li>
+                  <li><span>App Slots</span><strong>3 Apps</strong></li>
+                </ul>
+                <button type="button" class="btn btn-primary btn-full" data-checkout-plan="lodge">Upgrade to Lodge</button>
+              </div>
+
+              <!-- Peak -->
+              <div class="panel billing-plan-card" data-bill-card="peak">
+                <div class="bp-head">
+                  <h3>Peak</h3>
+                  <span class="pill pill-live bp-cur-pill" style="display: none;">Current plan</span>
+                </div>
+                <div class="bp-price">$6.00<span> / mo</span></div>
+                <div class="bp-divider"></div>
+                <ul class="bp-specs">
+                  <li><span>Memory</span><strong>1 GiB</strong></li>
+                  <li><span>CPU</span><strong>1.5 vCPU</strong></li>
+                  <li><span>Disk</span><strong>10 GiB NVMe</strong></li>
+                  <li><span>App Slots</span><strong>5 Apps</strong></li>
+                </ul>
+                <button type="button" class="btn btn-secondary btn-full" data-checkout-plan="peak">Upgrade to Peak</button>
+              </div>
+            </div>
+
+            <p class="billing-footnote">
+              Payments are securely processed by Stripe. Currently available for US customers.
+            </p>
+          </section>
+
+        </div>
       </main>
     </div>
+
+    <!-- MINIMAL STICKY FOOTER (40px) -->
+    <footer class="app-footer">
+      <span>&copy; 2026 Lance Hosting</span>
+      <div class="footer-links">
+        <a href="index.html">Status</a>
+        <span>&middot;</span>
+        <a href="index.html#faq">Privacy policy</a>
+        <span>&middot;</span>
+        <a href="index.html#faq">Terms of service</a>
+      </div>
+    </footer>
   </div>
 
-  <!-- UPGRADE / BILLING PLAN MODAL (Polar.sh Checkout) -->
-  <div class="modal-backdrop" id="upgradeModal" aria-hidden="true">
-    <div class="ui-sheet upgrade-dialog" role="dialog" aria-modal="true" aria-labelledby="upgradeModalTitle">
-      <div class="modal-head">
-        <div>
-          <p class="eyebrow" style="margin-bottom: 4px;">Billing &amp; Plans</p>
-          <h3 id="upgradeModalTitle">Upgrade your plan</h3>
-        </div>
-        <button type="button" class="modal-close" id="closeUpgradeModal" aria-label="Close">&times;</button>
+  <!-- COMMAND PALETTE MODAL (Ctrl+K / Cmd+K) -->
+  <div class="modal-backdrop" id="cmdModal" aria-hidden="true">
+    <div class="modal-dialog cmd-dialog" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmd-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmdSearchInput" placeholder="Jump to app, page, or action..." autocomplete="off" />
+        <kbd class="mono" style="font-size: 11px; color: var(--text-muted); border: 1px solid var(--border-primary); border-radius: 4px; padding: 1px 6px;">Esc</kbd>
       </div>
-
-      <p class="upgrade-sub" id="upgradeModalSub">
-        Choose a plan below to continue to secure checkout via Polar.sh. Cancel anytime, no hidden fees.
-      </p>
-
-      <div class="deploy-error" id="upgradeError" style="margin-bottom: 14px;"></div>
-
-      <div class="upgrade-plans-grid">
-        <div class="upgrade-plan-card" data-upgrade-card="spark">
-          <div class="upgrade-plan-top">
-            <h4>Spark</h4>
-            <span class="upgrade-current-tag" style="display: none;">Current</span>
-          </div>
-          <div class="upgrade-plan-price">$2.50<span>/mo</span></div>
-          <p class="upgrade-plan-desc">Static sites, landing pages &amp; lightweight web apps.</p>
-          <ul class="upgrade-plan-specs">
-            <li>256 MB RAM · 50% vCPU</li>
-            <li>2 GB NVMe SSD</li>
-            <li>Always-On · Custom Domains</li>
-          </ul>
-          <button type="button" class="ui-button ui-button-secondary ui-button-md upgrade-checkout-btn" data-checkout-plan="spark">Choose Spark</button>
-        </div>
-
-        <div class="upgrade-plan-card popular" data-upgrade-card="lodge">
-          <div class="upgrade-plan-top">
-            <h4>Lodge</h4>
-            <span class="upgrade-pop-tag">Popular</span>
-            <span class="upgrade-current-tag" style="display: none;">Current</span>
-          </div>
-          <div class="upgrade-plan-price">$3.50<span>/mo</span></div>
-          <p class="upgrade-plan-desc">Node.js backends, live chat, accounts &amp; bots.</p>
-          <ul class="upgrade-plan-specs">
-            <li>512 MB RAM · 100% vCPU</li>
-            <li>5 GB NVMe SSD</li>
-            <li>Always-On · Priority Discord Support</li>
-          </ul>
-          <button type="button" class="ui-button ui-button-accent ui-button-md upgrade-checkout-btn" data-checkout-plan="lodge">Choose Lodge</button>
-        </div>
-
-        <div class="upgrade-plan-card" data-upgrade-card="peak">
-          <div class="upgrade-plan-top">
-            <h4>Peak</h4>
-            <span class="upgrade-current-tag" style="display: none;">Current</span>
-          </div>
-          <div class="upgrade-plan-price">$6.00<span>/mo</span></div>
-          <p class="upgrade-plan-desc">High-traffic portals, heavier APIs &amp; Docker apps.</p>
-          <ul class="upgrade-plan-specs">
-            <li>1 GB RAM · 150% vCPU</li>
-            <li>10 GB NVMe SSD</li>
-            <li>Always-On · Priority Discord Support</li>
-          </ul>
-          <button type="button" class="ui-button ui-button-secondary ui-button-md upgrade-checkout-btn" data-checkout-plan="peak">Choose Peak</button>
-        </div>
-      </div>
+      <div class="cmd-list" id="cmdResultsList"></div>
     </div>
   </div>
 
-  <!-- DELETE PROJECT CONFIRMATION MODAL -->
+  <!-- DELETE CONFIRMATION MODAL -->
   <div class="modal-backdrop" id="deleteModal" aria-hidden="true">
-    <div class="ui-sheet modal-dialog" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-dialog" style="max-width: 430px;" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
       <div class="modal-head">
         <div>
-          <p class="eyebrow" style="margin-bottom: 4px; color: #b91c1c;">Danger Zone</p>
-          <h3 id="deleteModalTitle">Delete project?</h3>
+          <h3 id="deleteModalTitle" style="color: var(--status-err-text);">Delete app?</h3>
+          <p>This action cannot be undone.</p>
         </div>
         <button type="button" class="modal-close" id="closeDeleteModal" aria-label="Close">&times;</button>
       </div>
-      <p style="font-size: 14px; color: var(--gray-600); margin-bottom: 18px;" id="deleteModalDesc">
-        This will permanently stop and delete your container and all stored files. This action cannot be undone.
+      <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px;">
+        Deleting this app will immediately stop its container and erase all files, environment variables, and custom domains.
       </p>
       <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button type="button" class="ui-button ui-button-secondary ui-button-md" id="cancelDeleteBtn">Cancel</button>
-        <button type="button" class="ui-button btn-danger-solid ui-button-md" id="confirmDeleteBtn">Delete Project</button>
+        <button type="button" class="btn" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn btn-danger-solid" id="confirmDeleteBtn">Delete App</button>
       </div>
     </div>
   </div>
 
-  <!-- 3-STEP DEPLOYMENT WIZARD MODAL (GitHub OAuth Picker + Upload .zip) -->
+  <!-- 3-STEP CREATE APP WIZARD MODAL (GitHub OAuth + ZIP + Dockerfile + Billing 402) -->
   <div class="modal-backdrop" id="deployModal" aria-hidden="true">
-    <div class="ui-sheet wizard-dialog" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
       <div class="modal-head">
         <div>
-          <p class="eyebrow" style="margin-bottom: 4px;">New deployment</p>
-          <h3 id="deployModalTitle">Deploy a node</h3>
+          <h3 id="deployModalTitle">Create app</h3>
+          <p>Deploy from GitHub or upload a .zip archive.</p>
         </div>
         <button type="button" class="modal-close" id="closeDeployModal" aria-label="Close">&times;</button>
       </div>
 
-      <div class="wizard-steps" id="wizardSteps">
-        <div class="wiz-step active" data-step-ind="1"><span class="wiz-num">1</span><span>Repository</span></div>
-        <div class="wiz-step" data-step-ind="2"><span class="wiz-num">2</span><span>Configure &amp; Env</span></div>
-        <div class="wiz-step" data-step-ind="3"><span class="wiz-num">3</span><span>Review &amp; Deploy</span></div>
+      <div class="wiz-steps" id="wizStepsBar">
+        <div class="wiz-step active" data-step-ind="1"><span class="wiz-num">1</span><span>Source</span></div>
+        <div class="wiz-step" data-step-ind="2"><span class="wiz-num">2</span><span>Configure</span></div>
+        <div class="wiz-step" data-step-ind="3"><span class="wiz-num">3</span><span>Review</span></div>
       </div>
 
-      <div class="deploy-error" id="deployError" style="margin-bottom: 12px;"></div>
+      <div class="alert-box" id="deployError" style="margin-bottom: 12px;"></div>
 
-      <!-- STEP 1 -->
-      <div class="wizard-pane active" id="step1Pane">
-        <div class="source-tabs" role="tablist">
+      <!-- STEP 1: Source -->
+      <div class="wiz-pane active" id="step1Pane">
+        <div class="source-tabs">
           <button type="button" class="source-tab active" data-source-tab="github">GitHub Repository</button>
-          <button type="button" class="source-tab" data-source-tab="upload">Upload Files (.zip)</button>
+          <button type="button" class="source-tab" data-source-tab="upload">Upload Archive (.zip)</button>
         </div>
 
         <div class="source-pane active" id="sourceGithubPane">
-          <div class="gh-connect-card" id="ghConnectCard">
+          <div class="gh-connect-box" id="ghConnectBox">
             <p>Connect your GitHub account to pick from your public and private repositories.</p>
-            <button type="button" class="ui-button ui-button-secondary ui-button-md" id="connectGhBtn">Connect GitHub Account</button>
+            <button type="button" class="btn btn-secondary" id="connectGhBtn">Connect GitHub Account</button>
           </div>
 
-          <div class="gh-picker-wrap" id="ghPickerWrap">
-            <div class="gh-search-row">
-              <input type="text" id="ghSearchInput" placeholder="Search your repositories..." autocomplete="off" />
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="refreshGhReposBtn">Refresh</button>
+          <div class="gh-picker" id="ghPickerWrap">
+            <div style="display: flex; gap: 8px;">
+              <input type="text" class="input" id="ghSearchInput" placeholder="Search repositories..." style="flex: 1;" autocomplete="off" />
+              <button type="button" class="btn btn-sm" id="refreshGhReposBtn">Refresh</button>
             </div>
             <div class="gh-repo-list" id="ghRepoList"></div>
           </div>
 
-          <button type="button" class="fallback-link-btn" id="togglePublicUrlBtn">Or paste a public repo URL</button>
-          <div class="public-url-box" id="publicUrlBox">
-            <div class="repo-scan-row">
-              <input type="url" id="repoUrlInput" placeholder="https://github.com/owner/repo" autocomplete="off" />
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="scanRepoBtn" style="height: 38px;">Scan Repository</button>
+          <div class="field-group">
+            <label for="repoUrlInput">Or paste a public GitHub URL</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="url" class="input mono" id="repoUrlInput" placeholder="https://github.com/owner/repo" style="flex: 1;" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" id="scanRepoBtn">Scan</button>
             </div>
           </div>
 
-          <p class="scan-notice" id="scanNotice">Connect GitHub or paste a public URL to auto-detect branch and entry file.</p>
-
-          <div class="detected-card">
-            <div class="detected-top">
-              <strong style="font-size: 13px;">Auto-Detected Repository Settings</strong>
-              <span class="runtime-badge" id="runtimeBadge">Node.js</span>
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="branchInput">Branch</label>
+              <input type="text" class="input mono" id="branchInput" value="main" />
             </div>
-            <label class="form-field"><span>Branch</span><input type="text" id="branchInput" value="main" /></label>
+            <div class="field-group">
+              <label>Detected Runtime</label>
+              <div style="height: 32px; display: flex; align-items: center;">
+                <span class="pill pill-live" id="runtimeBadge">Node.js</span>
+                <span id="scanNotice" style="font-size: 12px; color: var(--text-muted); margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="source-pane" id="sourceUploadPane">
           <input type="file" id="zipFileInput" accept=".zip,application/zip" hidden />
           <div class="dropzone" id="zipDropzone" role="button" tabindex="0">
-            <strong style="font-size: 14px; display: block; margin-bottom: 4px;">Drop your project .zip here, or click to browse</strong>
-            <span style="font-size: 12.5px; color: var(--gray-500);">Accepts .zip files up to 50 MB</span>
+            <strong style="display: block; font-size: 13.5px; margin-bottom: 4px;">Drop your project .zip here, or click to browse</strong>
+            <span style="font-size: 12px; color: var(--text-muted);">Accepts .zip files up to 50 MB</span>
           </div>
-          <div class="zip-selected-card" id="zipSelectedCard">
-            <div><strong class="mono" id="zipFileName">project.zip</strong> <span id="zipFileSize" style="color: var(--gray-500); margin-left: 6px;"></span></div>
-            <button type="button" class="fallback-link-btn" id="clearZipBtn" style="color: #dc2626;">Remove</button>
+          <div class="zip-card" id="zipSelectedCard">
+            <div><strong class="mono" id="zipFileName">archive.zip</strong> <span id="zipFileSize" style="color: var(--text-muted); margin-left: 6px;"></span></div>
+            <button type="button" class="btn btn-danger btn-sm" id="clearZipBtn">Remove</button>
           </div>
         </div>
 
-        <div class="wizard-footer">
-          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="cancelStep1">Cancel</button>
-          <button type="button" class="ui-button ui-button-accent ui-button-md" id="toStep2Btn">Continue &rarr;</button>
+        <div class="wiz-footer">
+          <button type="button" class="btn" id="cancelStep1">Cancel</button>
+          <button type="button" class="btn btn-primary" id="toStep2Btn">Continue &rarr;</button>
         </div>
       </div>
 
-      <!-- STEP 2 -->
-      <div class="wizard-pane" id="step2Pane">
-        <div class="form-row-2">
-          <label class="form-field"><span>App Name</span><input type="text" id="appNameInput" placeholder="My App" /></label>
-          <label class="form-field">
-            <span>Subdomain</span>
+      <!-- STEP 2: Configure & Env -->
+      <div class="wiz-pane" id="step2Pane">
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="appNameInput">App Name</label>
+            <input type="text" class="input" id="appNameInput" placeholder="my-app" />
+          </div>
+          <div class="field-group">
+            <label for="subdomainInput">Subdomain</label>
             <div class="subdomain-wrap">
               <input type="text" id="subdomainInput" placeholder="my-app" autocomplete="off" />
               <span class="subdomain-suffix">.lancehost.space</span>
             </div>
-          </label>
-        </div>
-
-        <!-- 5-Option App Type Selector -->
-        <div class="form-field">
-          <span>App Type</span>
-          <div class="apptype-grid" id="appTypePicker">
-            <button type="button" class="apptype-opt" data-apptype="static">
-              <strong>Static Site</strong>
-              <span>HTML, CSS &amp; JS sites</span>
-            </button>
-            <button type="button" class="apptype-opt selected" data-apptype="node">
-              <strong>Node.js / Bot</strong>
-              <span>Express APIs, backends, or Discord bots</span>
-            </button>
-            <button type="button" class="apptype-opt" data-apptype="vite">
-              <strong>Vite / React</strong>
-              <span>Automatically builds and serves /dist</span>
-            </button>
-            <button type="button" class="apptype-opt" data-apptype="nextjs">
-              <strong>Next.js</strong>
-              <span>Builds and runs npm start</span>
-            </button>
-            <button type="button" class="apptype-opt" data-apptype="dockerfile" style="grid-column: span 2;">
-              <strong>Dockerfile</strong>
-              <span>Build and run a custom container from your repo's Dockerfile</span>
-            </button>
           </div>
         </div>
 
-        <!-- Main File input (shown only for Node.js / Bot) -->
-        <label class="form-field" id="mainFileFieldWrap">
-          <span>Main File</span>
-          <input type="text" id="mainFileInput" value="index.js" placeholder="index.js" />
-        </label>
-
-        <!-- Container Port & Dockerfile Path (shown only for Dockerfile) -->
-        <div class="form-row-2" id="containerPortFieldWrap" style="display: none;">
-          <label class="form-field">
-            <span>Dockerfile Path</span>
-            <input type="text" id="dockerfilePathInput" value="Dockerfile" placeholder="e.g. Dockerfile or docker/Dockerfile.prod" />
-          </label>
-          <label class="form-field">
-            <span>Container Port</span>
-            <input type="number" id="containerPortInput" value="3000" min="1" max="65535" placeholder="3000" style="height: 38px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--gray-200); font-family: var(--font-mono); font-size: 13px;" />
-          </label>
-        </div>
-
-        <div class="form-field">
-          <span>Plan</span>
-          <div class="plan-picker plan-picker-3">
-            <button type="button" class="plan-opt selected" data-plan="spark">
-              <div class="plan-opt-name"><span>Spark</span></div>
-              <div class="plan-opt-price">$2.50 / mo</div>
-              <div class="plan-opt-spec">256MB RAM · 2GB Disk · 50% CPU</div>
-            </button>
-            <button type="button" class="plan-opt" data-plan="lodge">
-              <div class="plan-opt-name"><span>Lodge</span><span style="font-size: 11px; color: var(--orange-700);">Popular</span></div>
-              <div class="plan-opt-price">$3.50 / mo</div>
-              <div class="plan-opt-spec">512MB RAM · 5GB Disk · 100% CPU</div>
-            </button>
-            <button type="button" class="plan-opt" data-plan="peak">
-              <div class="plan-opt-name"><span>Peak</span></div>
-              <div class="plan-opt-price">$6.00 / mo</div>
-              <div class="plan-opt-spec">1GB RAM · 10GB Disk · 150% CPU</div>
-            </button>
+        <div class="field-group">
+          <span class="field-label">Runtime / App Type</span>
+          <div class="select-grid-2">
+            <button type="button" class="opt-card" data-apptype="static"><strong>Static Site</strong><span>HTML, CSS &amp; JS</span></button>
+            <button type="button" class="opt-card selected" data-apptype="node"><strong>Node.js / Bot</strong><span>Express, APIs, Discord bots</span></button>
+            <button type="button" class="opt-card" data-apptype="vite"><strong>Vite / React</strong><span>Builds &amp; serves /dist</span></button>
+            <button type="button" class="opt-card" data-apptype="nextjs"><strong>Next.js</strong><span>Builds &amp; runs npm start</span></button>
+            <button type="button" class="opt-card" data-apptype="dockerfile" style="grid-column: span 2;"><strong>Dockerfile</strong><span>Custom Docker build &amp; container port</span></button>
           </div>
         </div>
 
-        <div class="env-section">
-          <div class="env-head">
-            <strong style="font-size: 13px;">Environment Variables</strong>
-            <div style="display: flex; gap: 6px;">
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="toggleEnvPasteBtn">Paste .env</button>
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="addEnvBtn">+ Add Variable</button>
-            </div>
-          </div>
-          <div class="env-paste-box" id="envPasteBox">
-            <textarea id="envPasteArea" placeholder="PORT=3000&#10;API_KEY=secret"></textarea>
-            <div style="display: flex; justify-content: flex-end; gap: 6px;">
-              <button type="button" class="ui-button ui-button-secondary ui-button-sm" id="cancelEnvPasteBtn">Close</button>
-              <button type="button" class="ui-button ui-button-accent ui-button-sm" id="applyEnvPasteBtn">Import</button>
-            </div>
-          </div>
-          <div class="env-rows" id="envRows"></div>
+        <div class="field-group" id="mainFileFieldWrap">
+          <label for="mainFileInput">Main File</label>
+          <input type="text" class="input mono" id="mainFileInput" value="index.js" placeholder="index.js" />
         </div>
 
-        <div class="wizard-footer">
-          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="backToStep1Btn">&larr; Back</button>
-          <button type="button" class="ui-button ui-button-accent ui-button-md" id="toStep3Btn">Review &rarr;</button>
+        <div class="field-row-2" id="dockerFieldsWrap" style="display: none;">
+          <div class="field-group">
+            <label for="dockerfilePathInput">Dockerfile Path</label>
+            <input type="text" class="input mono" id="dockerfilePathInput" value="Dockerfile" placeholder="e.g. Dockerfile or docker/Dockerfile.prod" />
+          </div>
+          <div class="field-group">
+            <label for="containerPortInput">Container Port</label>
+            <input type="number" class="input mono" id="containerPortInput" value="3000" min="1" max="65535" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Plan Tier</span>
+          <div class="select-grid-3">
+            <button type="button" class="opt-card selected" data-plan="spark"><strong>Spark</strong><span class="mono">$2.50/mo · 256MiB</span></button>
+            <button type="button" class="opt-card" data-plan="lodge"><strong>Lodge</strong><span class="mono">$3.50/mo · 512MiB</span></button>
+            <button type="button" class="opt-card" data-plan="peak"><strong>Peak</strong><span class="mono">$6.00/mo · 1GiB</span></button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="field-label">Environment Variables</span>
+            <button type="button" class="btn btn-sm" id="addWizEnvBtn">+ Add</button>
+          </div>
+          <div class="env-rows" id="wizEnvRows"></div>
+        </div>
+
+        <div class="wiz-footer">
+          <button type="button" class="btn" id="backToStep1Btn">&larr; Back</button>
+          <button type="button" class="btn btn-primary" id="toStep3Btn">Review &rarr;</button>
         </div>
       </div>
 
-      <!-- STEP 3 -->
-      <div class="wizard-pane" id="step3Pane">
-        <div class="summary-card">
+      <!-- STEP 3: Review & Deploy -->
+      <div class="wiz-pane" id="step3Pane">
+        <div class="summary-box">
           <div class="summary-row"><span>Source</span><strong id="sumRepo">—</strong></div>
-          <div class="summary-row"><span>Main File &amp; Runtime</span><strong id="sumMain">—</strong></div>
-          <div class="summary-row"><span>Live URL</span><strong id="sumUrl">—</strong></div>
-          <div class="summary-row"><span>Plan &amp; Region</span><strong id="sumPlan">—</strong></div>
-          <div class="summary-row"><span>Environment Variables</span><strong id="sumEnv">0 variables configured</strong></div>
+          <div class="summary-row"><span>Runtime</span><strong id="sumMain">—</strong></div>
+          <div class="summary-row"><span>Address</span><strong id="sumUrl">—</strong></div>
+          <div class="summary-row"><span>Plan</span><strong id="sumPlan">—</strong></div>
+          <div class="summary-row"><span>Environment Variables</span><strong id="sumEnv">0 variables</strong></div>
         </div>
-        <div class="beta-gate-box" id="betaGateBox">
-          <label class="form-field"><span>Beta Access Password <span style="font-weight: 400; color: var(--gray-400);">(optional with active plan)</span></span><input type="password" id="accessPasswordInput" placeholder="Enter beta access password" autocomplete="off" /></label>
-          <span style="font-size: 12px; color: var(--gray-500);">Have a beta password? Enter it above, or deploy with an active Spark, Lodge, or Peak subscription.</span>
-        </div>
-        <div class="payment-required-box" id="deployPaymentBox" role="alert">
-          <div class="payment-required-copy">
-            <strong>Upgrade required to deploy</strong>
-            <p id="deployPaymentMsg">An active subscription is required to deploy this node.</p>
-          </div>
-          <button type="button" class="ui-button ui-button-accent ui-button-md" id="deployUpgradeBtn">Upgrade Plan</button>
-        </div>
-        <div class="wizard-footer">
-          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="backToStep2Btn">&larr; Back</button>
-          <button type="button" class="ui-button ui-button-accent ui-button-lg" id="submitDeployBtn">Deploy Node</button>
-        </div>
-      </div>
 
-      <!-- SUCCESS -->
-      <div class="success-pane" id="successPane">
-        <div class="success-icon">&#10003;</div>
-        <h4 id="successTitle">Deployment started</h4>
-        <p id="successSub" style="font-size: 13.5px; color: var(--gray-600);"></p>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-          <a href="#" id="successOpenUrl" target="_blank" rel="noopener" class="ui-button ui-button-accent ui-button-md">Open live URL &#8599;</a>
-          <button type="button" class="ui-button ui-button-secondary ui-button-md" id="returnDashBtn">Return to Dashboard</button>
+        <div class="field-group" id="betaGateBox">
+          <label for="accessPasswordInput">Beta Access Password <span style="color: var(--text-muted); font-weight: 400;">(optional with active plan)</span></label>
+          <input type="password" class="input" id="accessPasswordInput" placeholder="Optional beta password" autocomplete="off" />
+        </div>
+
+        <!-- 402 Payment Required Prompt -->
+        <div class="alert-box" id="deployPaymentBox">
+          <div>
+            <strong style="display: block; font-size: 13px;">Active plan required</strong>
+            <span id="deployPaymentMsg" style="font-size: 12px; color: var(--text-secondary);">Upgrade your plan to deploy this container.</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="deployUpgradeBtn">Upgrade Plan</button>
+        </div>
+
+        <div class="wiz-footer">
+          <button type="button" class="btn" id="backToStep2Btn">&larr; Back</button>
+          <button type="button" class="btn btn-primary" id="submitDeployBtn">Deploy app</button>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- BOTTOM-RIGHT TOAST STACK -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script src="config.js"></script>
   <script type="module" src="dashboard.js"></script>
