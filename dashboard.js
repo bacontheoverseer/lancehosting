@@ -12,6 +12,7 @@ import {
   getDeployStatus,
   rollbackDeployment,
   fetchServerLogs,
+  getResources,
   updateFirewall,
   updateCdn,
   getServerEnv,
@@ -46,7 +47,7 @@ let latestDeployStatus = null; // { status, commit, logs }
 // Logs state
 let logEntries = []; // [{ ts, text, stream: 'stdout' | 'stderr' }]
 let logsPaused = false;
-let logsStreamMode = 'build'; // 'build' | 'live'
+let logsStreamMode = 'live'; // 'live' | 'build'
 
 // Wizard state
 let wizStep = 1;
@@ -516,7 +517,11 @@ document.getElementById('manageSubPortalBtn').addEventListener('click', async (e
     showToast('Redirecting to Stripe Customer Portal...', 'ok');
     window.location.href = res.url;
   } catch (err) {
-    showToast(err.message || 'Could not open billing portal.', 'err');
+    if (err?.status === 404) {
+      showToast('Billing portal is not enabled on the API server yet — manage or upgrade your plan below.', 'err');
+    } else {
+      showToast(err.message || 'Could not open billing portal.', 'err');
+    }
     btn.disabled = false;
     btn.textContent = orig;
   }
@@ -922,8 +927,25 @@ async function pollDeployStatusOnce(app) {
         if (cur && cur.id === reqId && activeRoute === 'app') pollDeployStatusOnce(cur);
       }, 2000);
     }
-  } catch {
-    // Non-fatal; keep existing Firestore metadata rendered
+  } catch (err) {
+    // If /deploy-status is not yet deployed (404), stop polling and fall back to /resources & /logs
+    if (err?.status === 404) {
+      if (activeAppTab === 'logs' && logsStreamMode === 'build') {
+        logsStreamMode = 'live';
+        const sel = document.getElementById('logsStreamSelect');
+        if (sel) sel.value = 'live';
+        const cur = getActiveApp();
+        if (cur && cur.id === reqId) startLogsStream(cur);
+      } else {
+        getResources(reqId).then((res) => {
+          if (activeAppId !== reqId || activeRoute !== 'app') return;
+          const rawState = res?.current_state || res?.resources?.current_state;
+          if (rawState) {
+            applyDeployStatusToViews(app, { status: rawState, commit: app.currentCommit });
+          }
+        }).catch(() => {});
+      }
+    }
   }
 }
 
@@ -1262,14 +1284,29 @@ async function loadSettingsTab(app) {
 
   try {
     const res = await getServerEnv(app.id);
-    const vars = res.envVars || res || {};
+    let vars = {};
+    if (res && typeof res.envVars === 'object' && res.envVars) {
+      vars = res.envVars;
+    } else if (Array.isArray(res?.variables)) {
+      res.variables.forEach((v) => {
+        const k = v.env_variable || v.key || v.name;
+        if (k) vars[k] = v.server_value ?? v.value ?? '';
+      });
+    } else if (res && typeof res === 'object') {
+      const skip = new Set(['ok', 'id', 'serverId', 'status', 'message']);
+      Object.entries(res).forEach(([k, v]) => {
+        if (!skip.has(k) && typeof v !== 'object') vars[k] = String(v ?? '');
+      });
+    }
     box.innerHTML = '';
     const entries = Object.entries(vars);
     if (!entries.length) appendEnvRow(box);
     else entries.forEach(([k, v]) => appendEnvRow(box, k, v));
   } catch {
     box.innerHTML = '';
-    appendEnvRow(box);
+    const fallback = Object.entries(app.envVars || {});
+    if (!fallback.length) appendEnvRow(box);
+    else fallback.forEach(([k, v]) => appendEnvRow(box, k, v));
   }
 }
 
@@ -1281,10 +1318,16 @@ document.getElementById('setSaveEnvBtn').addEventListener('click', async (e) => 
   btn.disabled = true;
   btn.textContent = 'Saving...';
   try {
-    await updateServerEnv(app.id, collectEnv(document.getElementById('setEnvRows')));
+    const vars = collectEnv(document.getElementById('setEnvRows'));
+    await updateServerEnv(app.id, vars);
     showToast('Environment variables saved.', 'ok');
+    recordActivity(app.name || app.subdomain, 'Updated environment variables');
   } catch (err) {
-    showToast(err.message || 'Could not save env variables.', 'err');
+    if (err?.status === 404 || /resource could not be found/i.test(err?.message || '')) {
+      showToast('Backend returned 404 for this server\'s env endpoint (container may not exist on Pelican or requires backend Docker env support).', 'err');
+    } else {
+      showToast(err.message || 'Could not save env variables.', 'err');
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save Changes';

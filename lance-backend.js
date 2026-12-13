@@ -372,21 +372,34 @@ export async function createBillingPortal() {
   });
 }
 
+function assertLiveServerId(serverId) {
+  const id = String(serverId || '').trim();
+  if (!id || id.startsWith('pending_') || id.startsWith('recent_')) {
+    const err = new Error('This app is still provisioning. Wait a few seconds for it to finish syncing before making changes.');
+    err.status = 409;
+    throw err;
+  }
+  return id;
+}
+
 export async function sendServerPower(serverId, signal) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/power`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/power`, {
     method: 'POST',
     body: JSON.stringify({ signal })
   });
 }
 
 export async function getServerEnv(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/env`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/env`, {
     method: 'GET'
   });
 }
 
 export async function updateServerEnv(serverId, envVars) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/env`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/env`, {
     method: 'PUT',
     body: JSON.stringify({ envVars })
   });
@@ -428,82 +441,95 @@ export async function deleteServer(serverId, subdomain) {
 }
 
 export async function addCustomDomain(serverId, domain) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/domains`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/domains`, {
     method: 'POST',
     body: JSON.stringify({ domain: domain.trim().toLowerCase() })
   });
 }
 
 export async function removeCustomDomain(serverId, domain) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/domains/${encodeURIComponent(domain)}`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/domains/${encodeURIComponent(domain)}`, {
     method: 'DELETE'
   });
 }
 
 export async function redeployServer(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/redeploy`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/redeploy`, {
     method: 'POST'
   });
 }
 
 export async function getDeployments(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/deployments`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/deployments`, {
     method: 'GET'
   });
 }
 
 export async function getDeployStatus(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/deploy-status`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/deploy-status`, {
     method: 'GET'
   });
 }
 
 export async function rollbackDeployment(serverId, commitSha) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/rollback`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/rollback`, {
     method: 'POST',
     body: JSON.stringify({ commitSha })
   });
 }
 
 export async function fetchServerLogs(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/logs`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/logs`, {
     method: 'GET'
   });
 }
 
 export async function getTraces(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/traces`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/traces`, {
     method: 'GET'
   });
 }
 
 export async function getAnalytics(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/analytics`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/analytics`, {
     method: 'GET'
   });
 }
 
 export async function getSpeedInsights(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/speed`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/speed`, {
     method: 'GET'
   });
 }
 
 export async function getResources(serverId) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/resources`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/resources`, {
     method: 'GET'
   });
 }
 
 export async function updateFirewall(serverId, { rateLimit, allowIps }) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/firewall`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/firewall`, {
     method: 'PUT',
     body: JSON.stringify({ rateLimit, allowIps })
   });
 }
 
 export async function updateCdn(serverId, { compression }) {
-  return apiAuthedFetch(`/api/servers/${encodeURIComponent(serverId)}/cdn`, {
+  const id = assertLiveServerId(serverId);
+  return apiAuthedFetch(`/api/servers/${encodeURIComponent(id)}/cdn`, {
     method: 'PUT',
     body: JSON.stringify({ compression: Boolean(compression) })
   });
@@ -759,8 +785,8 @@ export function subscribeServers(uid, onUpdate, onError) {
           (typeof raw.createdAt === 'number' ? raw.createdAt : 0) ||
           (typeof raw.createdAt === 'string' ? Date.parse(raw.createdAt) || 0 : 0);
         return {
-          id: d.id,
           ...raw,
+          id: d.id,
           createdAtMs
         };
       });
