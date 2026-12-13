@@ -97,6 +97,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           Billing
         </button>
+        <button type="button" class="t2-tab" data-t2="errors">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Errors
+          <span class="nav-err-count" id="navErrCount">0</span>
+        </button>
       </div>
     </nav>
 
@@ -279,6 +284,17 @@
                     <button type="button" class="btn btn-secondary btn-full" data-nav="billing">Manage Billing</button>
                   </div>
                 </div>
+
+                <!-- Saved Errors (3-Day Retention) Quick Card -->
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="panel-head-title">Saved Errors (3d)</span>
+                    <button type="button" class="btn btn-ghost btn-sm" data-nav="errors" style="color: var(--text-secondary);">View all &rarr;</button>
+                  </div>
+                  <div id="homeErrorsQuickList">
+                    <div class="empty-box" style="padding: 20px 16px;">No errors recorded in the last 3 days.</div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -431,6 +447,23 @@
                 </div>
               </div>
             </div>
+
+            <!-- Live Building Logs Card on Overview -->
+            <div class="panel" style="margin-top: 20px;">
+              <div class="panel-head">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="panel-head-title">Building &amp; Deploy Logs</span>
+                  <span class="pill pill-muted" id="ovBuildLogsPill">Checking</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <button type="button" class="btn btn-sm" id="ovRefreshBuildLogsBtn">Refresh</button>
+                  <button type="button" class="btn btn-sm" data-app-tab-jump="logs">Full logs &rarr;</button>
+                </div>
+              </div>
+              <div class="terminal-box compact" id="ovBuildLogsBox">
+                <div class="log-line"><span class="log-ts">--:--:--</span><span class="log-text" style="color: var(--text-muted);">Loading build logs...</span></div>
+              </div>
+            </div>
           </section>
 
           <!-- ==========================================
@@ -493,6 +526,20 @@
                 <div class="uptime-strip">
                   <span>Uptime</span>
                   <span class="pill pill-live" id="rnUptimePill"><span class="status-dot live"></span>Up</span>
+                </div>
+              </div>
+
+              <!-- Live Building Logs on Deployments -->
+              <div class="panel" style="margin-top: 20px;">
+                <div class="panel-head">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="panel-head-title">Building Logs</span>
+                    <span class="pill pill-muted" id="depBuildLogsPill">Checking</span>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="depRefreshBuildLogsBtn">Refresh</button>
+                </div>
+                <div class="terminal-box compact" id="depBuildLogsBox">
+                  <div class="log-line"><span class="log-ts">--:--:--</span><span class="log-text" style="color: var(--text-muted);">Loading build logs...</span></div>
                 </div>
               </div>
             </div>
@@ -759,6 +806,37 @@
             <p class="billing-footnote">
               Payments are securely processed by Stripe. Currently available for US customers.
             </p>
+          </section>
+
+          <!-- ==========================================
+               ERRORS VIEW (/errors — 3-Day Persistent Log)
+               ========================================== -->
+          <section class="view-section" id="view-errors">
+            <div class="section-bar" style="margin-bottom: 18px;">
+              <div>
+                <h1 style="font-size: 22px; font-weight: 600;">Error Log</h1>
+                <p>All API, build, deploy, and runtime errors are saved automatically for 3 days (72 hours).</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button" class="btn btn-sm" id="exportErrorsBtn">Export JSON</button>
+                <button type="button" class="btn btn-danger btn-sm" id="clearErrorsBtn">Clear all</button>
+              </div>
+            </div>
+
+            <div class="logs-toolbar" style="margin-bottom: 14px;">
+              <input type="text" class="input logs-search-input" id="errorsSearchInput" placeholder="Search error messages, apps, or status codes..." autocomplete="off" />
+              <select class="input" id="errorsSourceFilter" aria-label="Filter by source">
+                <option value="all">All sources</option>
+                <option value="api">API</option>
+                <option value="build">Build / Deploy</option>
+                <option value="billing">Billing</option>
+                <option value="runtime">Runtime</option>
+              </select>
+            </div>
+
+            <div class="panel" id="errorsListPanel">
+              <div class="empty-box">No errors recorded in the last 3 days.</div>
+            </div>
           </section>
 
         </div>

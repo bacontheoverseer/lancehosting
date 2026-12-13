@@ -316,6 +316,14 @@ export const API_BASE_URL = 'https://api.lancehost.space';
 export const DEPLOY_API_URL = `${API_BASE_URL}/api/deploy`;
 const RECENT_DEPLOYS_PREFIX = 'lance_recent_deploys_';
 
+function emitLanceError(source, message, extra = {}) {
+  try {
+    window.dispatchEvent(new CustomEvent('lance:error', {
+      detail: { source, message, ...extra }
+    }));
+  } catch {}
+}
+
 async function apiAuthedFetch(path, options = {}) {
   if (!isFirebaseLive || !auth?.currentUser) {
     throw new Error('You must be signed in to manage this node.');
@@ -331,8 +339,10 @@ async function apiAuthedFetch(path, options = {}) {
         ...(options.headers || {})
       }
     });
-  } catch {
-    throw new Error('Could not reach api.lancehost.space. Please try again in a moment.');
+  } catch (netErr) {
+    const msg = 'Could not reach api.lancehost.space. Please try again in a moment.';
+    emitLanceError('api', msg, { detail: `${options.method || 'GET'} ${path} — ${netErr?.message || 'Network error'}` });
+    throw new Error(msg);
   }
 
   const rawText = await res.text();
@@ -344,9 +354,12 @@ async function apiAuthedFetch(path, options = {}) {
   }
 
   if (!res.ok) {
-    const err = new Error(data?.error || data?.message || `Request failed (HTTP ${res.status}).`);
+    const msg = data?.error || data?.message || `Request failed (HTTP ${res.status}).`;
+    const err = new Error(msg);
     err.status = res.status;
     err.data = data;
+    const src = path.includes('/billing') ? 'billing' : (path.includes('/deploy') ? 'build' : 'api');
+    emitLanceError(src, msg, { status: res.status, detail: `${options.method || 'GET'} ${path}` });
     throw err;
   }
   return data || {};
@@ -666,9 +679,11 @@ export async function deployNode({
         'The backend may still be building your container or momentarily restarting—check your dashboard list or retry in a few seconds.'
       );
     }
-    const err = new Error(data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`);
+    const msg = data?.error || data?.message || `Deployment failed (HTTP ${res.status}).`;
+    const err = new Error(msg);
     err.status = res.status;
     err.data = data;
+    emitLanceError(res.status === 402 ? 'billing' : 'build', msg, { status: res.status, detail: `POST /api/deploy (${cleanName || cleanSubdomain})` });
     throw err;
   }
 

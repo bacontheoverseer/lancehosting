@@ -151,8 +151,172 @@ function recordActivity(appName, action) {
   renderRecentActivity();
 }
 
+// --- 3-Day Persistent Error Log (72 hours retention) ---
+const ERROR_LOG_KEY = 'lance_error_log_v1';
+const ERROR_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+
+function readSavedErrors() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    const cutoff = Date.now() - ERROR_TTL_MS;
+    const valid = raw.filter((e) => e && typeof e.ts === 'number' && e.ts >= cutoff);
+    if (valid.length !== raw.length) {
+      localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(valid));
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+function fmtExpiresIn(ts) {
+  const rem = Math.max(0, (ts + ERROR_TTL_MS) - Date.now());
+  const hrs = Math.floor(rem / 3600000);
+  const days = Math.floor(hrs / 24);
+  if (days > 0) return `expires in ${days}d ${hrs % 24}h`;
+  return `expires in ${hrs}h`;
+}
+
+function saveErrorRecord({ source = 'runtime', message = '', detail = '', status = null, appName = '' }) {
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) return;
+  const list = readSavedErrors();
+  const now = Date.now();
+  const activeApp = getActiveApp();
+  const resolvedApp = appName || (activeApp ? (activeApp.name || activeApp.subdomain) : '');
+
+  // Deduplicate identical error within 3 seconds
+  if (list.length && list[0].message === cleanMsg && list[0].detail === String(detail || '') && (now - list[0].ts) < 3000) {
+    return;
+  }
+
+  list.unshift({
+    id: 'err_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    ts: now,
+    source: String(source || 'runtime').toLowerCase(),
+    appName: resolvedApp,
+    status: status || null,
+    message: cleanMsg,
+    detail: String(detail || '')
+  });
+
+  try {
+    localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list.slice(0, 500)));
+  } catch {}
+
+  renderErrorBadgesAndViews();
+}
+
+function renderErrorBadgesAndViews() {
+  const list = readSavedErrors();
+  const badge = document.getElementById('navErrCount');
+  if (badge) {
+    badge.textContent = String(list.length);
+    badge.classList.toggle('visible', list.length > 0);
+  }
+
+  const quick = document.getElementById('homeErrorsQuickList');
+  if (quick) {
+    if (!list.length) {
+      quick.innerHTML = `<div class="empty-box" style="padding: 20px 16px;">No errors recorded in the last 3 days.</div>`;
+    } else {
+      quick.innerHTML = `<div class="activity-list">${list.slice(0, 4).map((e) => `
+        <div class="activity-row" style="cursor: pointer;" data-jump-errors>
+          <div class="activity-main" style="color: var(--status-err-text);">
+            <strong>${esc(e.source.toUpperCase())}</strong> · ${esc(e.message)}
+          </div>
+          <span class="activity-time">${esc(fmtRelative(e.ts))}</span>
+        </div>
+      `).join('')}</div>`;
+      quick.querySelectorAll('[data-jump-errors]').forEach((r) => r.addEventListener('click', () => navigate('errors')));
+    }
+  }
+
+  if (activeRoute === 'errors') renderErrorsView();
+}
+
+function renderErrorsView() {
+  const panel = document.getElementById('errorsListPanel');
+  if (!panel) return;
+  const q = (document.getElementById('errorsSearchInput')?.value || '').trim().toLowerCase();
+  const src = document.getElementById('errorsSourceFilter')?.value || 'all';
+
+  const list = readSavedErrors().filter((e) => {
+    if (src !== 'all' && e.source !== src) return false;
+    if (q) {
+      const hay = `${e.message} ${e.detail} ${e.appName} ${e.status || ''} ${e.source}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!list.length) {
+    panel.innerHTML = `<div class="empty-box">${q || src !== 'all' ? 'No errors match your filter.' : 'No errors recorded in the last 3 days.'}</div>`;
+    return;
+  }
+
+  panel.innerHTML = list.map((e) => `
+    <div class="error-log-row">
+      <div class="error-log-top">
+        <div class="error-log-badges">
+          <span class="pill pill-error">${esc(e.source)}</span>
+          ${e.status ? `<span class="pill pill-muted">HTTP ${esc(e.status)}</span>` : ''}
+          ${e.appName ? `<span class="pill pill-muted">${esc(e.appName)}</span>` : ''}
+        </div>
+        <span class="mono" style="font-size: 11.5px; color: var(--text-muted);" title="${esc(new Date(e.ts).toLocaleString())}">
+          ${esc(new Date(e.ts).toLocaleString())} · ${esc(fmtExpiresIn(e.ts))}
+        </span>
+      </div>
+      <div class="error-log-msg">${esc(e.message)}</div>
+      ${e.detail ? `<div class="error-log-detail">${esc(e.detail)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+window.addEventListener('lance:error', (evt) => {
+  const d = evt.detail || {};
+  saveErrorRecord({ source: d.source || 'api', message: d.message, detail: d.detail, status: d.status });
+});
+window.addEventListener('error', (evt) => {
+  saveErrorRecord({
+    source: 'runtime',
+    message: evt.message || 'Uncaught JavaScript error',
+    detail: evt.filename ? `${evt.filename}:${evt.lineno}:${evt.colno}` : ''
+  });
+});
+window.addEventListener('unhandledrejection', (evt) => {
+  const r = evt.reason;
+  saveErrorRecord({
+    source: 'runtime',
+    message: r?.message || String(r || 'Unhandled promise rejection'),
+    status: r?.status || null
+  });
+});
+
+document.getElementById('errorsSearchInput').addEventListener('input', renderErrorsView);
+document.getElementById('errorsSourceFilter').addEventListener('change', renderErrorsView);
+document.getElementById('clearErrorsBtn').addEventListener('click', () => {
+  localStorage.removeItem(ERROR_LOG_KEY);
+  renderErrorBadgesAndViews();
+  showToast('Cleared saved error log.', 'ok');
+});
+document.getElementById('exportErrorsBtn').addEventListener('click', () => {
+  const data = JSON.stringify(readSavedErrors(), null, 2);
+  const blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lance-errors-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Exported 3-day error log.', 'ok');
+});
+
 // --- Toast System ---
 function showToast(message, variant = 'ok') {
+  if (variant === 'err') {
+    saveErrorRecord({ source: 'api', message });
+  }
   const stack = document.getElementById('toastStack');
   const el = document.createElement('div');
   el.className = `toast ${variant}`;
@@ -283,6 +447,9 @@ function navigate(route, opts = {}) {
   } else if (activeRoute === 'billing') {
     document.getElementById('view-billing').classList.add('active');
     renderBillingView();
+  } else if (activeRoute === 'errors') {
+    document.getElementById('view-errors').classList.add('active');
+    renderErrorsView();
   } else if (activeRoute === 'app') {
     document.getElementById(`view-app-${activeAppTab}`).classList.add('active');
     renderAppChrome();
@@ -314,6 +481,7 @@ function handleHashRoute() {
   if (h.startsWith('#/apps')) return navigate('apps', { skipHash: true });
   if (h.startsWith('#/domains')) return navigate('domains', { skipHash: true });
   if (h.startsWith('#/billing')) return navigate('billing', { skipHash: true });
+  if (h.startsWith('#/errors')) return navigate('errors', { skipHash: true });
   navigate('home', { skipHash: true });
 }
 
@@ -897,18 +1065,84 @@ function applyDeployStatusToViews(app, data) {
   // Pipeline Banner
   renderPipelineBanner(data?.status);
 
-  // Build logs ingestion when in build stream mode
-  if (data?.logs !== undefined && logsStreamMode === 'build' && !logsPaused) {
+  // Save build failure to 3-day error log
+  if (st.kind === 'error' && data?.status && String(data.status).toLowerCase() === 'failed') {
+    saveErrorRecord({
+      source: 'build',
+      appName: app.name || app.subdomain,
+      message: `Build failed for ${app.name || app.subdomain}`,
+      detail: typeof data.logs === 'string' ? data.logs.slice(-400) : ''
+    });
+  }
+
+  // Build logs ingestion -> populate compact Building Logs panels on Overview & Deployments AND full Logs tab
+  if (data?.logs !== undefined) {
     const raw = Array.isArray(data.logs) ? data.logs.join('\n') : String(data.logs || '');
     const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
     const lines = clean.split('\n').filter((l, i, arr) => l.length > 0 || i < arr.length - 1);
     const ts = fmtClock();
-    logEntries = lines.map((line) => ({
+    const parsed = lines.map((line) => ({
       ts,
       text: line,
       stream: /error|err!|failed|exception|fatal/i.test(line) ? 'stderr' : 'stdout'
     }));
-    if (activeAppTab === 'logs') renderLogsTerminal();
+    renderCompactBuildLogs(parsed, st);
+
+    if (logsStreamMode === 'build' && !logsPaused) {
+      logEntries = parsed;
+      if (activeAppTab === 'logs') renderLogsTerminal();
+    }
+  }
+}
+
+function renderCompactBuildLogs(entries, st) {
+  const html = entries.length
+    ? entries.map((l) => `<div class="log-line ${l.stream === 'stderr' ? 'stderr' : ''}"><span class="log-ts">${esc(l.ts)}</span><span class="log-text">${esc(l.text)}</span></div>`).join('')
+    : `<div class="log-line"><span class="log-ts">${fmtClock()}</span><span class="log-text" style="color: var(--text-muted);">No build output yet.</span></div>`;
+
+  ['ov', 'dep'].forEach((prefix) => {
+    const box = document.getElementById(`${prefix}BuildLogsBox`);
+    const pill = document.getElementById(`${prefix}BuildLogsPill`);
+    if (pill && st) {
+      pill.className = `pill ${st.pill}`;
+      pill.innerHTML = st.kind === 'building' ? `<span class="spinner-sm"></span>${esc(st.label)}` : esc(st.label);
+    }
+    if (box) {
+      const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 48;
+      box.innerHTML = html;
+      if (nearBottom) box.scrollTop = box.scrollHeight;
+    }
+  });
+}
+
+async function loadFallbackBuildLogsFromLogsApi(app) {
+  const reqId = app.id;
+  try {
+    const res = await fetchServerLogs(reqId);
+    if (activeAppId !== reqId || activeRoute !== 'app') return;
+    if (res?.logs !== undefined) {
+      const raw = Array.isArray(res.logs) ? res.logs.join('\n') : String(res.logs || '');
+      const clean = raw.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+      const ts = fmtClock();
+      const parsed = clean.split('\n').filter(Boolean).map((line) => ({
+        ts,
+        text: line,
+        stream: /error|err!|failed|exception|fatal/i.test(line) ? 'stderr' : 'stdout'
+      }));
+      renderCompactBuildLogs(parsed, normalizeStatus(app.status));
+    } else if (res?.socket) {
+      renderCompactBuildLogs([{
+        ts: fmtClock(),
+        text: '[lance] Container is live via WebSocket console. Click "Full logs" to stream live stdout/stderr.',
+        stream: 'stdout'
+      }], normalizeStatus(app.status));
+    }
+  } catch (err) {
+    renderCompactBuildLogs([{
+      ts: fmtClock(),
+      text: `[lance] Could not load build logs: ${err.message}`,
+      stream: 'stderr'
+    }], normalizeStatus(app.status));
   }
 }
 
@@ -930,6 +1164,7 @@ async function pollDeployStatusOnce(app) {
   } catch (err) {
     // If /deploy-status is not yet deployed (404), stop polling and fall back to /resources & /logs
     if (err?.status === 404) {
+      loadFallbackBuildLogsFromLogsApi(app);
       if (activeAppTab === 'logs' && logsStreamMode === 'build') {
         logsStreamMode = 'live';
         const sel = document.getElementById('logsStreamSelect');
@@ -948,6 +1183,15 @@ async function pollDeployStatusOnce(app) {
     }
   }
 }
+
+document.getElementById('ovRefreshBuildLogsBtn').addEventListener('click', () => {
+  const app = getActiveApp();
+  if (app) startDeployStatusPolling(app, true);
+});
+document.getElementById('depRefreshBuildLogsBtn').addEventListener('click', () => {
+  const app = getActiveApp();
+  if (app) startDeployStatusPolling(app, true);
+});
 
 function startDeployStatusPolling(app, force = false) {
   if (!force && deployPollAppId === app.id && deployPollTimer) return;
@@ -1405,6 +1649,7 @@ function renderCmdResults(q = '') {
     { label: 'Apps', sub: '/apps', action: () => navigate('apps') },
     { label: 'Domains', sub: '/domains', action: () => navigate('domains') },
     { label: 'Billing', sub: '/billing', action: () => navigate('billing') },
+    { label: 'Error Log (3-day)', sub: '/errors', action: () => navigate('errors') },
     { label: 'Create new app', sub: 'Action', action: () => openDeployModal() }
   ].filter((p) => !term || `${p.label} ${p.sub}`.toLowerCase().includes(term));
 
@@ -1476,7 +1721,11 @@ const subdomainInput = document.getElementById('subdomainInput');
 const accessPasswordInput = document.getElementById('accessPasswordInput');
 const wizEnvRows = document.getElementById('wizEnvRows');
 
-function showWizError(msg) { deployError.textContent = msg; deployError.className = 'alert-box err'; }
+function showWizError(msg) {
+  deployError.textContent = msg;
+  deployError.className = 'alert-box err';
+  saveErrorRecord({ source: 'build', message: msg });
+}
 function clearWizAlerts() {
   deployError.textContent = '';
   deployError.className = 'alert-box';
@@ -1835,6 +2084,7 @@ onAuthChange((user) => {
 
   loadBillingStatus();
   checkBillingQueryBanner();
+  renderErrorBadgesAndViews();
 
   if (unsubscribeServers) unsubscribeServers();
   let initialRouteHandled = false;
